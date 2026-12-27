@@ -1,0 +1,411 @@
+[build-system]
+requires = ["hatchling>=1.14"]
+build-backend = "hatchling.build"
+
+[tool.hatch.version]
+path = "xuanqiao/_about.py"
+pattern = '__version__: typing\.Final\[str\] = \"(?P<version>[^\"]+)\"'
+
+[project]
+dynamic = ["version"]
+name = "xuanqiao"
+description = "XuanQiao (玄桥): a standalone, strictly typed Discord framework for Python"
+keywords = ["discord", "discord-api", "discord-bot", "discord-library", "framework", "asyncio", "voice"]
+requires-python = ">=3.11.0,<3.16"
+dependencies = [
+    "aiohttp~=3.14",
+    "attrs~=26.1",
+    "colorlog~=6.10",
+    "multidict~=7.2",
+]
+scripts = { "xuanqiao" = "xuanqiao.cli:main" }
+
+license = { text = "MIT" }
+readme = "README.md"
+authors = [{ name = "TangSan", email = "danya.fominix@yandex.ru" }]
+maintainers = [{ name = "TangSan", email = "danya.fominix@yandex.ru" }]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Framework :: AsyncIO",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Natural Language :: English",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Topic :: Communications :: Chat",
+    "Topic :: Internet :: WWW/HTTP",
+    "Topic :: Software Development :: Libraries",
+    "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+speedups = [
+    "aiohttp[speedups]",
+    "xuanqiao[zstd]",
+    "ciso8601~=2.3",
+    "orjson~=3.11",
+]
+server = ["pynacl~=1.6"]
+zstd = ["backports.zstd; python_version < '3.14'"]
+voice = [
+    "pynacl~=1.6",
+    "cryptography>=42",
+    "davey>=0.2.0",
+]
+cron = ["croniter==6.2.4"]
+dev = ["watchfiles>=1.0"]
+docs = [
+    "mkdocs==1.6.1",
+    "mkdocs-material==9.8.2",
+    "mkdocstrings[python]==1.0.8",
+    "griffe-inherited-docstrings==1.1.4",
+    "mkdocs-literate-nav==0.6.3",
+    "mkdocs-minify-plugin==0.8.0",
+    "mkdocs-static-i18n==1.3.1",
+]
+
+[project.urls]
+"Homepage" = "https://github.com/tangsan1337/XuanQiao"
+"Documentation" = "https://tangsan1337.github.io/XuanQiao/"
+"Source (GitHub)" = "https://github.com/tangsan1337/XuanQiao"
+"Issue Tracker" = "https://github.com/tangsan1337/XuanQiao/issues"
+"CI" = "https://github.com/tangsan1337/XuanQiao/actions"
+"Telegram" = "https://t.me/tangsan1337"
+
+[tool.hatch.build.targets.wheel]
+packages = ["xuanqiao"]
+
+[dependency-groups]
+dev = [{ include-group = "nox" }]
+nox = ["nox==2026.10.20"]
+codespell = ["codespell==2.4.3"]
+coverage = ["coverage[toml]==7.18.0"]
+mypy = ["mypy>=1.14"]
+mkdocs = [
+    "mkdocs==1.6.1",
+    "mkdocs-material==9.8.2",
+    "mkdocstrings[python]==1.0.8",
+    "griffe-inherited-docstrings==1.1.4",
+    "mkdocs-literate-nav==0.6.3",
+    "mkdocs-minify-plugin==0.8.0",
+    "mkdocs-static-i18n==1.3.1",
+]
+pyright = ["pyright==1.1.414", { include-group = "types" }]
+pytest = [
+    "mock==5.2.0",
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "pytest-cov==7.1.0",
+    "pytest-randomly==5.1.0",
+    { include-group = "coverage" },
+]
+release = ["twine==7.0.0"]
+ruff = ["ruff==0.17.6"]
+slotscheck = ["slotscheck==0.21.0"]
+types = [
+    "pydub-stubs==0.25.1.6",
+    "numpy==2.4.2",
+]
+
+[tool.coverage.run]
+relative_files = true
+parallel = true
+branch = true
+timid = false
+source = ["xuanqiao"]
+omit = ["xuanqiao/__main__.py", "xuanqiao/cli.py"]
+
+[tool.coverage.report]
+precision = 2
+show_missing = true
+skip_covered = false
+sort = "cover"
+exclude_lines = [
+    "\\#\\s*pragma: no cover$",
+    "^\\s*raise AssertionError$",
+    "^\\s*raise NotImplementedError$",
+    "^\\s*return NotImplemented$",
+    "^\\s*raise$",
+    "^\\s*pass$",
+    "^if __name__ == ['\"]__main__['\"]:$",
+    "^\\s*\\.\\.\\.$",
+    "^\\s*@abc.abstractmethod$",
+    "^\\s*@typing.overload$",
+    "^\\s*if typing.TYPE_CHECKING:$",
+    "^\\s*if not typing.TYPE_CHECKING:$",
+]
+
+[tool.pyright]
+include = ["xuanqiao", "examples"]
+venvPath = "."
+venv = ".venv"
+exclude = [
+    "**/__init__.py",
+    "xuanqiao/internal/enums.py",
+    "xuanqiao/internal/fast_protocol.py",
+]
+pythonVersion = "3.11"
+typeCheckingMode = "strict"
+reportUnnecessaryTypeIgnoreComment = "warning"
+reportPrivateUsage = "none"                  # Command needs cross-class access to its own internals
+reportUninitializedInstanceVariable = "error"
+reportMissingTypeStubs = "none"
+reportImportCycles = "none"
+reportIncompatibleMethodOverride = "none"
+reportOverlappingOverload = "none"
+reportIncompatibleVariableOverride = "none"
+
+reportUnknownMemberType = "warning"
+reportUntypedFunctionDecorator = "warning"
+reportOptionalMemberAccess = "warning"
+reportUnknownVariableType = "warning"
+reportUnknownArgumentType = "warning"
+reportUnknownParameterType = "warning"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unused_ignores = true
+disallow_any_explicit = true
+disallow_any_generics = true
+files = [
+    "xuanqiao/observability.py",
+    "xuanqiao/internal/__init__.py",
+    "xuanqiao/internal/aio.py",
+    "xuanqiao/internal/attrs_extensions.py",
+    "xuanqiao/internal/cache.py",
+    "xuanqiao/internal/collections.py",
+    "xuanqiao/internal/data_binding.py",
+    "xuanqiao/internal/deprecation.py",
+    "xuanqiao/internal/enums.py",
+    "xuanqiao/internal/fast_protocol.py",
+    "xuanqiao/internal/invalid_requests.py",
+    "xuanqiao/internal/mentions.py",
+    "xuanqiao/internal/net.py",
+    "xuanqiao/internal/routes.py",
+    "xuanqiao/internal/signals.py",
+    "xuanqiao/internal/spel.py",
+    "xuanqiao/internal/time.py",
+    "xuanqiao/internal/typing_extensions.py",
+    "xuanqiao/internal/ux.py",
+    "xuanqiao/__init__.py",
+    "xuanqiao/__main__.py",
+    "xuanqiao/_about.py",
+    "xuanqiao/application_identity.py",
+    "xuanqiao/applications.py",
+    "xuanqiao/audit_logs.py",
+    "xuanqiao/auto_mod.py",
+    "xuanqiao/capabilities.py",
+    "xuanqiao/channels.py",
+    "xuanqiao/cli.py",
+    "xuanqiao/colors.py",
+    "xuanqiao/colours.py",
+    "xuanqiao/commands.py",
+    "xuanqiao/components.py",
+    "xuanqiao/embeds.py",
+    "xuanqiao/emojis.py",
+    "xuanqiao/errors.py",
+    "xuanqiao/files.py",
+    "xuanqiao/guilds.py",
+    "xuanqiao/intents.py",
+    "xuanqiao/invites.py",
+    "xuanqiao/iterators.py",
+    "xuanqiao/locales.py",
+    "xuanqiao/messages.py",
+    "xuanqiao/monetization.py",
+    "xuanqiao/permissions.py",
+    "xuanqiao/polls.py",
+    "xuanqiao/presences.py",
+    "xuanqiao/scheduled_events.py",
+    "xuanqiao/sessions.py",
+    "xuanqiao/snowflakes.py",
+    "xuanqiao/soundboard.py",
+    "xuanqiao/stage_instances.py",
+    "xuanqiao/stickers.py",
+    "xuanqiao/templates.py",
+    "xuanqiao/traits.py",
+    "xuanqiao/undefined.py",
+    "xuanqiao/urls.py",
+    "xuanqiao/users.py",
+    "xuanqiao/voices.py",
+    "xuanqiao/webhooks.py",
+    "xuanqiao/api/__init__.py",
+    "xuanqiao/api/cache.py",
+    "xuanqiao/api/config.py",
+    "xuanqiao/api/entity_factory.py",
+    "xuanqiao/api/event_factory.py",
+    "xuanqiao/api/event_manager.py",
+    "xuanqiao/api/interaction_server.py",
+    "xuanqiao/api/rest.py",
+    "xuanqiao/api/shard.py",
+    "xuanqiao/api/special_endpoints.py",
+    "xuanqiao/api/voice.py",
+    "xuanqiao/events/__init__.py",
+    "xuanqiao/events/application_events.py",
+    "xuanqiao/events/auto_mod_events.py",
+    "xuanqiao/events/base_events.py",
+    "xuanqiao/events/channel_events.py",
+    "xuanqiao/events/guild_events.py",
+    "xuanqiao/events/interaction_events.py",
+    "xuanqiao/events/lifetime_events.py",
+    "xuanqiao/events/member_events.py",
+    "xuanqiao/events/message_events.py",
+    "xuanqiao/events/monetization_events.py",
+    "xuanqiao/events/poll_events.py",
+    "xuanqiao/events/reaction_events.py",
+    "xuanqiao/events/role_events.py",
+    "xuanqiao/events/scheduled_events.py",
+    "xuanqiao/events/shard_events.py",
+    "xuanqiao/events/stage_events.py",
+    "xuanqiao/events/typing_events.py",
+    "xuanqiao/events/user_events.py",
+    "xuanqiao/events/voice_events.py",
+    "xuanqiao/interactions/__init__.py",
+    "xuanqiao/interactions/base_interactions.py",
+    "xuanqiao/interactions/command_interactions.py",
+    "xuanqiao/interactions/component_interactions.py",
+    "xuanqiao/interactions/modal_interactions.py",
+    "xuanqiao/voice/__init__.py",
+    "xuanqiao/voice/audio/__init__.py",
+    "xuanqiao/voice/audio/opus.py",
+    "xuanqiao/voice/audio/player.py",
+    "xuanqiao/voice/audio/receiver.py",
+    "xuanqiao/voice/audio/sources.py",
+    "xuanqiao/voice/connection.py",
+    "xuanqiao/voice/dave/__init__.py",
+    "xuanqiao/voice/dave/backend.py",
+    "xuanqiao/voice/dave/davey_backend.py",
+    "xuanqiao/voice/dave/libdave_backend.py",
+    "xuanqiao/voice/encryption.py",
+    "xuanqiao/voice/errors.py",
+    "xuanqiao/voice/events.py",
+    "xuanqiao/voice/gateway.py",
+    "xuanqiao/voice/media.py",
+    "xuanqiao/voice/rtp.py",
+    "xuanqiao/voice/udp.py",
+    "xuanqiao/impl/__init__.py",
+    "xuanqiao/impl/buckets.py",
+    "xuanqiao/impl/cache.py",
+    "xuanqiao/impl/config.py",
+    "xuanqiao/impl/entity_factory.py",
+    "xuanqiao/impl/event_factory.py",
+    "xuanqiao/impl/event_manager.py",
+    "xuanqiao/impl/event_manager_base.py",
+    "xuanqiao/impl/gateway_bot.py",
+    "xuanqiao/impl/interaction_server.py",
+    "xuanqiao/impl/rate_limits.py",
+    "xuanqiao/impl/rest.py",
+    "xuanqiao/impl/rest_bot.py",
+    "xuanqiao/impl/shard.py",
+    "xuanqiao/impl/special_endpoints.py",
+    "xuanqiao/impl/voice.py",
+    "xuanqiao/di/__init__.py",
+    "xuanqiao/di/_client.py",
+    "xuanqiao/di/_context.py",
+    "xuanqiao/di/_errors.py",
+    "xuanqiao/di/_self_injecting.py",
+    "xuanqiao/di/_types.py",
+    "xuanqiao/di/_visitor.py",
+    "xuanqiao/di/abc.py",
+    "xuanqiao/di/local.py",
+    "xuanqiao/command/__init__.py",
+    "xuanqiao/command/__main__.py",
+    "xuanqiao/command/abc/__init__.py",
+    "xuanqiao/command/abc/client.py",
+    "xuanqiao/command/abc/command.py",
+    "xuanqiao/command/abc/concurrency_limiting.py",
+    "xuanqiao/command/abc/error_handler.py",
+    "xuanqiao/command/abc/hookable.py",
+    "xuanqiao/command/abc/limiter.py",
+    "xuanqiao/command/abc/option.py",
+    "xuanqiao/command/abc/plugin.py",
+    "xuanqiao/command/client.py",
+    "xuanqiao/command/command/__init__.py",
+    "xuanqiao/command/command/message.py",
+    "xuanqiao/command/command/option/__init__.py",
+    "xuanqiao/command/command/option/attachment.py",
+    "xuanqiao/command/command/option/bool.py",
+    "xuanqiao/command/command/option/channel.py",
+    "xuanqiao/command/command/option/custom/__init__.py",
+    "xuanqiao/command/command/option/custom/color.py",
+    "xuanqiao/command/command/option/custom/emoji.py",
+    "xuanqiao/command/command/option/custom/member.py",
+    "xuanqiao/command/command/option/float.py",
+    "xuanqiao/command/command/option/int.py",
+    "xuanqiao/command/command/option/mentionable.py",
+    "xuanqiao/command/command/option/role.py",
+    "xuanqiao/command/command/option/str.py",
+    "xuanqiao/command/command/option/user.py",
+    "xuanqiao/command/command/slash.py",
+    "xuanqiao/command/command/user.py",
+    "xuanqiao/command/context/__init__.py",
+    "xuanqiao/command/context/autocomplete.py",
+    "xuanqiao/command/context/base.py",
+    "xuanqiao/command/dev.py",
+    "xuanqiao/command/errors.py",
+    "xuanqiao/command/events.py",
+    "xuanqiao/command/ext/__init__.py",
+    "xuanqiao/command/extension.py",
+    "xuanqiao/command/internal/__init__.py",
+    "xuanqiao/command/internal/about.py",
+    "xuanqiao/command/internal/deprecation.py",
+    "xuanqiao/command/internal/options.py",
+    "xuanqiao/command/internal/reload.py",
+    "xuanqiao/command/internal/sigparse.py",
+    "xuanqiao/command/internal/sync.py",
+    "xuanqiao/command/internal/types.py",
+    "xuanqiao/command/internal/version.py",
+    "xuanqiao/command/locale.py",
+    "xuanqiao/command/plugin.py",
+    "xuanqiao/command/utils/__init__.py",
+    "xuanqiao/command/utils/concurrency_limiter.py",
+    "xuanqiao/command/utils/hooks/__init__.py",
+    "xuanqiao/command/utils/hooks/basic.py",
+    "xuanqiao/command/utils/hooks/limiters.py",
+    "xuanqiao/command/utils/loops.py",
+    "xuanqiao/command/utils/ratelimiter.py",
+]
+
+[[tool.mypy.overrides]]
+module = ["backports", "backports.*", "orjson", "croniter", "colorama"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["xuanqiao.di", "xuanqiao.di.*"]
+disallow_any_explicit = false
+
+[[tool.mypy.overrides]]
+module = ["xuanqiao.command", "xuanqiao.command.*"]
+disallow_any_explicit = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests/command"]
+xfail_strict = true
+norecursedirs = [
+    "docs",
+    "*.egg-info",
+    ".git",
+    "tasks",
+    ".nox",
+    ".pytest_cache",
+    ".venv",
+    "venv",
+    "public",
+    "ci",
+]
+filterwarnings = [
+    "error",
+    "ignore:.*assertions not in test modules or plugins will be ignored .*:pytest.PytestConfigWarning",
+]
+required_plugins = ["pytest-asyncio"]
+asyncio_default_fixture_loop_scope = "function"
+asyncio_default_test_loop_scope = "function"
+asyncio_debug = true
+asyncio_mode = "strict"

@@ -1,0 +1,94 @@
+# Copyright (c) 2026-present, TangSan
+# SPDX-License-Identifier: MIT
+
+from __future__ import annotations
+import ssl
+import pytest
+from xuanqiao.impl import config as config_
+
+
+class TestSSLFactory:
+    def test_when_value_is_True(self):
+        returned = config_._ssl_factory(True)
+        assert returned.check_hostname is True
+        assert returned.verify_mode is ssl.CERT_REQUIRED
+
+    def test_when_value_is_False(self):
+        returned = config_._ssl_factory(False)
+        assert returned.check_hostname is False
+        assert returned.verify_mode is ssl.CERT_NONE
+
+    def test_when_value_is_non_bool(self):
+        value = object()
+        assert config_._ssl_factory(value) is value
+
+
+class TestBasicAuthHeader:
+    @pytest.fixture
+    def config(self):
+        return config_.BasicAuthHeader(username="xuanqiao_user", password="securepassword123")
+
+    def test_header_property(self, config):
+        assert config.header == f"{config_._BASICAUTH_TOKEN_PREFIX} eHVhbnFpYW9fdXNlcjpzZWN1cmVwYXNzd29yZDEyMw=="
+
+    def test_str(self, config):
+        assert str(config) == f"{config_._BASICAUTH_TOKEN_PREFIX} eHVhbnFpYW9fdXNlcjpzZWN1cmVwYXNzd29yZDEyMw=="
+
+
+class TestHTTPTimeoutSettings:
+    @pytest.mark.parametrize("arg", ["acquire_and_connect", "request_socket_connect", "request_socket_read", "total"])
+    def test_max_redirects_validator_when_not_None_nor_int_nor_float(self, arg):
+        with pytest.raises(ValueError, match=f"HTTPTimeoutSettings.{arg} must be None, or a POSITIVE float/int"):
+            config_.HTTPTimeoutSettings(**{arg: object()})
+
+    @pytest.mark.parametrize("arg", ["acquire_and_connect", "request_socket_connect", "request_socket_read", "total"])
+    def test_max_redirects_validator_when_negative_int(self, arg):
+        with pytest.raises(ValueError, match=f"HTTPTimeoutSettings.{arg} must be None, or a POSITIVE float/int"):
+            config_.HTTPTimeoutSettings(**{arg: -1})
+
+    @pytest.mark.parametrize("arg", ["acquire_and_connect", "request_socket_connect", "request_socket_read", "total"])
+    def test_max_redirects_validator_when_negative_float(self, arg):
+        with pytest.raises(ValueError, match=f"HTTPTimeoutSettings.{arg} must be None, or a POSITIVE float/int"):
+            config_.HTTPTimeoutSettings(**{arg: -1.1})
+
+    @pytest.mark.parametrize("arg", ["acquire_and_connect", "request_socket_connect", "request_socket_read", "total"])
+    @pytest.mark.parametrize("value", [1, 1.1, None])
+    def test_max_redirects_validator(self, arg, value):
+        config_.HTTPTimeoutSettings(**{arg: value})
+
+
+class TestHTTPSettings:
+    def test_max_redirects_validator_when_not_None_nor_int(self):
+        with pytest.raises(ValueError, match="http_settings.max_redirects must be None or a POSITIVE integer"):
+            config_.HTTPSettings(max_redirects=object())
+
+    def test_max_redirects_validator_when_negative(self):
+        with pytest.raises(ValueError, match="http_settings.max_redirects must be None or a POSITIVE integer"):
+            config_.HTTPSettings(max_redirects=-1)
+
+    @pytest.mark.parametrize("value", [1, None])
+    def test_max_redirects_validator(self, value):
+        config_.HTTPSettings(max_redirects=value)
+
+    def test_ssl(self):
+        mock_ssl = ssl.create_default_context()
+        config = config_.HTTPSettings(ssl=mock_ssl)
+        assert config.ssl is mock_ssl
+
+
+class TestProxySettings:
+    def test_all_headers_when_headers_and_auth_are_None(self):
+        config = config_.ProxySettings(headers=None, auth=None)
+        assert config.all_headers is None
+
+    def test_all_headers_when_headers_is_None_and_auth_is_not_None(self):
+        config = config_.ProxySettings(headers=None, auth="some auth")
+        assert config.all_headers == {config_._PROXY_AUTHENTICATION_HEADER: "some auth"}
+
+    def test_all_headers_when_headers_is_not_None_and_auth_is_None(self):
+        config = config_.ProxySettings(headers={"header1": "header1 info"}, auth=None)
+        assert config.all_headers == {"header1": "header1 info"}
+
+    def test_all_headers_when_headers_and_auth_are_not_None(self):
+        config = config_.ProxySettings(headers={"header1": "header1 info"}, auth="some auth")
+        assert config.all_headers == {"header1": "header1 info", config_._PROXY_AUTHENTICATION_HEADER: "some auth"}

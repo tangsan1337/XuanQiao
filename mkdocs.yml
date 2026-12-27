@@ -1,0 +1,194 @@
+site_name: XuanQiao (玄桥)
+site_description: A modern, strictly typed Discord framework for Python
+site_author: TangSan
+site_url: https://tangsan1337.github.io/XuanQiao/
+copyright: Copyright &copy; 2026-present TangSan
+repo_url: https://github.com/tangsan1337/XuanQiao
+repo_name: tangsan1337/XuanQiao
+docs_dir: docs
+hooks:
+  - docs_hooks.py
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - content.code.copy
+    - search.suggest
+    - search.highlight
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+markdown_extensions:
+  - admonition
+  - attr_list
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - pymdownx.details
+  - toc:
+      permalink: true
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          options:
+            docstring_style: numpy
+            extensions:
+              - griffe_inherited_docstrings
+            filters: ["!^_"]
+            inherited_members: false
+            members_order: source
+            merge_init_into_class: true
+            separate_signature: true
+            show_if_no_docstring: false
+            show_root_heading: false
+            show_signature_annotations: true
+            show_source: false
+            show_symbol_type_heading: true
+            show_symbol_type_toc: true
+            signature_crossrefs: true
+  - i18n:
+      docs_structure: suffix
+      # The API reference is generated from English docstrings only, so pages
+      # without a translation are simply absent from the localized sites instead
+      # of being duplicated under /ru/ and /zh/.
+      fallback_to_default: false
+      reconfigure_material: true
+      reconfigure_search: true
+      languages:
+        - locale: en
+          name: English
+          default: true
+          build: true
+        - locale: ru
+          name: Русский
+          build: true
+          site_description: Современный строго типизированный асинхронный фреймворк для Discord на Python
+          nav:
+            - Главная: index.md
+            - Архитектура: architecture/overview.md
+            - API: api/index.md
+            - Справочник API (English): https://tangsan1337.github.io/XuanQiao/reference/
+            - Компоненты: components/index.md
+            - Components Builder (English): https://tangsan1337.github.io/XuanQiao/components/components_builder.html
+            - REST: rest/index.md
+            - Кэш: cache/index.md
+            - Лимиты запросов: rate-limits/index.md
+            - Сервер взаимодействий: interactions/server.md
+            - Шлюз:
+                - Обзор: gateway/index.md
+                - Голосовой шлюз: gateway/voice.md
+            - Команды: commands/index.md
+            - Голос:
+                - Обзор: voice/index.md
+                - DAVE: voice/dave.md
+                - Аудиодвижок: voice/audio.md
+                - Диагностика: voice/troubleshooting.md
+            - Разработка:
+                - Установка: development/setup.md
+                - Тестирование: development/testing.md
+                - Горячая перезагрузка: development/hot-reload.md
+                - CLI: development/cli.md
+            - Совместимость:
+                - Покрытие API: compatibility/index.md
+                - Сравнение библиотек: compatibility/comparison.md
+            - Аудит: audit/official-api-audit.md
+            - Контакты: contact.md
+        - locale: zh
+          name: 中文
+          build: true
+          site_description: 现代、严格类型化、异步优先的 Python Discord 框架
+          nav:
+            - 首页: index.md
+            - 架构: architecture/overview.md
+            - API: api/index.md
+            - API 参考（English）: https://tangsan1337.github.io/XuanQiao/reference/
+            - 组件: components/index.md
+            - 组件构建器（English）: https://tangsan1337.github.io/XuanQiao/components/components_builder.html
+            - REST: rest/index.md
+            - 缓存: cache/index.md
+            - 速率限制: rate-limits/index.md
+            - 交互服务器: interactions/server.md
+            - 网关:
+                - 概览: gateway/index.md
+                - 语音网关: gateway/voice.md
+            - 命令: commands/index.md
+            - 语音:
+                - 概览: voice/index.md
+                - DAVE: voice/dave.md
+                - 音频引擎: voice/audio.md
+                - 故障排查: voice/troubleshooting.md
+            - 开发:
+                - 环境配置: development/setup.md
+                - 测试: development/testing.md
+                - 热重载: development/hot-reload.md
+                - CLI: development/cli.md
+            - 兼容性:
+                - API 覆盖: compatibility/index.md
+                - 库对比: compatibility/comparison.md
+            - 审计: audit/official-api-audit.md
+            - 联系方式: contact.md
+  - literate-nav:
+      nav_file: SUMMARY.md
+nav:
+  - Home: index.md
+  - Architecture: architecture/overview.md
+  - API: api/index.md
+  - API reference: reference/
+  - Components: components/index.md
+  - Components Builder: https://tangsan1337.github.io/XuanQiao/components/components_builder.html
+  - REST: rest/index.md
+  - Cache: cache/index.md
+  - Rate limits: rate-limits/index.md
+  - Interaction server: interactions/server.md
+  - Gateway:
+      - Overview: gateway/index.md
+      - Voice Gateway: gateway/voice.md
+  - Commands: commands/index.md
+  - Voice:
+      - Overview: voice/index.md
+      - DAVE: voice/dave.md
+      - Audio engine: voice/audio.md
+      - Troubleshooting: voice/troubleshooting.md
+  - Development:
+      - Setup: development/setup.md
+      - Testing: development/testing.md
+      - Hot reload: development/hot-reload.md
+      - CLI: development/cli.md
+  - Compatibility:
+      - API coverage: compatibility/index.md
+      - Library comparison: compatibility/comparison.md
+  - Audit: audit/official-api-audit.md
+  - Contact: contact.md
+extra:
+  alternate:
+    - name: English
+      link: https://tangsan1337.github.io/XuanQiao/
+      lang: en
+    - name: Русский
+      link: https://tangsan1337.github.io/XuanQiao/ru/
+      lang: ru
+    - name: 中文
+      link: https://tangsan1337.github.io/XuanQiao/zh/
+      lang: zh
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/tangsan1337
+      name: TangSan on GitHub
+    - icon: fontawesome/brands/telegram
+      link: https://t.me/tangsan1337
+      name: TangSan on Telegram
+    - icon: fontawesome/solid/envelope
+      link: mailto:danya.fominix@yandex.ru
+      name: Email TangSan

@@ -1,0 +1,27 @@
+XuanQiao (玄桥)
+===============
+
+Copyright (c) 2026-present, TangSan.
+
+Author and maintainer: TangSan
+GitHub:    https://github.com/tangsan1337
+Discord:   tangsan1337
+Telegram:  https://t.me/tangsan1337
+Email:     danya.fominix@yandex.ru
+
+XuanQiao is an independent MIT-licensed Discord framework for Python. The full licence
+text is in the root LICENSE file.
+
+Optional third-party runtime components
+----------------------------------------
+XuanQiao does not vendor these packages, but can use them at runtime:
+
+- libdave (https://github.com/discord/libdave) — Discord's official DAVE
+  implementation. Loaded through its C API when LIBDAVE_PATH is configured.
+- davey (https://github.com/Snazzah/davey) — Rust/OpenMLS DAVE implementation.
+  Installed through the `voice` extra.
+- PyNaCl, cryptography, aiohttp, attrs, colorlog, multidict — runtime dependencies
+  enumerated in pyproject.toml.
+
+Discord, Discord API, DAVE and related names are trademarks or protocol names of
+Discord Inc. XuanQiao is not affiliated with or endorsed by Discord.
