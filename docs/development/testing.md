@@ -22,8 +22,11 @@ Some tests are skipped unless native dependencies are available:
 | `cryptography` | AES-256-GCM transport encryption |
 | `pynacl` | XChaCha20-Poly1305 transport encryption |
 | libopus (`XUANQIAO_OPUS_PATH`) | Opus encode/decode and player |
-| `davey` | DAVE backend basics |
+| `davey` | DAVE backend, session reinit and transition state |
 | libdave (`LIBDAVE_PATH`) | official DAVE backend |
+
+Pure-Python tests also exercise DAVE gateway/media transitions, session reuse and the
+decryption recovery cooldown with fake backends.
 
 CI installs the Python dependencies and runs the pure-Python tests. Native integration
 jobs are expected to provide libopus/libdave.

@@ -50,7 +50,7 @@ libdave.
 
 A maintained Rust implementation built on OpenMLS, distributed as wheels for CPython
 3.8–3.15 on Windows, macOS and Linux. It ships with XuanQiao's `voice` extra
-(`pip install -e ".[voice]"` from the repository).
+(`pip install -e ".[voice]"` from the repository) and requires `davey>=0.2.1`.
 
 Selection:
 
@@ -69,15 +69,23 @@ gateway then closes with `4017`; audio frames are never sent in plaintext.
 
 1. `Session Description` provides `dave_protocol_version`.
 2. On version > 0, XuanQiao creates a backend and sends an MLS key package
-   (opcode 26).
+   (opcode 26). Reinitialisation reuses the existing backend and `davey` session, so
+   current media keys stay valid until the next transition.
 3. The gateway supplies an external sender (opcode 25, binary).
 4. Proposals (opcode 27) are appended/revoked; the result is sent as opcode 28
    (`commit || welcome`).
 5. Commits (opcode 29) and welcomes (opcode 30) are processed, then a transition is
    prepared and `Transition Ready` (opcode 23) is sent.
-6. `Execute Transition` (opcode 22) applies the new key ratchets.
-7. On downgrade (`Prepare Transition`, version 0), passthrough mode is enabled; when
-   upgrading again it is disabled after a 10-second grace period.
+6. `Execute Transition` (opcode 22) applies the new key ratchets and only then
+   switches the media plane to the new protocol version.
+7. On downgrade (`Prepare Transition`, version 0), passthrough mode is enabled for
+   receiving frames; when a transition to a non-zero version is executed, it is
+   disabled after a 10-second grace period.
+8. If a commit or welcome cannot be processed, XuanQiao sends
+   `DAVE MLS Invalid Commit Welcome` (opcode 31), discards pending transitions and
+   reinitialises the session with a fresh key package. Repeated decryption failures
+   from a participant can trigger the same recovery path after a cooldown-guarded
+   threshold.
 
 Recognized users are tracked from `Clients Connect` (opcode 11), `Client Disconnect`
 (opcode 13) and the local user ID, and passed to the backend for proposal validation.
@@ -110,8 +118,8 @@ the default is `True` and must stay enabled.
 
 ## Testing
 
-- Unit tests cover backend selection, failure-closed behaviour, key package creation and
-  passthrough rules.
+- Unit tests cover backend selection, failure-closed behaviour, key package creation,
+  transition state, session reuse on reinit, decrypt gating and recovery cooldown.
 - When `LIBDAVE_PATH` points at a real libdave build, integration tests load the library,
   create a session, generate a key package and exercise passthrough encryption.
 - A full MLS group exchange requires two or more live clients and is performed against a

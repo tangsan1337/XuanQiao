@@ -45,7 +45,7 @@ XuanQiao 不实现任何密码学原语；所有操作都委托给 libdave。
 
 基于 OpenMLS 的持续维护的 Rust 实现，以 wheel 形式分发，支持 Windows、macOS 和 Linux
 上的 CPython 3.8–3.15。它包含在 XuanQiao 的 `voice` extra 中
-（在仓库中执行 `pip install -e ".[voice]"`）。
+（在仓库中执行 `pip install -e ".[voice]"`），并要求 `davey>=0.2.1`。
 
 选择：
 
@@ -63,14 +63,18 @@ config = DaveConfig(backend="davey")
 ## 会话流程
 
 1. `Session Description` 提供 `dave_protocol_version`。
-2. 当版本 > 0 时，XuanQiao 创建后端并发送 MLS key package（opcode 26）。
+2. 当版本 > 0 时，XuanQiao 创建后端并发送 MLS key package（opcode 26）。重新初始化会复用
+   现有后端和 `davey` 会话，因此当前媒体密钥在下次过渡前保持有效。
 3. 网关提供外部发送者（opcode 25，binary）。
 4. 提案（opcode 27）被追加或撤销；结果以 opcode 28（`commit || welcome`）发送。
 5. 处理 commit（opcode 29）和 welcome（opcode 30），然后准备过渡并发送
    `Transition Ready`（opcode 23）。
-6. `Execute Transition`（opcode 22）应用新的密钥棘轮。
-7. 降级时（`Prepare Transition`，版本 0）启用 passthrough 模式；再次升级时在 10 秒
-   宽限期后禁用。
+6. `Execute Transition`（opcode 22）应用新的密钥棘轮，之后才将媒体平面切换到新的协议版本。
+7. 降级时（`Prepare Transition`，版本 0）启用 passthrough 模式以接收音频帧；执行到非零
+   版本的过渡时，在 10 秒宽限期后禁用它。
+8. 如果无法处理 commit 或 welcome，XuanQiao 会发送 `DAVE MLS Invalid Commit Welcome`
+   （opcode 31）、丢弃待处理过渡，并使用新的 key package 重新初始化会话。来自某个参与者
+   的持续解密失败可在带冷却时间的阈值后触发相同的恢复流程。
 
 已识别用户通过 `Clients Connect`（opcode 11）、`Client Disconnect`（opcode 13）和本地
 用户 ID 追踪，并传给后端用于提案校验。
@@ -100,7 +104,8 @@ Discord 文档说明 Stage 频道不强制执行 E2EE。仅在连接到 Stage �
 
 ## 测试
 
-- 单元测试覆盖后端选择、失败关闭行为、key package 创建和 passthrough 规则。
+- 单元测试覆盖后端选择、失败关闭行为、key package 创建、过渡状态、重新初始化时的会话
+  复用、解密门控和恢复冷却。
 - 当 `LIBDAVE_PATH` 指向真实的 libdave 构建时，集成测试会加载该库、创建会话、生成
   key package 并验证 passthrough 加密。
 - 完整的 MLS 组交换需要两个或更多在线客户端，并在 Discord 测试服务器上执行；见

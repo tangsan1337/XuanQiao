@@ -260,5 +260,5 @@ must pass before a pull request is merged.
 
 ## Licence
 
-XuanQiao is Copyright ? 2026-present TangSan and distributed under the MIT licence.
+XuanQiao is Copyright © 2026-present TangSan and distributed under the MIT licence.
 See [`LICENSE`](LICENSE) for the full licence text.

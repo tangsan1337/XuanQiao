@@ -44,6 +44,8 @@ for a few hundred milliseconds after joins/leaves.
 - Discord only sends audio for users whose speaking state is known; speaking events map
   SSRC to user IDs.
 - libopus is required to decode.
+- Persistent DAVE decryption failures trigger automatic group recovery (opcode 31) with a
+  cooldown; check the logs for a recovery warning.
 
 ## Voice gateway closes with 4006
 

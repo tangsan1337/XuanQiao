@@ -22,8 +22,11 @@ python -m pytest tests/voice -q
 | `cryptography` | шифрование транспорта AES-256-GCM |
 | `pynacl` | шифрование транспорта XChaCha20-Poly1305 |
 | libopus (`XUANQIAO_OPUS_PATH`) | кодирование/декодирование Opus и плеер |
-| `davey` | основы бэкенда DAVE |
+| `davey` | бэкенд DAVE, reinit сессии и состояние переходов |
 | libdave (`LIBDAVE_PATH`) | официальный бэкенд DAVE |
+
+Чисто Python-тесты также проверяют переходы DAVE в gateway/media, переиспользование сессии и
+cooldown восстановления после ошибок дешифровки с помощью fake-бэкендов.
 
 CI устанавливает Python-зависимости и запускает чисто Python-тесты. Задачи нативной
 интеграции должны предоставлять libopus/libdave.

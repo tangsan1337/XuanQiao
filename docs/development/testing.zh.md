@@ -22,8 +22,11 @@ python -m pytest tests/voice -q
 | `cryptography` | AES-256-GCM 传输加密 |
 | `pynacl` | XChaCha20-Poly1305 传输加密 |
 | libopus（`XUANQIAO_OPUS_PATH`） | Opus 编解码与播放器 |
-| `davey` | DAVE 后端基础功能 |
+| `davey` | DAVE 后端、会话重新初始化和过渡状态 |
 | libdave（`LIBDAVE_PATH`） | 官方 DAVE 后端 |
+
+纯 Python 测试还会使用 fake 后端检查 DAVE 在网关/媒体层的过渡、会话复用，以及解密恢复
+冷却时间。
 
 CI 会安装 Python 依赖并运行纯 Python 测试。原生集成任务需要自行提供 libopus/libdave。
 
