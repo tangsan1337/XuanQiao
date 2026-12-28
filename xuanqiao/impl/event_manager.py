@@ -492,7 +492,7 @@ class EventManagerImpl(event_manager_base.EventManagerBase):
     def on_guild_member_add(self, shard: gateway_shard.GatewayShard, payload: data_binding.JSONObject) -> None:
         event = self._event_factory.deserialize_guild_member_add_event(shard, payload)
         if self._cache:
-            self._cache.update_member(event.member)
+            self._cache.set_member(event.member)
         self.dispatch(event)
 
     @event_manager_base.filtered(member_events.MemberDeleteEvent, config.CacheComponents.MEMBERS)
@@ -514,7 +514,7 @@ class EventManagerImpl(event_manager_base.EventManagerBase):
             )
         event = self._event_factory.deserialize_guild_member_update_event(shard, payload, old_member=old)
         if self._cache:
-            self._cache.update_member(event.member)
+            self._cache.set_member(event.member)
         self.dispatch(event)
 
     @event_manager_base.filtered(shard_events.MemberChunkEvent, config.CacheComponents.MEMBERS)

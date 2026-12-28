@@ -1169,10 +1169,16 @@ class CacheImpl(cache.MutableCache):
         self._set_member(member, is_reference=False)
 
     def _set_member(
-        self, member: guilds.Member, /, *, is_reference: bool = True
+        self,
+        member: guilds.Member,
+        /,
+        *,
+        is_reference: bool = True,
+        user: cache_utility.RefCell[users.User] | None = None,
     ) -> cache_utility.RefCell[cache_utility.MemberData]:
         guild_record = self._get_or_create_guild_record(member.guild_id)
-        user = self._set_user(member.user)
+        if user is None:
+            user = self._set_user(member.user)
         member_data = cache_utility.MemberData.build_from_entity(member, user=user)
 
         if guild_record.members is None:
@@ -1770,7 +1776,11 @@ class CacheImpl(cache.MutableCache):
     ) -> cache_utility.RefCell[cache_utility.MessageData]:
         author = self._set_user(message.author)
         actor = self._set_user(message.actor) if message.actor else None
-        member = self._set_member(message.member) if message.member else None
+        member = (
+            self._set_member(message.member, user=author if message.member.user is message.author else None)
+            if message.member
+            else None
+        )
 
         user_mentions: undefined.UndefinedOr[
             typing.Mapping[snowflakes.Snowflake, cache_utility.RefCell[users.User]]

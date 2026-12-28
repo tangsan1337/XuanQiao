@@ -26,13 +26,6 @@ if typing.TYPE_CHECKING:
 ModelT = typing.TypeVar("ModelT", bound=attrs.AttrsInstance)
 
 
-_ModelT_co = typing.TypeVar("_ModelT_co", bound=attrs.AttrsInstance, covariant=True)
-
-
-class _ModelConstructor(typing.Protocol[_ModelT_co]):
-    def __call__(self, **kwargs: object) -> _ModelT_co: ...
-
-
 SKIP_DEEP_COPY: typing.Final[str] = "skip_deep_copy"
 
 _DEEP_COPIERS: dict[type[object], Callable[[object, MutableMapping[int, object]], None]] = {}
@@ -71,14 +64,12 @@ def get_fields_definition(
 
 def generate_shallow_copier(cls: type[ModelT]) -> Callable[[ModelT], ModelT]:
     """Create a shallow copier for an attrs model."""
-    init_fields, non_init_fields = get_fields_definition(cls)
-    constructor = typing.cast("_ModelConstructor[ModelT]", cls)
+    field_names = tuple(field.name for field in attrs.fields(cls))
 
     def copy_model(model: ModelT) -> ModelT:
-        kwargs = {keyword: getattr(model, field.name) for field, keyword in init_fields}
-        result = constructor(**kwargs)
-        for field in non_init_fields:
-            setattr(result, field.name, getattr(model, field.name))
+        result = object.__new__(cls)
+        for name in field_names:
+            object.__setattr__(result, name, getattr(model, name))
         return result
 
     return copy_model

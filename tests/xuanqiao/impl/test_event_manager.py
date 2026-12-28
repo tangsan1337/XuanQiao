@@ -865,7 +865,7 @@ class TestEventManagerImpl:
         event = mock.Mock(user=object(), member=object())
         event_factory.deserialize_guild_member_add_event.return_value = event
         event_manager_impl.on_guild_member_add(shard, payload)
-        event_manager_impl._cache.update_member.assert_called_once_with(event.member)
+        event_manager_impl._cache.set_member.assert_called_once_with(event.member)
         event_factory.deserialize_guild_member_add_event.assert_called_once_with(shard, payload)
         event_manager_impl.dispatch.assert_called_once_with(event)
 
@@ -904,7 +904,7 @@ class TestEventManagerImpl:
         event_manager_impl._cache.get_member.return_value = old_member
         event_manager_impl.on_guild_member_update(shard, payload)
         event_manager_impl._cache.get_member.assert_called_once_with(456, 123)
-        event_manager_impl._cache.update_member.assert_called_once_with(event.member)
+        event_manager_impl._cache.set_member.assert_called_once_with(event.member)
         event_factory.deserialize_guild_member_update_event.assert_called_once_with(
             shard, payload, old_member=old_member
         )

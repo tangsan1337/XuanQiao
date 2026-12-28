@@ -24,7 +24,6 @@ __all__: typing.Sequence[str] = (
 )
 
 import asyncio
-import contextlib
 import contextvars
 import dataclasses
 import logging
@@ -53,14 +52,27 @@ EVENT_RECEIVED_AT: contextvars.ContextVar[float | None] = contextvars.ContextVar
 """Context variable holding the receive timestamp of a gateway payload."""
 
 
-@contextlib.contextmanager
-def event_received() -> typing.Generator[None, None, None]:
+class _EventReceived:
+    """Context manager marking the current gateway payload as received now."""
+
+    __slots__ = ("_token",)
+
+    def __init__(self) -> None:
+        self._token: contextvars.Token[float | None] | None = None
+
+    def __enter__(self) -> None:
+        self._token = EVENT_RECEIVED_AT.set(monotonic())
+
+    def __exit__(self, exc_type: object, exc_value: object, exc_tb: object) -> None:
+        token = self._token
+        if token is not None:
+            EVENT_RECEIVED_AT.reset(token)
+            self._token = None
+
+
+def event_received() -> _EventReceived:
     """Mark the current gateway payload as received now for delay tracking."""
-    token = EVENT_RECEIVED_AT.set(monotonic())
-    try:
-        yield
-    finally:
-        EVENT_RECEIVED_AT.reset(token)
+    return _EventReceived()
 
 
 def _escape_label_value(value: str) -> str:
@@ -409,6 +421,8 @@ class EventDelayMonitor:
 
     def record(self, event_name: str, delay: float) -> None:
         """Record the dispatch delay for an event."""
+        if self._histogram is None and delay <= self._threshold:
+            return
         labels = {"event": event_name}
         if self._histogram is not None:
             self._histogram.observe(delay, labels)

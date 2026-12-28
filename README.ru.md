@@ -13,7 +13,8 @@ Python. Он объединяет полноценное ядро Discord, вс�
 зависимостей (`xuanqiao.command`, `xuanqiao.di`) и голосовую подсистему, включая аудио
 Opus, шифрование транспорта RTP и сквозное шифрование DAVE, в одном пакете. Сравнение с
 другими библиотеками для Discord — в разделе
-[сравнение библиотек](docs/compatibility/comparison.md).
+[сравнение библиотек](docs/compatibility/comparison.md); результаты прикладных замеров —
+в [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ```python
 import xuanqiao as xq

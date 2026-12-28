@@ -100,6 +100,7 @@ _RESUME_CLOSE_CODE: typing.Final[int] = 3000
 _TOTAL_RATELIMIT: typing.Final[tuple[float, int]] = (60.0, 120)
 _NON_PRIORITY_RATELIMIT: typing.Final[tuple[float, int]] = (60.0, 117)
 _ZLIB_SYNC_FLUSH: typing.Final[bytes] = b"\x00\x00\xff\xff"
+_DISPATCH_YIELD_BATCH: typing.Final[int] = 64
 _RECONNECTABLE_CLOSE_CODES: frozenset[errors.ShardCloseCode] = frozenset(
     (
         errors.ShardCloseCode.UNKNOWN_ERROR,
@@ -680,9 +681,10 @@ class GatewayShardImpl(shard.GatewayShard):
             await self._send_heartbeat()
             await asyncio.sleep(heartbeat_interval)
 
-    async def _poll_events(self) -> None:  # noqa: PLR0912
+    async def _poll_events(self) -> None:  # noqa: PLR0912, PLR0915
         assert self._ws is not None
         assert self._handshake_event is not None
+        dispatched_since_yield = 0
         while True:
             payload = await self._ws.receive_json()
             op = payload[_OP]
@@ -724,6 +726,10 @@ class GatewayShardImpl(shard.GatewayShard):
                         self._event_manager.consume_raw_event(name, self, data)
                 except LookupError:
                     self._logger.debug("ignoring unknown event %s:\n    %r", name, data)
+                dispatched_since_yield += 1
+                if dispatched_since_yield >= _DISPATCH_YIELD_BATCH:
+                    dispatched_since_yield = 0
+                    await asyncio.sleep(0)
             elif op == _HEARTBEAT_ACK:
                 now = time.time()
                 self._last_heartbeat_ack_received = now

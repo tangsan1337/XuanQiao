@@ -13,7 +13,8 @@ combines a complete Discord core, an integrated command framework with dependenc
 injection (`xuanqiao.command`, `xuanqiao.di`) and a full voice subsystem including Opus
 audio, RTP transport encryption and DAVE end-to-end encryption in one package. See the
 [library comparison](docs/compatibility/comparison.md) for how it compares with other
-Discord libraries.
+Discord libraries, and [`BENCHMARKS.md`](BENCHMARKS.md) for application-level benchmark
+results.
 
 ```python
 import xuanqiao as xq

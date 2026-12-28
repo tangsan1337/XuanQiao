@@ -566,6 +566,8 @@ class MemberPresenceData(BaseData[presences.MemberPresence]):
 
 
 def _copy_embed(embed: embeds_.Embed) -> embeds_.Embed:
+    fields = embed.fields
+    components = embed.components
     return embeds_.Embed.from_received_embed(
         title=embed.title,
         description=embed.description,
@@ -578,10 +580,10 @@ def _copy_embed(embed: embeds_.Embed) -> embeds_.Embed:
         author=copy.copy(embed.author) if embed.author else None,
         provider=copy.copy(embed.provider) if embed.provider else None,
         footer=copy.copy(embed.footer) if embed.footer else None,
-        fields=[copy.copy(field) for field in embed.fields],
+        fields=[copy.copy(field) for field in fields],
         flags=embed.flags,
         embed_type=embed.type,
-        components=[copy.copy(component) for component in embed.components] or None,
+        components=[copy.copy(component) for component in components] or None,
     )
 
 
@@ -674,21 +676,21 @@ class MessageData(BaseData[messages.Message]):
             channel_mentions=channel_mentions,
             role_mention_ids=role_mention_ids,
             mentions_everyone=message.mentions_everyone,
-            attachments=tuple(map(copy.copy, message.attachments)),
-            embeds=tuple(map(_copy_embed, message.embeds)),
+            attachments=tuple(map(copy.copy, message.attachments)) if message.attachments else (),
+            embeds=tuple(map(_copy_embed, message.embeds)) if message.embeds else (),
             poll=message.poll,
-            reactions=tuple(map(copy.copy, message.reactions)),
+            reactions=tuple(map(copy.copy, message.reactions)) if message.reactions else (),
             is_pinned=message.is_pinned,
             webhook_id=message.webhook_id,
             type=message.type,
             activity=copy.copy(message.activity) if message.activity else None,
             application=copy.copy(message.application) if message.application else None,
             message_reference=copy.copy(message.message_reference) if message.message_reference else None,
-            flags=copy.copy(message.flags),
-            stickers=tuple(map(copy.copy, message.stickers)),
+            flags=message.flags,
+            stickers=tuple(map(copy.copy, message.stickers)) if message.stickers else (),
             nonce=message.nonce,
             referenced_message=referenced_message,
-            message_snapshots=tuple(map(copy.copy, message.message_snapshots)),
+            message_snapshots=tuple(map(copy.copy, message.message_snapshots)) if message.message_snapshots else (),
             application_id=message.application_id,
             components=tuple(message.components),
             thread=message.thread,

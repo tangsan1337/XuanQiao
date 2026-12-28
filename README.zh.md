@@ -11,7 +11,7 @@
 **XuanQiao** 是一个现代、严格类型化、异步优先的 Python Discord 框架。
 它在同一个包中集成了完整的 Discord 核心、带依赖注入的命令框架（`xuanqiao.command`、`xuanqiao.di`）
 以及语音子系统，包括 Opus 音频、RTP 传输加密与 DAVE 端到端加密。
-与其他 Discord 库的对比见[库对比](docs/compatibility/comparison.md)。
+与其他 Discord 库的对比见[库对比](docs/compatibility/comparison.md)，应用层基准测试结果见 [`BENCHMARKS.md`](BENCHMARKS.md)。
 
 ```python
 import xuanqiao as xq

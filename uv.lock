@@ -1484,6 +1484,7 @@ dependencies = [
     { name = "attrs" },
     { name = "colorlog" },
     { name = "multidict" },
+    { name = "typing-extensions" },
 ]
 
 [package.optional-dependencies]
@@ -1592,6 +1593,7 @@ requires-dist = [
     { name = "orjson", marker = "extra == 'speedups'", specifier = "~=3.11" },
     { name = "pynacl", marker = "extra == 'server'", specifier = "~=1.6" },
     { name = "pynacl", marker = "extra == 'voice'", specifier = "~=1.6" },
+    { name = "typing-extensions", specifier = "~=4.16" },
     { name = "watchfiles", marker = "extra == 'dev'", specifier = ">=1.0" },
 ]
 provides-extras = ["cron", "dev", "docs", "server", "speedups", "voice", "zstd"]

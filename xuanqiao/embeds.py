@@ -124,7 +124,15 @@ class EmbedMediaFlag(_EmbedFlags):
     """The image is animated."""
 
 
+_ALL_SLOTS_CACHE: dict[type[object], tuple[str, ...]] = {}
+
+
 def _all_slots(cls: type[object]) -> tuple[str, ...]:
+    try:
+        return _ALL_SLOTS_CACHE[cls]
+    except KeyError:
+        pass
+
     names: list[str] = []
     for base in cls.__mro__:
         raw: object = base.__dict__.get("__slots__", ())
@@ -138,7 +146,9 @@ def _all_slots(cls: type[object]) -> tuple[str, ...]:
         for item in candidates:
             if isinstance(item, str) and item not in {"__dict__", "__weakref__"} and item not in names:
                 names.append(item)
-    return tuple(names)
+    result = tuple(names)
+    _ALL_SLOTS_CACHE[cls] = result
+    return result
 
 
 class _EmbedModel:  # noqa: PLW1641 - concrete subclasses define __hash__

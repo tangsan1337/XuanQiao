@@ -17,6 +17,7 @@ dependencies = [
     "attrs~=26.1",
     "colorlog~=6.10",
     "multidict~=7.2",
+    "typing-extensions~=4.16",
 ]
 scripts = { "xuanqiao" = "xuanqiao.cli:main" }
 
