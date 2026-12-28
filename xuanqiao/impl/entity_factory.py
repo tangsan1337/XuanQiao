@@ -81,6 +81,7 @@ _interaction_option_type_mapping: dict[int, typing.Callable[[object], object]] =
 }
 
 _CommandOptionValueT = snowflakes.Snowflake | str | int | float | bool | None
+_EMBED_TYPE_CACHE: dict[object, embed_models.EmbedType] = {member.value: member for member in embed_models.EmbedType}
 
 
 def _parse_audit_log_change_key(value: str) -> audit_log_models.AuditLogChangeKey | str:
@@ -1849,20 +1850,28 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
         raise errors.UnrecognisedEntityError(msg)
 
     @typing_extensions.override
-    def deserialize_embed(self, payload: data_binding.JSONObject) -> embed_models.Embed:
-        title = payload.get("title")
-        description = payload.get("description")
-        url = payload.get("url")
-        color = color_models.Color(payload["color"]) if "color" in payload else None
-        timestamp = time.iso8601_datetime_string_to_datetime(payload["timestamp"]) if "timestamp" in payload else None
+    def deserialize_embed(self, payload: data_binding.JSONObject) -> embed_models.Embed:  # noqa: PLR0912, PLR0915
+        get = payload.get
+        title = get("title")
+        description = get("description")
+        url = get("url")
+        raw_color = get("color")
+        color = color_models.Color(raw_color) if raw_color is not None else None
+        raw_timestamp = get("timestamp")
+        timestamp = time.iso8601_datetime_string_to_datetime(raw_timestamp) if raw_timestamp is not None else None
         fields: list[embed_models.EmbedField] | None = None
-        raw_embed_type = payload.get("type")
-        embed_type = embed_models.EmbedType(raw_embed_type) if raw_embed_type is not None else None
+        raw_embed_type = get("type")
+        if raw_embed_type is not None:
+            embed_type = _EMBED_TYPE_CACHE.get(raw_embed_type)
+            if embed_type is None:
+                embed_type = embed_models.EmbedType(raw_embed_type)
+        else:
+            embed_type = None
         components: list[component_models.ContainerComponent] | None = None
-        if components_payload := payload.get("components"):
+        if components_payload := get("components"):
             components = self._deserialize_component_embed_components(components_payload)
         image: embed_models.EmbedImage | None = None
-        if (image_payload := payload.get("image")) and "url" in image_payload:
+        if (image_payload := get("image")) and "url" in image_payload:
             proxy = files.ensure_resource(image_payload["proxy_url"]) if "proxy_url" in image_payload else None
             image = embed_models.EmbedImage(
                 resource=files.ensure_resource(image_payload["url"]),
@@ -1874,7 +1883,7 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
                 flags=embed_models.EmbedMediaFlag(image_payload.get("flags", 0)),
             )
         thumbnail: embed_models.EmbedImage | None = None
-        if (thumbnail_payload := payload.get("thumbnail")) and "url" in thumbnail_payload:
+        if (thumbnail_payload := get("thumbnail")) and "url" in thumbnail_payload:
             proxy = files.ensure_resource(thumbnail_payload["proxy_url"]) if "proxy_url" in thumbnail_payload else None
             thumbnail = embed_models.EmbedImage(
                 resource=files.ensure_resource(thumbnail_payload["url"]),
@@ -1886,7 +1895,7 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
                 flags=embed_models.EmbedMediaFlag(thumbnail_payload.get("flags", 0)),
             )
         video: embed_models.EmbedVideo | None = None
-        if (video_payload := payload.get("video")) and "url" in video_payload:
+        if (video_payload := get("video")) and "url" in video_payload:
             raw_proxy_url = video_payload.get("proxy_url")
             video = embed_models.EmbedVideo(
                 resource=files.ensure_resource(video_payload["url"]),
@@ -1898,11 +1907,11 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
                 flags=embed_models.EmbedMediaFlag(video_payload.get("flags", 0)),
             )
         provider: embed_models.EmbedProvider | None = None
-        if provider_payload := payload.get("provider"):
+        if provider_payload := get("provider"):
             provider = embed_models.EmbedProvider(name=provider_payload.get("name"), url=provider_payload.get("url"))
         icon: embed_models.EmbedResourceWithProxy | None
         author: embed_models.EmbedAuthor | None = None
-        if author_payload := payload.get("author"):
+        if author_payload := get("author"):
             icon = None
             if "icon_url" in author_payload:
                 raw_proxy_url = author_payload.get("proxy_icon_url")
@@ -1912,7 +1921,7 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
                 )
             author = embed_models.EmbedAuthor(name=author_payload.get("name"), url=author_payload.get("url"), icon=icon)
         footer: embed_models.EmbedFooter | None = None
-        if footer_payload := payload.get("footer"):
+        if footer_payload := get("footer"):
             icon = None
             if "icon_url" in footer_payload:
                 raw_proxy_url = footer_payload.get("proxy_icon_url")
@@ -1921,13 +1930,15 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
                     proxy_resource=files.ensure_resource(raw_proxy_url) if raw_proxy_url else None,
                 )
             footer = embed_models.EmbedFooter(text=footer_payload.get("text"), icon=icon)
-        if fields_array := payload.get("fields"):
-            fields = []
-            for field_payload in fields_array:
-                field = embed_models.EmbedField(
+        if fields_array := get("fields"):
+            fields = [
+                embed_models.EmbedField(
                     name=field_payload["name"], value=field_payload["value"], inline=field_payload.get("inline", False)
                 )
-                fields.append(field)
+                for field_payload in fields_array
+            ]
+        raw_flags = get("flags", 0)
+        flags = embed_models.EmbedFlag(raw_flags) if raw_flags else embed_models.EmbedFlag.NONE
         return embed_models.Embed.from_received_embed(
             title=title,
             description=description,
@@ -1941,7 +1952,7 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
             author=author,
             footer=footer,
             fields=fields,
-            flags=embed_models.EmbedFlag(payload.get("flags", 0)),
+            flags=flags,
             embed_type=embed_type,
             components=components,
         )
@@ -2188,37 +2199,48 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
         user: undefined.UndefinedOr[user_models.User] = undefined.UNDEFINED,
         guild_id: undefined.UndefinedOr[snowflakes.Snowflake] = undefined.UNDEFINED,
     ) -> guild_models.Member:
+        get = payload.get
         if isinstance(user, undefined.UndefinedType):
             user = self.deserialize_user(payload["user"])
         if isinstance(guild_id, undefined.UndefinedType):
             guild_id = snowflakes.Snowflake(payload["guild_id"])
-        role_ids = [snowflakes.Snowflake(role_id) for role_id in payload["roles"]]
-        if guild_id not in role_ids:
-            role_ids.append(guild_id)
+        raw_roles = payload["roles"]
+        if raw_roles:
+            role_ids = [snowflakes.Snowflake(role_id) for role_id in raw_roles]
+            if guild_id not in role_ids:
+                role_ids.append(guild_id)
+        else:
+            role_ids = [guild_id]
         raw_joined_at = payload["joined_at"]
         joined_at = time.iso8601_datetime_string_to_datetime(raw_joined_at) if raw_joined_at is not None else None
-        raw_premium_since = payload.get("premium_since")
+        raw_premium_since = get("premium_since")
         premium_since = (
             time.iso8601_datetime_string_to_datetime(raw_premium_since) if raw_premium_since is not None else None
         )
-        guild_flags = guild_models.GuildMemberFlags(payload.get("flags") or guild_models.GuildMemberFlags.NONE)
+        raw_guild_flags = get("flags")
+        guild_flags = (
+            guild_models.GuildMemberFlags(raw_guild_flags) if raw_guild_flags else guild_models.GuildMemberFlags.NONE
+        )
         communication_disabled_until: datetime.datetime | None = None
-        if raw_communication_disabled_until := payload.get("communication_disabled_until"):
+        if raw_communication_disabled_until := get("communication_disabled_until"):
             communication_disabled_until = time.iso8601_datetime_string_to_datetime(raw_communication_disabled_until)
-        avatar_decoration = self._deserialize_avatar_decoration(payload.get("avatar_decoration_data"))
+        raw_avatar_decoration = get("avatar_decoration_data")
+        avatar_decoration = (
+            self._deserialize_avatar_decoration(raw_avatar_decoration) if raw_avatar_decoration else None
+        )
         return guild_models.Member(
             user=user,
             guild_id=guild_id,
             role_ids=role_ids,
             joined_at=joined_at,
-            nickname=payload.get("nick"),
+            nickname=get("nick"),
             guild_avatar_decoration=avatar_decoration,
-            guild_avatar_hash=payload.get("avatar"),
-            guild_banner_hash=payload.get("banner"),
+            guild_avatar_hash=get("avatar"),
+            guild_banner_hash=get("banner"),
             premium_since=premium_since,
-            is_deaf=payload.get("deaf", undefined.UNDEFINED),
-            is_mute=payload.get("mute", undefined.UNDEFINED),
-            is_pending=payload.get("pending", undefined.UNDEFINED),
+            is_deaf=get("deaf", undefined.UNDEFINED),
+            is_mute=get("mute", undefined.UNDEFINED),
+            is_pending=get("pending", undefined.UNDEFINED),
             raw_communication_disabled_until=communication_disabled_until,
             guild_flags=guild_flags,
         )
@@ -4042,21 +4064,29 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
     def deserialize_message(  # noqa: PLR0912, PLR0915
         self, payload: data_binding.JSONObject
     ) -> message_models.Message:
+        get = payload.get
         author = self.deserialize_user(payload["author"])
         actor: user_models.User | None = None
-        if actor_pl := payload.get("actor"):
+        if actor_pl := get("actor"):
             actor = self.deserialize_user(actor_pl)
         guild_id: snowflakes.Snowflake | None = None
         member: guild_models.Member | None = None
-        if "guild_id" in payload:
-            guild_id = snowflakes.Snowflake(payload["guild_id"])
-            if member_pl := payload.get("member"):
+        raw_guild_id = get("guild_id")
+        if raw_guild_id is not None:
+            guild_id = snowflakes.Snowflake(raw_guild_id)
+            if member_pl := get("member"):
                 member = self.deserialize_member(member_pl, user=author, guild_id=guild_id)
         edited_timestamp: datetime.datetime | None = None
         if (raw_edited_timestamp := payload["edited_timestamp"]) is not None:
             edited_timestamp = time.iso8601_datetime_string_to_datetime(raw_edited_timestamp)
-        attachments = [self._deserialize_message_attachment(attachment) for attachment in payload["attachments"]]
-        embeds = [self.deserialize_embed(embed) for embed in payload["embeds"]]
+        raw_attachments = payload["attachments"]
+        attachments = (
+            [self._deserialize_message_attachment(attachment) for attachment in raw_attachments]
+            if raw_attachments
+            else []
+        )
+        raw_embeds = payload["embeds"]
+        embeds = [self.deserialize_embed(embed) for embed in raw_embeds] if raw_embeds else []
         poll: poll_models.Poll | None = None
         if "poll" in payload:
             poll = self.deserialize_poll(payload["poll"])
@@ -4071,10 +4101,10 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
         if "message_reference" in payload:
             message_reference = self._deserialize_message_reference(payload["message_reference"])
         referenced_message: message_models.PartialMessage | None = None
-        if referenced_message_payload := payload.get("referenced_message"):
+        if referenced_message_payload := get("referenced_message"):
             referenced_message = self.deserialize_partial_message(referenced_message_payload)
         message_snapshots: typing.Sequence[message_models.MessageSnapshot] = []
-        if (message_snapshots_payload := payload.get("message_snapshots")) is not None:
+        if (message_snapshots_payload := get("message_snapshots")) is not None:
             message_snapshots = [self.deserialize_message_snapshot(snapshot) for snapshot in message_snapshots_payload]
         application: message_models.MessageApplication | None = None
         if "application" in payload:
@@ -4086,24 +4116,40 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
         else:
             stickers = []
         thread: channel_models.GuildThreadChannel | None = None
-        if thread_payload := payload.get("thread"):
+        if thread_payload := get("thread"):
             thread = self.deserialize_guild_thread(thread_payload)
         components: typing.Sequence[component_models.TopLevelComponentTypesT]
-        if component_payloads := payload.get("components"):
+        if component_payloads := get("components"):
             components = self._deserialize_top_level_components(component_payloads)
         else:
             components = []
-        user_mentions = {u.id: u for u in map(self.deserialize_user, payload.get("mentions", ()))}
-        role_mention_ids = [snowflakes.Snowflake(i) for i in payload.get("mention_roles", ())]
-        channel_mentions = {u.id: u for u in map(self.deserialize_partial_channel, payload.get("mention_channels", ()))}
+        user_mentions = {u.id: u for u in map(self.deserialize_user, mentions)} if (mentions := get("mentions")) else {}
+        if mention_roles := get("mention_roles"):
+            role_mention_ids = [snowflakes.Snowflake(i) for i in mention_roles]
+        else:
+            role_mention_ids = []
+        if mention_channels := get("mention_channels"):
+            channel_mentions = {u.id: u for u in map(self.deserialize_partial_channel, mention_channels)}
+        else:
+            channel_mentions = {}
         interaction_metadata = None
-        if interaction_metadata_payload := payload.get("interaction_metadata"):
+        if interaction_metadata_payload := get("interaction_metadata"):
             interaction_metadata = self._deserialize_interaction_metadata(interaction_metadata_payload)
+        raw_flags = payload["flags"]
+        flags = message_models.MessageFlag(raw_flags) if raw_flags else message_models.MessageFlag.NONE
+        raw_type = payload["type"]
+        message_type = message_models.MessageType(raw_type) if raw_type else message_models.MessageType.DEFAULT
+        raw_channel_type = get("channel_type")
+        channel_type = channel_models.ChannelType(raw_channel_type) if raw_channel_type is not None else None
+        raw_webhook_id = get("webhook_id")
+        webhook_id = snowflakes.Snowflake(raw_webhook_id) if raw_webhook_id is not None else None
+        raw_application_id = get("application_id")
+        application_id = snowflakes.Snowflake(raw_application_id) if raw_application_id is not None else None
         return message_models.Message(
             app=self._app,
             id=snowflakes.Snowflake(payload["id"]),
             channel_id=snowflakes.Snowflake(payload["channel_id"]),
-            channel_type=channel_models.ChannelType(payload["channel_type"]) if "channel_type" in payload else None,
+            channel_type=channel_type,
             guild_id=guild_id,
             author=author,
             actor=actor,
@@ -4117,22 +4163,22 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
             poll=poll,
             reactions=reactions,
             is_pinned=payload["pinned"],
-            webhook_id=snowflakes.Snowflake(payload["webhook_id"]) if "webhook_id" in payload else None,
-            type=message_models.MessageType(payload["type"]),
+            webhook_id=webhook_id,
+            type=message_type,
             activity=activity,
             application=application,
             message_reference=message_reference,
             referenced_message=referenced_message,
             message_snapshots=message_snapshots,
-            flags=message_models.MessageFlag(payload["flags"]),
+            flags=flags,
             stickers=stickers,
-            nonce=payload.get("nonce"),
-            application_id=snowflakes.Snowflake(payload["application_id"]) if "application_id" in payload else None,
+            nonce=get("nonce"),
+            application_id=application_id,
             components=components,
             user_mentions=user_mentions,
             channel_mentions=channel_mentions,
             role_mention_ids=role_mention_ids,
-            mentions_everyone=payload.get("mention_everyone", False),
+            mentions_everyone=get("mention_everyone", False),
             thread=thread,
             interaction_metadata=interaction_metadata,
         )
@@ -4520,23 +4566,30 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
 
     @typing_extensions.override
     def deserialize_user(self, payload: data_binding.JSONObject) -> user_models.User:
-        user_fields = self._set_user_attributes(payload)
+        get = payload.get
+        accent_color = get("accent_color")
+        raw_avatar_decoration = get("avatar_decoration_data")
+        avatar_decoration = (
+            self._deserialize_avatar_decoration(raw_avatar_decoration) if raw_avatar_decoration else None
+        )
+        raw_primary_guild = get("primary_guild")
+        primary_guild = self._deserialize_primary_guild(raw_primary_guild) if raw_primary_guild else None
         flags = (
             user_models.UserFlag(payload["public_flags"]) if "public_flags" in payload else user_models.UserFlag.NONE
         )
         return user_models.UserImpl(
             app=self._app,
-            id=user_fields.id,
-            discriminator=user_fields.discriminator,
-            username=user_fields.username,
-            global_name=payload.get("global_name"),
-            avatar_decoration=user_fields.avatar_decoration,
-            primary_guild=user_fields.primary_guild,
-            avatar_hash=user_fields.avatar_hash,
-            banner_hash=user_fields.banner_hash,
-            accent_color=user_fields.accent_color,
-            is_bot=user_fields.is_bot,
-            is_system=user_fields.is_system,
+            id=snowflakes.Snowflake(payload["id"]),
+            discriminator=payload["discriminator"],
+            username=payload["username"],
+            global_name=get("global_name"),
+            avatar_decoration=avatar_decoration,
+            primary_guild=primary_guild,
+            avatar_hash=payload["avatar"],
+            banner_hash=get("banner"),
+            accent_color=color_models.Color(accent_color) if accent_color is not None else None,
+            is_bot=get("bot", False),
+            is_system=get("system", False),
             flags=flags,
         )
 

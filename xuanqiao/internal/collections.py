@@ -33,6 +33,8 @@ else:
 
 KeyT = typing.TypeVar("KeyT", bound=typing.Hashable)
 ValueT = typing.TypeVar("ValueT")
+_DefaultT = typing.TypeVar("_DefaultT")
+_MISSING: typing.Final[object] = object()
 
 _LONG_LONG_UNSIGNED: typing.Final[str] = sys.intern("Q")
 
@@ -68,6 +70,9 @@ class FreezableDict(ExtendedMutableMapping[KeyT, ValueT]):
     def freeze(self) -> dict[KeyT, ValueT]:
         return self._data.copy()
 
+    def __contains__(self, key: object) -> bool:
+        return key in self._data
+
     def __delitem__(self, key: KeyT) -> None:
         del self._data[key]
 
@@ -82,6 +87,41 @@ class FreezableDict(ExtendedMutableMapping[KeyT, ValueT]):
 
     def __setitem__(self, key: KeyT, value: ValueT) -> None:
         self._data[key] = value
+
+    @typing.overload
+    def get(self, key: KeyT, /) -> ValueT | None: ...
+
+    @typing.overload
+    def get(self, key: KeyT, default: ValueT, /) -> ValueT: ...
+
+    @typing.overload
+    def get(self, key: KeyT, default: _DefaultT, /) -> ValueT | _DefaultT: ...
+
+    def get(self, key: KeyT, default: object = None, /) -> object:
+        return self._data.get(key, default)
+
+    @typing.overload
+    def pop(self, key: KeyT, /) -> ValueT: ...
+
+    @typing.overload
+    def pop(self, key: KeyT, default: ValueT, /) -> ValueT: ...
+
+    @typing.overload
+    def pop(self, key: KeyT, default: _DefaultT, /) -> ValueT | _DefaultT: ...
+
+    def pop(self, key: KeyT, default: object = _MISSING, /) -> object:
+        if default is _MISSING:
+            return self._data.pop(key)
+        return self._data.pop(key, default)
+
+    def keys(self) -> typing.KeysView[KeyT]:
+        return self._data.keys()
+
+    def values(self) -> typing.ValuesView[ValueT]:
+        return self._data.values()
+
+    def items(self) -> typing.ItemsView[KeyT, ValueT]:
+        return self._data.items()
 
 
 class LimitedCapacityCacheMap(ExtendedMutableMapping[KeyT, ValueT]):
@@ -112,11 +152,16 @@ class LimitedCapacityCacheMap(ExtendedMutableMapping[KeyT, ValueT]):
         return self._data.copy()
 
     def _garbage_collect(self) -> None:
-        while len(self._data) > self._limit:
-            key = next(iter(self._data))
-            value = self._data.pop(key)
-            if self._on_expire is not None:
-                self._on_expire(value)
+        data = self._data
+        on_expire = self._on_expire
+        limit = self._limit
+        while len(data) > limit:
+            value = data.pop(next(iter(data)))
+            if on_expire is not None:
+                on_expire(value)
+
+    def __contains__(self, key: object) -> bool:
+        return key in self._data
 
     def __delitem__(self, key: KeyT) -> None:
         del self._data[key]
@@ -131,8 +176,45 @@ class LimitedCapacityCacheMap(ExtendedMutableMapping[KeyT, ValueT]):
         return len(self._data)
 
     def __setitem__(self, key: KeyT, value: ValueT) -> None:
-        self._data[key] = value
-        self._garbage_collect()
+        data = self._data
+        data[key] = value
+        if len(data) > self._limit:
+            self._garbage_collect()
+
+    @typing.overload
+    def get(self, key: KeyT, /) -> ValueT | None: ...
+
+    @typing.overload
+    def get(self, key: KeyT, default: ValueT, /) -> ValueT: ...
+
+    @typing.overload
+    def get(self, key: KeyT, default: _DefaultT, /) -> ValueT | _DefaultT: ...
+
+    def get(self, key: KeyT, default: object = None, /) -> object:
+        return self._data.get(key, default)
+
+    @typing.overload
+    def pop(self, key: KeyT, /) -> ValueT: ...
+
+    @typing.overload
+    def pop(self, key: KeyT, default: ValueT, /) -> ValueT: ...
+
+    @typing.overload
+    def pop(self, key: KeyT, default: _DefaultT, /) -> ValueT | _DefaultT: ...
+
+    def pop(self, key: KeyT, default: object = _MISSING, /) -> object:
+        if default is _MISSING:
+            return self._data.pop(key)
+        return self._data.pop(key, default)
+
+    def keys(self) -> typing.KeysView[KeyT]:
+        return self._data.keys()
+
+    def values(self) -> typing.ValuesView[ValueT]:
+        return self._data.values()
+
+    def items(self) -> typing.ItemsView[KeyT, ValueT]:
+        return self._data.items()
 
 
 class SnowflakeSet(typing.MutableSet[snowflakes.Snowflake]):

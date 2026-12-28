@@ -24,6 +24,7 @@ __all__: typing.Sequence[str] = (
 )
 
 import asyncio
+import bisect
 import contextvars
 import dataclasses
 import logging
@@ -91,6 +92,13 @@ def _format_labels(labels: _LABEL_KEY, extra: tuple[str, str] | None = None) -> 
 def _label_key(label_names: tuple[str, ...], labels: Mapping[str, str] | None) -> _LABEL_KEY:
     if labels is None:
         return tuple((name, "") for name in label_names)
+    length = len(label_names)
+    if length == 1:
+        name = label_names[0]
+        return ((name, str(labels.get(name, ""))),)
+    if length == 2:
+        first, second = label_names
+        return ((first, str(labels.get(first, ""))), (second, str(labels.get(second, ""))))
     return tuple((name, str(labels.get(name, ""))) for name in label_names)
 
 
@@ -130,6 +138,11 @@ class Counter(_Metric):
     def inc(self, labels: Mapping[str, str] | None = None, amount: float = 1.0) -> None:
         """Increment the counter by ``amount`` for the given labels."""
         key = _label_key(self._label_names, labels)
+        with self._lock:
+            self._values[key] = self._values.get(key, 0.0) + amount
+
+    def inc_key(self, key: _LABEL_KEY, amount: float = 1.0) -> None:
+        """Increment the counter using a precomputed label key."""
         with self._lock:
             self._values[key] = self._values.get(key, 0.0) + amount
 
@@ -199,7 +212,10 @@ class Histogram(_Metric):
 
     def observe(self, value: float, labels: Mapping[str, str] | None = None) -> None:
         """Record an observation for the given labels."""
-        key = _label_key(self._label_names, labels)
+        self.observe_key(value, _label_key(self._label_names, labels))
+
+    def observe_key(self, value: float, key: _LABEL_KEY) -> None:
+        """Record an observation using a precomputed label key."""
         with self._lock:
             state = self._states.get(key)
             if state is None:
@@ -208,17 +224,19 @@ class Histogram(_Metric):
 
             state.count += 1
             state.total += value
-            for index, boundary in enumerate(self._buckets):
-                if value <= boundary:
-                    state.buckets[index] += 1
+            index = bisect.bisect_left(self._buckets, value)
+            if index < len(self._buckets):
+                state.buckets[index] += 1
 
     def render(self) -> str:
         with self._lock:
             items = sorted((key, state) for key, state in self._states.items())
         lines = self._header("histogram")
         for key, state in items:
+            cumulative = 0
             for boundary, bucket_count in zip(self._buckets, state.buckets, strict=True):
-                lines.append(f"{self._name}_bucket{_format_labels(key, ('le', str(boundary)))} {bucket_count}")
+                cumulative += bucket_count
+                lines.append(f"{self._name}_bucket{_format_labels(key, ('le', str(boundary)))} {cumulative}")
             lines.append(f"{self._name}_bucket{_format_labels(key, ('le', '+Inf'))} {state.count}")
             lines.append(f"{self._name}_sum{_format_labels(key)} {state.total}")
             lines.append(f"{self._name}_count{_format_labels(key)} {state.count}")
@@ -389,13 +407,14 @@ class LoopMonitor:
 class EventDelayMonitor:
     """Record gateway event dispatch delays and warn when events are late."""
 
-    __slots__ = ("_histogram", "_late_counter", "_logger", "_threshold")
+    __slots__ = ("_histogram", "_label_keys", "_late_counter", "_logger", "_threshold")
 
     def __init__(
         self, metrics: MetricsRegistry | None = None, *, threshold: float = 5.0, logger: logging.Logger | None = None
     ) -> None:
         self._threshold = threshold
         self._logger = logger or _LOGGER
+        self._label_keys: dict[str, _LABEL_KEY] = {}
         self._histogram = (
             metrics.histogram(
                 "xuanqiao_gateway_event_delay_seconds",
@@ -421,14 +440,18 @@ class EventDelayMonitor:
 
     def record(self, event_name: str, delay: float) -> None:
         """Record the dispatch delay for an event."""
-        if self._histogram is None and delay <= self._threshold:
+        histogram = self._histogram
+        if histogram is None and delay <= self._threshold:
             return
-        labels = {"event": event_name}
-        if self._histogram is not None:
-            self._histogram.observe(delay, labels)
+        key = self._label_keys.get(event_name)
+        if key is None:
+            key = (("event", event_name),)
+            self._label_keys[event_name] = key
+        if histogram is not None:
+            histogram.observe_key(delay, key)
         if delay > self._threshold:
             if self._late_counter is not None:
-                self._late_counter.inc(labels)
+                self._late_counter.inc_key(key)
             self._logger.warning(
                 "gateway event %s was dispatched %.3fs after it was received (threshold %.1fs)",
                 event_name,

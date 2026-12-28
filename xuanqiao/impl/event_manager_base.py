@@ -246,6 +246,7 @@ class EventManagerBase(event_manager_.EventManager):
         "_dispatched_tasks",
         "_event_delay_monitor",
         "_event_factory",
+        "_event_label_keys",
         "_events_counter",
         "_intents",
         "_listeners",
@@ -278,6 +279,7 @@ class EventManagerBase(event_manager_.EventManager):
             if metrics is not None
             else None
         )
+        self._event_label_keys: dict[str, tuple[tuple[str, str], ...]] = {}
         self._event_delay_monitor = observability.EventDelayMonitor(metrics, threshold=event_delay_threshold)
         for name, member in inspect.getmembers(self):
             if name.startswith("on_"):
@@ -303,8 +305,10 @@ class EventManagerBase(event_manager_.EventManager):
                 consumer.waiter_group_count += count
 
     def _enabled_for_event(self, event_type: type[base_events.Event], /) -> bool:
+        listeners = self._listeners
+        waiters = self._waiters
         for cls in event_type.dispatches():
-            if cls in self._listeners or cls in self._waiters:
+            if cls in listeners or cls in waiters:
                 return True
         return False
 
@@ -337,8 +341,13 @@ class EventManagerBase(event_manager_.EventManager):
     def consume_raw_event(
         self, event_name: str, shard: gateway_shard.GatewayShard, payload: data_binding.JSONObject
     ) -> None:
-        if self._events_counter is not None:
-            self._events_counter.inc({"event": event_name})
+        events_counter = self._events_counter
+        if events_counter is not None:
+            key = self._event_label_keys.get(event_name)
+            if key is None:
+                key = ((events_counter.label_names[0], event_name),)
+                self._event_label_keys[event_name] = key
+            events_counter.inc_key(key)
         if self._enabled_for_event(shard_events.ShardPayloadEvent):
             payload_event = self._event_factory.deserialize_shard_payload_event(shard, payload, name=event_name)
             self.dispatch(payload_event)
@@ -468,25 +477,32 @@ class EventManagerBase(event_manager_.EventManager):
     def dispatch(  # noqa: PLR0912
         self, event: base_events.Event, *, return_tasks: bool = False
     ) -> asyncio.Future[list[None]] | None:
+        event_type = type(event)
+        event_name = event_type.__name__
         received_at = observability.EVENT_RECEIVED_AT.get()
         if received_at is not None:
-            self._event_delay_monitor.record(type(event).__name__, observability.monotonic() - received_at)
+            self._event_delay_monitor.record(event_name, observability.monotonic() - received_at)
         tasks: list[asyncio.Task[None]] = []
+        listeners = self._listeners
+        waiters = self._waiters
+        dispatched_tasks = self._dispatched_tasks
+        create_task = asyncio.create_task
+        invoke_callback = self._invoke_callback
         for cls in event.dispatches():
-            if cls in self._listeners:
-                for callback in self._listeners[cls]:
-                    task = asyncio.create_task(
-                        self._invoke_callback(callback, event),
-                        name=f"handler '{callback.__name__}' for '{type(event).__name__}'",
+            event_listeners = listeners.get(cls)
+            if event_listeners is not None:
+                for callback in event_listeners:
+                    task = create_task(
+                        invoke_callback(callback, event), name=f"handler '{callback.__name__}' for '{event_name}'"
                     )
                     if return_tasks:
                         tasks.append(task)
                     else:
-                        self._dispatched_tasks.add(task)
-                        task.add_done_callback(self._dispatched_tasks.discard)
-            if cls not in self._waiters:
+                        dispatched_tasks.add(task)
+                        task.add_done_callback(dispatched_tasks.discard)
+            waiter_set = waiters.get(cls)
+            if not waiter_set:
                 continue
-            waiter_set = self._waiters[cls]
             for waiter in tuple(waiter_set):
                 predicate, future = waiter
                 if not future.done():
@@ -499,7 +515,7 @@ class EventManagerBase(event_manager_.EventManager):
                         future.set_result(event)
                 waiter_set.remove(waiter)
             if not waiter_set:
-                del self._waiters[cls]
+                del waiters[cls]
                 self._increment_waiter_group_count(cls, -1)
         if return_tasks:
             return asyncio.gather(*tasks)

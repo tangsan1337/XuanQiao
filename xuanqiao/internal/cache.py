@@ -333,6 +333,26 @@ class MemberData(BaseData[guilds.Member]):
             role_ids=tuple(member.role_ids),
         )
 
+    def matches_entity(self, member: guilds.Member, *, user: RefCell[users_.User] | None = None) -> bool:
+        """Return whether this cached record already holds the given member's state."""
+        if user is not None and self.user is not user:
+            return False
+        return (
+            self.guild_id == member.guild_id
+            and self.nickname == member.nickname
+            and self.joined_at == member.joined_at
+            and self.premium_since == member.premium_since
+            and self.guild_avatar_decoration == member.guild_avatar_decoration
+            and self.guild_avatar_hash == member.guild_avatar_hash
+            and self.guild_banner_hash == member.guild_banner_hash
+            and self.is_deaf == member.is_deaf
+            and self.is_mute == member.is_mute
+            and self.is_pending == member.is_pending
+            and self.raw_communication_disabled_until == member.raw_communication_disabled_until
+            and self.guild_flags == member.guild_flags
+            and self.role_ids == tuple(member.role_ids)
+        )
+
     @typing_extensions.override
     def build_entity(self, _: traits.RESTAware, /) -> guilds.Member:
         return guilds.Member(
@@ -566,6 +586,8 @@ class MemberPresenceData(BaseData[presences.MemberPresence]):
 
 
 def _copy_embed(embed: embeds_.Embed) -> embeds_.Embed:
+    if type(embed) is embeds_.Embed:
+        return embed.copy_received()
     fields = embed.fields
     components = embed.components
     return embeds_.Embed.from_received_embed(
@@ -648,18 +670,29 @@ class MessageData(BaseData[messages.Message]):
             actor = RefCell(copy.copy(message.actor))
         if not member and message.member:
             member = RefCell(MemberData.build_from_entity(message.member))
-        if not user_mentions and not isinstance(message.user_mentions, undefined.UndefinedType):
-            user_mentions = {user_id: RefCell(copy.copy(user)) for user_id, user in message.user_mentions.items()}
-        channel_mentions: undefined.UndefinedOr[typing.Mapping[snowflakes.Snowflake, channels_.PartialChannel]] = (
-            {channel_id: copy.copy(channel) for channel_id, channel in message.channel_mentions.items()}
-            if not isinstance(message.channel_mentions, undefined.UndefinedType)
-            else undefined.UNDEFINED
-        )
-        role_mention_ids: undefined.UndefinedOr[tuple[snowflakes.Snowflake, ...]] = (
-            tuple(message.role_mention_ids)
-            if not isinstance(message.role_mention_ids, undefined.UndefinedType)
-            else undefined.UNDEFINED
-        )
+        if user_mentions is undefined.UNDEFINED and not isinstance(message.user_mentions, undefined.UndefinedType):
+            raw_user_mentions = message.user_mentions
+            user_mentions = (
+                {user_id: RefCell(copy.copy(user)) for user_id, user in raw_user_mentions.items()}
+                if raw_user_mentions
+                else {}
+            )
+        raw_channel_mentions = message.channel_mentions
+        if isinstance(raw_channel_mentions, undefined.UndefinedType):
+            channel_mentions: undefined.UndefinedOr[typing.Mapping[snowflakes.Snowflake, channels_.PartialChannel]] = (
+                undefined.UNDEFINED
+            )
+        elif raw_channel_mentions:
+            channel_mentions = {channel_id: copy.copy(channel) for channel_id, channel in raw_channel_mentions.items()}
+        else:
+            channel_mentions = {}
+        raw_role_mention_ids = message.role_mention_ids
+        if isinstance(raw_role_mention_ids, undefined.UndefinedType):
+            role_mention_ids: undefined.UndefinedOr[tuple[snowflakes.Snowflake, ...]] = undefined.UNDEFINED
+        elif raw_role_mention_ids:
+            role_mention_ids = tuple(raw_role_mention_ids)
+        else:
+            role_mention_ids = ()
         return cls(
             id=message.id,
             channel_id=message.channel_id,

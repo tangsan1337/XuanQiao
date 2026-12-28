@@ -125,6 +125,7 @@ class EmbedMediaFlag(_EmbedFlags):
 
 
 _ALL_SLOTS_CACHE: dict[type[object], tuple[str, ...]] = {}
+_SLOT_COPIERS_CACHE: dict[type[object], typing.Callable[[object], object]] = {}
 
 
 def _all_slots(cls: type[object]) -> tuple[str, ...]:
@@ -151,6 +152,26 @@ def _all_slots(cls: type[object]) -> tuple[str, ...]:
     return result
 
 
+def _slot_copier(cls: type[object]) -> typing.Callable[[object], object]:
+    try:
+        return _SLOT_COPIERS_CACHE[cls]
+    except KeyError:
+        pass
+
+    slots = _all_slots(cls)
+    lines = [
+        "def copy_model(model, cls=cls):",
+        "    clone = cls.__new__(cls)",
+        *(f"    clone.{name} = model.{name}" for name in slots),
+        "    return clone",
+    ]
+    namespace: dict[str, object] = {}
+    exec("\n".join(lines), {"cls": cls}, namespace)  # noqa: S102
+    copier = typing.cast("typing.Callable[[object], object]", namespace["copy_model"])
+    _SLOT_COPIERS_CACHE[cls] = copier
+    return copier
+
+
 class _EmbedModel:  # noqa: PLW1641 - concrete subclasses define __hash__
     """Shared equality and copying behaviour for embed value objects."""
 
@@ -165,11 +186,7 @@ class _EmbedModel:  # noqa: PLW1641 - concrete subclasses define __hash__
         )
 
     def __copy__(self) -> Self:
-        cls = type(self)
-        clone = cls.__new__(cls)
-        for name in _all_slots(cls):
-            setattr(clone, name, getattr(self, name))
-        return clone
+        return typing.cast("Self", _slot_copier(type(self))(self))
 
     def __deepcopy__(self, memo: dict[int, object]) -> Self:
         cls = type(self)
@@ -431,6 +448,28 @@ class Embed:  # noqa: PLW1641 - intentionally mutable and unhashable
         embed._type = embed_type
         embed._components = components
         return embed
+
+    def copy_received(self) -> Self:
+        """Return an independent copy of a received embed and its mutable contents."""
+        clone: Embed = object.__new__(type(self))
+        clone._title = self._title
+        clone._description = self._description
+        clone._url = self._url
+        clone._color = self._color
+        clone._timestamp = self._timestamp
+        clone._image = copy.copy(self._image) if self._image else None
+        clone._thumbnail = copy.copy(self._thumbnail) if self._thumbnail else None
+        clone._video = copy.copy(self._video) if self._video else None
+        clone._author = copy.copy(self._author) if self._author else None
+        clone._provider = copy.copy(self._provider) if self._provider else None
+        clone._footer = copy.copy(self._footer) if self._footer else None
+        fields = self._fields
+        clone._fields = [copy.copy(field) for field in fields] if fields else []
+        clone._flags = self._flags
+        clone._type = self._type
+        components = self._components
+        clone._components = [copy.copy(component) for component in components] if components else None
+        return typing.cast("Self", clone)  # pyright: ignore[reportUnnecessaryCast]
 
     def __init__(
         self,

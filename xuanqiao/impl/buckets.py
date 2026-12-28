@@ -123,7 +123,8 @@ class RESTBucket(rate_limits.WindowedBurstRateLimiter):
                 limit=None,
                 period=None,
             )
-        await global_ratelimit.acquire()
+        if global_ratelimit.throttle_task is not None:
+            await global_ratelimit.acquire()
 
     def release(self) -> None:
         """Mark an in-transit request as finished."""

@@ -685,6 +685,8 @@ class GatewayShardImpl(shard.GatewayShard):
         assert self._ws is not None
         assert self._handshake_event is not None
         dispatched_since_yield = 0
+        event_received_at = observability.EVENT_RECEIVED_AT
+        monotonic = observability.monotonic
         while True:
             payload = await self._ws.receive_json()
             op = payload[_OP]
@@ -721,11 +723,13 @@ class GatewayShardImpl(shard.GatewayShard):
                         self._session_id,
                         data["meta"],
                     )
+                token = event_received_at.set(monotonic())
                 try:
-                    with observability.event_received():
-                        self._event_manager.consume_raw_event(name, self, data)
+                    self._event_manager.consume_raw_event(name, self, data)
                 except LookupError:
                     self._logger.debug("ignoring unknown event %s:\n    %r", name, data)
+                finally:
+                    event_received_at.reset(token)
                 dispatched_since_yield += 1
                 if dispatched_since_yield >= _DISPATCH_YIELD_BATCH:
                     dispatched_since_yield = 0

@@ -14,6 +14,9 @@ if typing.TYPE_CHECKING:
     from typing import Self
 
 
+_MISSING_FLAG_CACHE: dict[tuple[type[enum.IntFlag], int], enum.IntFlag] = {}
+
+
 class _FlagMethods(enum.IntFlag):
     """Common helpers shared by XuanQiao's public flag enums."""
 
@@ -29,7 +32,13 @@ class _FlagMethods(enum.IntFlag):
         flag_value = value if isinstance(value, int) else int(typing.cast("typing.SupportsInt | str", value))
         if flag_value < 0:
             flag_value &= cls._known_bits()
+        cache_key = (cls, flag_value)
+        cached = _MISSING_FLAG_CACHE.get(cache_key)
+        if cached is not None:
+            return typing.cast("Self", cached)
         result = super()._missing_(flag_value)
+        if result is not None:
+            _MISSING_FLAG_CACHE[cache_key] = result
         return typing.cast("Self | None", result)
 
     def __invert__(self) -> Self:

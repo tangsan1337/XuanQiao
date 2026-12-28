@@ -65,6 +65,23 @@ def get_fields_definition(
 def generate_shallow_copier(cls: type[ModelT]) -> Callable[[ModelT], ModelT]:
     """Create a shallow copier for an attrs model."""
     field_names = tuple(field.name for field in attrs.fields(cls))
+    if not field_names:
+        return lambda _: object.__new__(cls)
+
+    if all(name.isidentifier() for name in field_names):
+        if cls.__setattr__ is object.__setattr__:
+            assignments = [f"    result.{name} = model.{name}" for name in field_names]
+        else:
+            assignments = [f"    object.__setattr__(result, {name!r}, model.{name})" for name in field_names]
+        lines = [
+            "def copy_model(model, cls=cls):",
+            "    result = object.__new__(cls)",
+            *assignments,
+            "    return result",
+        ]
+        namespace: dict[str, object] = {}
+        exec("\n".join(lines), {"cls": cls, "object": object}, namespace)  # noqa: S102
+        return typing.cast("Callable[[ModelT], ModelT]", namespace["copy_model"])
 
     def copy_model(model: ModelT) -> ModelT:
         result = object.__new__(cls)

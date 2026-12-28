@@ -107,9 +107,9 @@ class HTTPSettings(config.HTTPSettings):
     """Concrete HTTP client configuration."""
 
     enable_cleanup_closed: bool = attrs.field(default=False, validator=attrs.validators.instance_of(bool))
-    force_close_transports: bool = attrs.field(default=True, validator=attrs.validators.instance_of(bool))
+    force_close_transports: bool = attrs.field(default=False, validator=attrs.validators.instance_of(bool))
     max_redirects: int | None = attrs.field(default=10)
-    connection_limit: int = attrs.field(default=0)
+    connection_limit: int = attrs.field(default=16)
 
     @max_redirects.validator  # pyright: ignore[reportAttributeAccessIssue]
     def _validate_max_redirects(self, _: attrs.Attribute[int | None], value: object) -> None:

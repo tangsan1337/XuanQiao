@@ -33,8 +33,8 @@ DISCORD_EPOCH: typing.Final[datetime.timedelta] = datetime.timedelta(seconds=1_4
 
 def slow_iso8601_datetime_string_to_datetime(datetime_str: str) -> datetime.datetime:
     """Parse an ISO-8601 timestamp, accepting a trailing ``Z`` as UTC."""
-    if datetime_str.endswith(("z", "Z")):
-        datetime_str = datetime_str[:-1] + "+00:00"
+    if datetime_str.endswith(("Z", "z")):
+        return datetime.datetime.fromisoformat(datetime_str[:-1] + "+00:00")  # noqa: FURB162
     return datetime.datetime.fromisoformat(datetime_str)
 
 

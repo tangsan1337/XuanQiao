@@ -107,7 +107,9 @@ class CacheImpl(cache.MutableCache):
         self._referenced_messages = collections.FreezableDict()
 
     def _is_cache_enabled_for(self, required_flag: config_api.CacheComponents) -> bool:
-        return self._settings.components & required_flag == required_flag
+        components = self._settings.components
+        flag = required_flag.value
+        return components.value & flag == flag
 
     @staticmethod
     def _increment_ref_count(obj: cache_utility.RefCell[_T], increment: int = 1) -> None:
@@ -1041,17 +1043,18 @@ class CacheImpl(cache.MutableCache):
         if decrement is not None:
             self._increment_ref_count(member, -decrement)
 
-        user_id = member.object.user.object.id
-        if not guild_record.members or user_id not in guild_record.members:
-            return None
-
         if not self._can_remove_member(member):
             return None
 
-        del guild_record.members[user_id]
+        user_id = member.object.user.object.id
+        members = guild_record.members
+        if not members or user_id not in members:
+            return None
+
+        del members[user_id]
         self._garbage_collect_user(member.object.user, decrement=1)
 
-        if not guild_record.members:
+        if not members:
             guild_record.members = None
             self._remove_guild_record_if_empty(member.object.guild_id, guild_record)
 
@@ -1179,24 +1182,36 @@ class CacheImpl(cache.MutableCache):
         guild_record = self._get_or_create_guild_record(member.guild_id)
         if user is None:
             user = self._set_user(member.user)
+        members = guild_record.members
+        if members is not None:
+            existing = members.get(member.id)
+            if (
+                existing is not None
+                and type(existing) is cache_utility.RefCell
+                and type(existing.object) is cache_utility.MemberData
+                and existing.object.matches_entity(member, user=user)
+            ):
+                if not is_reference:
+                    existing.object.has_been_deleted = False
+                return existing
         member_data = cache_utility.MemberData.build_from_entity(member, user=user)
 
-        if guild_record.members is None:
-            guild_record.members = collections.FreezableDict()
+        if members is None:
+            members = guild_record.members = collections.FreezableDict()
 
-        if member.user.id not in guild_record.members:
+        if member.user.id not in members:
             self._increment_ref_count(member_data.user)
 
         try:
             member_data.has_been_deleted = False
             if is_reference:
-                member_data.has_been_deleted = guild_record.members[member.id].object.has_been_deleted
-            guild_record.members[member.id].object = member_data
+                member_data.has_been_deleted = members[member.id].object.has_been_deleted
+            members[member.id].object = member_data
         except KeyError:
             member_data.has_been_deleted = is_reference
-            guild_record.members[member.id] = cache_utility.RefCell(member_data)
+            members[member.id] = cache_utility.RefCell(member_data)
 
-        return guild_record.members[member.id]
+        return members[member.id]
 
     @typing_extensions.override
     def update_member(self, member: guilds.Member, /) -> tuple[guilds.Member | None, guilds.Member | None]:
@@ -1486,12 +1501,14 @@ class CacheImpl(cache.MutableCache):
         return cache_utility.CacheMappingView(cached_users, builder=unwrapper)
 
     def _set_user(self, user: users.User, /) -> cache_utility.RefCell[users.User]:
-        try:
-            self._user_entries[user.id].object = copy.copy(user)
-            cell = self._user_entries[user.id]
-        except KeyError:
-            cell = cache_utility.RefCell(copy.copy(user))
-            self._user_entries[user.id] = cell
+        cell = self._user_entries.get(user.id)
+        if cell is not None:
+            if cell.object == user:
+                return cell
+            cell.object = copy.copy(user)
+            return cell
+        cell = cache_utility.RefCell(copy.copy(user))
+        self._user_entries[user.id] = cell
         return cell
 
     def _build_voice_state(self, voice_data: cache_utility.VoiceStateData) -> voices.VoiceState:
@@ -1701,20 +1718,23 @@ class CacheImpl(cache.MutableCache):
         if not self._can_remove_message(message) or override_ref:
             return None
 
-        self._garbage_collect_user(message.object.author, decrement=1)
-        if message.object.actor:
-            self._garbage_collect_user(message.object.actor, decrement=1)
-        if message.object.member:
-            guild_record = self._guild_entries.get(message.object.member.object.guild_id)
+        data = message.object
+        collect_user = self._garbage_collect_user
+        collect_user(data.author, decrement=1)
+        if data.actor:
+            collect_user(data.actor, decrement=1)
+        if data.member:
+            guild_record = self._guild_entries.get(data.member.object.guild_id)
             if guild_record:
-                self._garbage_collect_member(guild_record, message.object.member, decrement=1)
-        if message.object.referenced_message:
-            self._garbage_collect_message(message.object.referenced_message, decrement=1)
-        if message.object.user_mentions:
-            for user in message.object.user_mentions.values():
-                self._garbage_collect_user(user, decrement=1)
-        if message.object.id in self._referenced_messages:
-            del self._referenced_messages[message.object.id]
+                self._garbage_collect_member(guild_record, data.member, decrement=1)
+        if data.referenced_message:
+            self._garbage_collect_message(data.referenced_message, decrement=1)
+        if data.user_mentions:
+            for user in data.user_mentions.values():
+                collect_user(user, decrement=1)
+        referenced_messages = self._referenced_messages
+        if data.id in referenced_messages:
+            del referenced_messages[data.id]
 
         return message
 
@@ -1785,26 +1805,37 @@ class CacheImpl(cache.MutableCache):
         user_mentions: undefined.UndefinedOr[
             typing.Mapping[snowflakes.Snowflake, cache_utility.RefCell[users.User]]
         ] = undefined.UNDEFINED
-        if not isinstance(message.user_mentions, undefined.UndefinedType):
-            user_mentions = {user_id: self._set_user(user) for user_id, user in message.user_mentions.items()}
+        raw_user_mentions = message.user_mentions
+        if not isinstance(raw_user_mentions, undefined.UndefinedType):
+            user_mentions = (
+                {user_id: self._set_user(user) for user_id, user in raw_user_mentions.items()}
+                if raw_user_mentions
+                else {}
+            )
 
+        referenced_messages = self._referenced_messages
+        message_entries = self._message_entries
+        message_id = message.id
         referenced_message: cache_utility.RefCell[cache_utility.MessageData] | None = None
-        if message.referenced_message:
-            reference_id = message.referenced_message.id
-            referenced_message = self._message_entries.get(reference_id) or self._referenced_messages.get(reference_id)
+        raw_referenced_message = message.referenced_message
+        if raw_referenced_message:
+            reference_id = raw_referenced_message.id
+            referenced_message = message_entries.get(reference_id) or referenced_messages.get(reference_id)
             if referenced_message:
-                referenced_message.object.update(message.referenced_message)
+                referenced_message.object.update(raw_referenced_message)
 
-        if message.id not in self._referenced_messages and message.id not in self._message_entries:
+        if message_id not in referenced_messages and message_id not in message_entries:
+            increment = self._increment_ref_count
+            increment(author)
             if actor:
-                self._increment_ref_count(actor)
+                increment(actor)
             if member:
-                self._increment_ref_count(member)
+                increment(member)
             if referenced_message:
-                self._increment_ref_count(referenced_message)
+                increment(referenced_message)
             if not isinstance(user_mentions, undefined.UndefinedType):
                 for user in user_mentions.values():
-                    self._increment_ref_count(user)
+                    increment(user)
 
         message_data = cache_utility.MessageData.build_from_entity(
             message,
@@ -1815,19 +1846,19 @@ class CacheImpl(cache.MutableCache):
             referenced_message=referenced_message,
         )
 
-        if not is_reference and message.id in self._referenced_messages:
-            self._message_entries[message.id] = self._referenced_messages.pop(message.id)
+        if not is_reference and message_id in referenced_messages:
+            message_entries[message_id] = referenced_messages.pop(message_id)
 
-        if message.id in self._message_entries:
-            self._message_entries[message.id].object = message_data
+        if message_id in message_entries:
+            message_entries[message_id].object = message_data
         elif not is_reference:
-            self._message_entries[message.id] = cache_utility.RefCell(message_data)
-        elif message.id in self._referenced_messages:
-            self._referenced_messages[message.id].object = message_data
+            message_entries[message_id] = cache_utility.RefCell(message_data)
+        elif message_id in referenced_messages:
+            referenced_messages[message_id].object = message_data
         else:
-            self._referenced_messages[message.id] = cache_utility.RefCell(message_data)
+            referenced_messages[message_id] = cache_utility.RefCell(message_data)
 
-        return self._message_entries.get(message.id) or self._referenced_messages[message.id]
+        return message_entries.get(message_id) or referenced_messages[message_id]
 
     @typing_extensions.override
     def set_message(self, message: messages.Message, /) -> None:

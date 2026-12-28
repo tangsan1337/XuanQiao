@@ -424,6 +424,8 @@ class RESTClientImpl(rest_api.RESTClient):
         "_metrics",
         "_proxy_settings",
         "_rest_duration",
+        "_rest_duration_keys",
+        "_rest_request_keys",
         "_rest_requests",
         "_rest_url",
         "_token",
@@ -492,6 +494,8 @@ class RESTClientImpl(rest_api.RESTClient):
             "REST request duration in seconds by HTTP method",
             label_names=("method",),
         )
+        self._rest_request_keys: dict[tuple[str, str], tuple[tuple[str, str], ...]] = {}
+        self._rest_duration_keys: dict[str, tuple[tuple[str, str], ...]] = {}
         self._bucket_manager = (
             buckets_impl.RESTBucketManager(max_rate_limit) if bucket_manager is None else bucket_manager
         )
@@ -623,9 +627,9 @@ class RESTClientImpl(rest_api.RESTClient):
             raise errors.ComponentStateConflictError(msg)
         self._invalid_requests.check()
         assert self._client_session is not None
-        headers = data_binding.StringMapBuilder()
-        headers.put(_USER_AGENT_HEADER, _HTTP_USER_AGENT)
-        headers.put(_X_AUDIT_LOG_REASON_HEADER, reason, conversion=urllib.parse.quote)
+        headers: dict[str, str] = {_USER_AGENT_HEADER: _HTTP_USER_AGENT}
+        if not isinstance(reason, undefined.UndefinedType):
+            headers[_X_AUDIT_LOG_REASON_HEADER] = urllib.parse.quote(reason)
         can_re_auth = False
         if isinstance(auth, undefined.UndefinedType):
             if isinstance(self._token, rest_api.TokenStrategy):
@@ -642,8 +646,13 @@ class RESTClientImpl(rest_api.RESTClient):
                 raise ValueError(msg)
             data = data_binding.JSONPayload(json, dumps=self._dumps)
         url = compiled_route.create_url(self._rest_url)
-        request_stack = contextlib.AsyncExitStack()
-        response_stack = contextlib.AsyncExitStack()
+        method = compiled_route.method
+        max_redirects = self._http_settings.max_redirects
+        allow_redirects = max_redirects is not None
+        redirect_limit = max_redirects or 0
+        proxy_url = self._proxy_settings.url
+        proxy_headers = self._proxy_settings.all_headers
+        request_stack = contextlib.AsyncExitStack() if form_builder is not None else None
         backoff: rate_limits.ExponentialBackOff | None = None
         retry_count = 0
         trace_logging_enabled = _LOGGER.isEnabledFor(ux.TRACE)
@@ -651,58 +660,107 @@ class RESTClientImpl(rest_api.RESTClient):
         start: float | None = None
         while True:
             self._invalid_requests.check()
-            async with response_stack:
-                try:
-                    if form_builder:
-                        data = await form_builder.build(request_stack, executor=self._executor)
-                    if compiled_route.route.has_ratelimits:
-                        await request_stack.enter_async_context(
-                            self._bucket_manager.acquire_bucket(compiled_route, auth)
-                        )
-                    if trace_logging_enabled:
-                        uuid = time.uuid()
-                        _LOGGER.log(
-                            ux.TRACE,
-                            "%s %s %s\n%s",
-                            uuid,
-                            compiled_route.method,
-                            url,
-                            _stringify_http_message(headers, self._dumps(json)) if json else None,
-                        )
-                        start = time.time()
-                    request_started_at = observability.monotonic()
-                    response = await response_stack.enter_async_context(
-                        self._client_session.request(
-                            compiled_route.method,
-                            url,
-                            headers=headers,
-                            params=query,
-                            data=data,
-                            allow_redirects=self._http_settings.max_redirects is not None,
-                            max_redirects=self._http_settings.max_redirects or 0,
-                            proxy=self._proxy_settings.url,
-                            proxy_headers=self._proxy_settings.all_headers,
-                        )
+            bucket_cm = None
+            bucket_entered = False
+            try:
+                if form_builder is not None:
+                    assert request_stack is not None
+                    data = await form_builder.build(request_stack, executor=self._executor)
+                if compiled_route.route.has_ratelimits:
+                    bucket_cm = self._bucket_manager.acquire_bucket(compiled_route, auth)
+                    await bucket_cm.__aenter__()
+                    bucket_entered = True
+                if trace_logging_enabled:
+                    uuid = time.uuid()
+                    _LOGGER.log(
+                        ux.TRACE,
+                        "%s %s %s\n%s",
+                        uuid,
+                        method,
+                        url,
+                        _stringify_http_message(headers, self._dumps(json)) if json else None,
                     )
-                    request_duration = observability.monotonic() - request_started_at
-                    self._rest_requests.inc({"method": compiled_route.method, "status": str(response.status)})
-                    self._rest_duration.observe(request_duration, {"method": compiled_route.method})
-                    if response.status in invalid_requests.INVALID_REQUEST_STATUSES:
-                        token_revoked = response.status == http.HTTPStatus.UNAUTHORIZED and (not can_re_auth)
-                        self._invalid_requests.record(response.status, token_revoked=token_revoked)
-                        self._invalid_request_count.set(float(self._invalid_requests.count))
-                    if trace_logging_enabled and uuid is not None and start is not None:
-                        time_taken = (time.time() - start) * 1000
-                        _LOGGER.log(
-                            ux.TRACE,
-                            "%s %s %s in %sms\n%s",
-                            uuid,
-                            response.status,
-                            response.reason,
-                            time_taken,
-                            _stringify_http_message(response.headers, await response.read()),
-                        )
-                    time_before_retry = await self._parse_ratelimits(compiled_route, auth, response)
+                    start = time.time()
+                try:
+                    request_started_at = observability.monotonic()
+                    response_cm = self._client_session.request(
+                        method,
+                        url,
+                        headers=headers,
+                        params=query,
+                        data=data,
+                        allow_redirects=allow_redirects,
+                        max_redirects=redirect_limit,
+                        proxy=proxy_url,
+                        proxy_headers=proxy_headers,
+                    )
+                    async with response_cm as response:
+                        request_duration = observability.monotonic() - request_started_at
+                        status = response.status
+                        status_str = str(status)
+                        request_key = self._rest_request_keys.get((method, status_str))
+                        if request_key is None:
+                            request_key = (("method", method), ("status", status_str))
+                            self._rest_request_keys[(method, status_str)] = request_key
+                        self._rest_requests.inc_key(request_key)
+                        duration_key = self._rest_duration_keys.get(method)
+                        if duration_key is None:
+                            duration_key = (("method", method),)
+                            self._rest_duration_keys[method] = duration_key
+                        self._rest_duration.observe_key(request_duration, duration_key)
+                        if status in invalid_requests.INVALID_REQUEST_STATUSES:
+                            token_revoked = status == http.HTTPStatus.UNAUTHORIZED and (not can_re_auth)
+                            self._invalid_requests.record(status, token_revoked=token_revoked)
+                            self._invalid_request_count.set(float(self._invalid_requests.count))
+                        if trace_logging_enabled and uuid is not None and start is not None:
+                            time_taken = (time.time() - start) * 1000
+                            _LOGGER.log(
+                                ux.TRACE,
+                                "%s %s %s in %sms\n%s",
+                                uuid,
+                                status,
+                                response.reason,
+                                time_taken,
+                                _stringify_http_message(response.headers, await response.read()),
+                            )
+                        time_before_retry = await self._parse_ratelimits(compiled_route, auth, response)
+                        if time_before_retry is not None:
+                            await asyncio.sleep(time_before_retry)
+                            continue
+                        if status == http.HTTPStatus.NO_CONTENT:
+                            return None
+                        if 200 <= status < 300:
+                            if raw:
+                                return await response.read()
+                            if response.content_type == _APPLICATION_JSON:
+                                return self._loads(await response.read())
+                            real_url = str(response.real_url)
+                            msg = (
+                                f"Expected JSON [response.content_type={response.content_type!r}, "
+                                f"real_url={real_url!r}]"
+                            )
+                            raise errors.HTTPError(msg)
+                        if status in _RETRY_ERROR_CODES and retry_count < self._max_retries:
+                            if not backoff:
+                                backoff = rate_limits.ExponentialBackOff(maximum=_MAX_BACKOFF_DURATION)
+                            sleep_time = next(backoff)
+                            retry_count += 1
+                            _LOGGER.warning(
+                                "Received status %s on request, backing off for %.2fs and retrying. "
+                                "Retries remaining: %s",
+                                status,
+                                sleep_time,
+                                self._max_retries - retry_count,
+                            )
+                            await asyncio.sleep(sleep_time)
+                            continue
+                        if can_re_auth and status == 401:
+                            assert isinstance(self._token, rest_api.TokenStrategy)
+                            self._token.invalidate(auth)
+                            auth = headers[_AUTHORIZATION_HEADER] = await self._token.acquire(self)
+                            can_re_auth = False
+                            continue
+                        raise await net.generate_error_response(response)
                 except (TimeoutError, aiohttp.ClientConnectionError) as ex:
                     if retry_count >= self._max_retries:
                         raise errors.HTTPError(message=str(ex)) from ex
@@ -718,41 +776,11 @@ class RESTClientImpl(rest_api.RESTClient):
                     retry_count += 1
                     await asyncio.sleep(sleep_time)
                     continue
-                finally:
+            finally:
+                if bucket_entered and bucket_cm is not None:
+                    await bucket_cm.__aexit__(None, None, None)
+                if request_stack is not None:
                     await request_stack.aclose()
-                if time_before_retry is not None:
-                    await asyncio.sleep(time_before_retry)
-                    continue
-                if response.status == http.HTTPStatus.NO_CONTENT:
-                    return None
-                if 200 <= response.status < 300:
-                    if raw:
-                        return await response.read()
-                    if response.content_type == _APPLICATION_JSON:
-                        return self._loads(await response.read())
-                    real_url = str(response.real_url)
-                    msg = f"Expected JSON [response.content_type={response.content_type!r}, real_url={real_url!r}]"
-                    raise errors.HTTPError(msg)
-                if response.status in _RETRY_ERROR_CODES and retry_count < self._max_retries:
-                    if not backoff:
-                        backoff = rate_limits.ExponentialBackOff(maximum=_MAX_BACKOFF_DURATION)
-                    sleep_time = next(backoff)
-                    retry_count += 1
-                    _LOGGER.warning(
-                        "Received status %s on request, backing off for %.2fs and retrying. Retries remaining: %s",
-                        response.status,
-                        sleep_time,
-                        self._max_retries - retry_count,
-                    )
-                    await asyncio.sleep(sleep_time)
-                    continue
-                if can_re_auth and response.status == 401:
-                    assert isinstance(self._token, rest_api.TokenStrategy)
-                    self._token.invalidate(auth)
-                    auth = headers[_AUTHORIZATION_HEADER] = await self._token.acquire(self)
-                    can_re_auth = False
-                    continue
-                raise await net.generate_error_response(response)
 
     @typing.final
     async def _parse_ratelimits(
