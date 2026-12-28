@@ -74,7 +74,7 @@ bot.run()
 
 ## Бенчмарки
 
-Прикладной бенчмарк XuanQiao `2.0.0.dev0` против девяти Python-библиотек для Discord:
+Прикладной бенчмарк XuanQiao `1.0.0` против девяти Python-библиотек для Discord:
 Hikari + arc, discord.py, discord.http, Shoal, disnake, nextcord, py-cord,
 interactions.py и hata. Замеры выполнены на Windows 11 / CPython 3.13 против локального
 mock-сервера Discord REST + Gateway; `hata` замерялась на CPython 3.11. Значения —

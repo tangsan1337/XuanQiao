@@ -193,6 +193,13 @@ class LibdaveBackend:
         self._ssrc = ssrc
         self._lib.daveEncryptorAssignSsrcToCodec(self._encryptor, ssrc, _CODEC_OPUS)
 
+    def reinit(self, *, protocol_version: int, user_id: int, channel_id: int, key_pair: object | None = None) -> None:
+        del user_id, channel_id, key_pair
+        self.reset()
+        self._pending_transition = None
+        self._pending_version = protocol_version
+        self.set_protocol_version(protocol_version)
+
     def set_external_sender(self, data: bytes) -> None:
         self._lib.daveSessionSetExternalSender(self._session, _bytes_buffer(data), len(data))
 

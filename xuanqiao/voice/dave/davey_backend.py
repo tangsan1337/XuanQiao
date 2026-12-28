@@ -12,6 +12,9 @@ import typing
 from xuanqiao.voice import errors
 from xuanqiao.voice.dave import backend as backend_module
 
+if typing.TYPE_CHECKING:
+    import davey
+
 
 class DaveyBackend:
     """A DAVE session implemented through the ``davey`` package."""
@@ -53,6 +56,15 @@ class DaveyBackend:
     def set_ssrc(self, ssrc: int) -> None:  # noqa: ARG002
         # davey selects key domains by user id, so the local SSRC is unused.
         return
+
+    def reinit(self, *, protocol_version: int, user_id: int, channel_id: int, key_pair: object | None = None) -> None:
+        try:
+            self._session.reinit(
+                protocol_version, user_id, channel_id, typing.cast("davey.SigningKeyPair | None", key_pair)
+            )
+        except ValueError as exc:
+            msg = f"DAVE reinitialisation failed: {exc}"
+            raise errors.DaveError(msg) from exc
 
     def set_external_sender(self, data: bytes) -> None:
         self._session.set_external_sender(data)

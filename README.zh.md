@@ -66,7 +66,7 @@ bot.run()
 
 ## 基准测试
 
-XuanQiao `2.0.0.dev0` 与九个 Python Discord 库（Hikari + arc、discord.py、discord.http、
+XuanQiao `1.0.0` 与九个 Python Discord 库（Hikari + arc、discord.py、discord.http、
 Shoal、disnake、nextcord、py-cord、interactions.py 和 hata）的应用层基准测试。测试在
 Windows 11 / CPython 3.13 上进行，针对本地 mock Discord REST + Gateway 服务器；`hata`
 使用 CPython 3.11 测试。数值为 `ops/s` 中位数；其他库的结果取自最后一次完整的

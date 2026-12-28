@@ -121,7 +121,7 @@ class VoiceGateway:
         "_heartbeat_task",
         "_hello_event",
         "_http",
-        "_key_package_task",
+        "_last_transition_id",
         "_latency",
         "_missed_acks",
         "_pending_transitions",
@@ -129,6 +129,8 @@ class VoiceGateway:
         "_ready",
         "_ready_event",
         "_recognized_users",
+        "_recovery_task",
+        "_reinitializing",
         "_resumed_event",
         "_seq",
         "_session",
@@ -174,7 +176,7 @@ class VoiceGateway:
         self._http: aiohttp.ClientSession | None = None
         self._heartbeat_task: asyncio.Task[None] | None = None
         self._reader_task: asyncio.Task[None] | None = None
-        self._key_package_task: asyncio.Task[None] | None = None
+        self._recovery_task: asyncio.Task[None] | None = None
         self._hello_event = asyncio.Event()
         self._ready_event = asyncio.Event()
         self._session_event = asyncio.Event()
@@ -197,6 +199,8 @@ class VoiceGateway:
         self._external_sender: bytes | None = None
         self._recognized_users: set[int] = {self._user_id}
         self._pending_transitions: dict[int, int] = {}
+        self._last_transition_id: int | None = None
+        self._reinitializing = False
 
         self.on_ready: AsyncCallback | None = None
         self.on_session_description: AsyncCallback | None = None
@@ -415,14 +419,14 @@ class VoiceGateway:
     async def _close_socket(self, code: int = 1000, reason: str = "") -> None:
         """Close the WebSocket and its tasks, keeping the DAVE session."""
         current = asyncio.current_task()
-        for task in (self._heartbeat_task, self._reader_task, self._key_package_task):
+        for task in (self._heartbeat_task, self._reader_task, self._recovery_task):
             if task is not None and task is not current:
                 task.cancel()
                 with contextlib.suppress(asyncio.CancelledError):
                     await task
         self._heartbeat_task = None
         self._reader_task = None
-        self._key_package_task = None
+        self._recovery_task = None
 
         ws = self._ws
         self._ws = None
@@ -578,53 +582,81 @@ class VoiceGateway:
         elif op == VoiceOp.DAVE_PREPARE_TRANSITION:
             transition_id = int(data["transition_id"])
             protocol_version = int(data["protocol_version"])
-            self._pending_transitions[transition_id] = protocol_version
-            if self._dave is not None:
-                self._dave.prepare_transition(transition_id, protocol_version)
-                if transition_id == 0:
-                    self._pending_transitions.pop(transition_id, None)
-                else:
-                    if protocol_version == 0:
-                        self._dave.set_passthrough_mode(True)
-                    await self.send_json(
-                        {"op": int(VoiceOp.DAVE_TRANSITION_READY), "d": {"transition_id": transition_id}}
-                    )
-            if self.on_dave_state is not None:
-                await self._call(self.on_dave_state, protocol_version, bool(self._dave and self._dave.ready), None)
+            dave = self._dave
+            if protocol_version > 0 and dave is None:
+                try:
+                    await self._reinit_dave(protocol_version)
+                except Exception as exc:
+                    await self._fail_dave(exc)
+                    return
+                dave = self._dave
+            if dave is not None:
+                try:
+                    dave.prepare_transition(transition_id, protocol_version)
+                except Exception as exc:
+                    _LOGGER.warning("failed to prepare DAVE transition %s: %s", transition_id, exc)
+                    return
+            if transition_id == 0:
+                # The initialisation transition is applied immediately and
+                # does not require an Execute Transition from the gateway.
+                self._pending_transitions.pop(transition_id, None)
+                self._apply_dave_version(protocol_version, transition_id=transition_id)
+                await self._emit_dave_state()
+            else:
+                self._pending_transitions[transition_id] = protocol_version
+                if protocol_version == 0 and dave is not None:
+                    with contextlib.suppress(Exception):
+                        dave.set_passthrough_mode(True)
+                await self.send_json({"op": int(VoiceOp.DAVE_TRANSITION_READY), "d": {"transition_id": transition_id}})
         elif op == VoiceOp.DAVE_EXECUTE_TRANSITION:
             transition_id = int(data["transition_id"])
-            version = self._pending_transitions.pop(transition_id, self._dave_version)
-            if self._dave is not None:
-                self._dave.execute_transition(transition_id)
-                if version > 0 and self._dave_downgraded:
-                    self._dave_downgraded = False
-                    self._dave.set_passthrough_mode(False, 10)
-            self._dave_version = version
-            if self.on_dave_state is not None:
-                await self._call(self.on_dave_state, version, bool(self._dave and self._dave.ready), None)
+            version = self._pending_transitions.pop(transition_id, None)
+            if version is None:
+                _LOGGER.debug("ignoring unknown DAVE execute transition %s", transition_id)
+                return
+            dave = self._dave
+            if dave is not None:
+                try:
+                    executed = dave.execute_transition(transition_id)
+                except Exception as exc:
+                    await self._recover_dave(transition_id, exc)
+                    return
+                if not executed:
+                    _LOGGER.warning("DAVE backend did not execute transition %s", transition_id)
+                    return
+            self._apply_dave_version(version, transition_id=transition_id)
+            await self._emit_dave_state()
         elif op == VoiceOp.DAVE_PREPARE_EPOCH:
             epoch = int(data["epoch"])
             protocol_version = int(data["protocol_version"])
             if epoch == 1:
-                self._reinit_dave(protocol_version)
-        elif op == VoiceOp.DAVE_MLS_INVALID_COMMIT_WELCOME:
-            transition_id = int(data.get("transition_id", 0))
-            await self._recover_dave(transition_id)
+                self._reinitializing = False
+                try:
+                    await self._reinit_dave(protocol_version)
+                except Exception as exc:
+                    await self._fail_dave(exc)
+            else:
+                _LOGGER.debug("ignoring DAVE prepare epoch %s (protocol version %s)", epoch, protocol_version)
         else:
             _LOGGER.debug("unhandled voice gateway opcode %s", op)
 
-    async def _handle_binary(self, op: int, payload: bytes) -> None:  # noqa: PLR0912, PLR0915
+    async def _handle_binary(self, op: int, payload: bytes) -> None:  # noqa: PLR0912
         if op == VoiceOp.DAVE_MLS_EXTERNAL_SENDER:
             self._external_sender = payload
             if self._dave is not None:
                 try:
                     self._dave.set_external_sender(payload)
                 except Exception as exc:
-                    await self._fail_dave(exc)
+                    # The external sender is re-applied to every new MLS group;
+                    # a duplicate after the group is established is harmless.
+                    _LOGGER.warning("failed to apply DAVE external sender: %s", exc)
         elif op == VoiceOp.DAVE_MLS_PROPOSALS:
             if self._dave is None or len(payload) < 1:
                 return
             operation = payload[0]
+            if operation not in (0, 1):
+                _LOGGER.warning("ignoring DAVE proposals with unknown operation %s", operation)
+                return
             proposals = payload[1:]
             try:
                 from xuanqiao.voice.dave import ProposalsOperation
@@ -649,15 +681,10 @@ class VoiceGateway:
             commit = payload[2:]
             try:
                 applied = self._dave.process_commit(commit)
-                if applied:
-                    self._pending_transitions[transition_id] = self._dave_version
-                    self._dave.prepare_transition(transition_id, self._dave_version)
-                    if transition_id != 0:
-                        await self.send_json(
-                            {"op": int(VoiceOp.DAVE_TRANSITION_READY), "d": {"transition_id": transition_id}}
-                        )
-                if self.on_dave_state is not None:
-                    await self._call(self.on_dave_state, self._dave_version, self._dave.ready, self._dave.epoch)
+                if not applied:
+                    _LOGGER.debug("ignored DAVE commit for transition %s", transition_id)
+                    return
+                await self._prepare_joined_transition(transition_id)
             except Exception as exc:
                 await self._recover_dave(transition_id, exc)
         elif op == VoiceOp.DAVE_MLS_WELCOME:
@@ -667,14 +694,7 @@ class VoiceGateway:
             welcome = payload[2:]
             try:
                 self._dave.process_welcome(welcome, tuple(self._recognized_users))
-                self._pending_transitions[transition_id] = self._dave_version
-                self._dave.prepare_transition(transition_id, self._dave_version)
-                if transition_id != 0:
-                    await self.send_json(
-                        {"op": int(VoiceOp.DAVE_TRANSITION_READY), "d": {"transition_id": transition_id}}
-                    )
-                if self.on_dave_state is not None:
-                    await self._call(self.on_dave_state, self._dave_version, self._dave.ready, self._dave.epoch)
+                await self._prepare_joined_transition(transition_id)
             except Exception as exc:
                 await self._recover_dave(transition_id, exc)
         else:
@@ -684,6 +704,9 @@ class VoiceGateway:
     # DAVE
     # ------------------------------------------------------------------
     async def _init_dave(self, version: int) -> None:
+        self._pending_transitions.clear()
+        self._last_transition_id = None
+        self._reinitializing = False
         if version <= 0:
             self._dave_version = 0
             self._dave_downgraded = True
@@ -691,8 +714,8 @@ class VoiceGateway:
                 _LOGGER.warning("voice server negotiated DAVE v0; media is protected by transport encryption only")
             if self._dave is not None:
                 with contextlib.suppress(Exception):
-                    self._dave.set_passthrough_mode(True)
                     self._dave.reset()
+                    self._dave.set_passthrough_mode(True)
             return
 
         if not self._enable_dave:
@@ -716,8 +739,7 @@ class VoiceGateway:
             await self._fail_dave(exc)
             return
 
-        if self.on_dave_state is not None:
-            await self._call(self.on_dave_state, version, self._dave.ready, self._dave.epoch)
+        await self._emit_dave_state()
 
     def _create_dave(self, version: int) -> None:
         if self._dave is not None:
@@ -730,31 +752,95 @@ class VoiceGateway:
         if self._ready is not None:
             self._dave.set_ssrc(self._ready.ssrc)
 
-    def _reinit_dave(self, version: int) -> None:
+    async def _reinit_dave(self, version: int) -> None:
+        self._pending_transitions.clear()
         if version <= 0:
             self._dave_version = 0
             self._dave_downgraded = True
+            self._reinitializing = False
             if self._dave is not None:
                 with contextlib.suppress(Exception):
                     self._dave.reset()
                     self._dave.set_passthrough_mode(True)
+            await self._emit_dave_state()
             return
 
         self._dave_version = version
-        try:
+        self._dave_downgraded = False
+        if self._dave is None:
             self._create_dave(version)
-            assert self._dave is not None
-            if self._external_sender is not None:
-                self._dave.set_external_sender(self._external_sender)
-            self._add_dave_users(self._recognized_users)
-            key_package = self._dave.get_serialized_key_package()
-        except Exception as exc:
-            _LOGGER.warning("failed to reinitialise DAVE: %s", exc)
-            self._dave = None
-            return
+        else:
+            # Reuse the existing MLS session so davey keeps the current
+            # encryption/decryption keys until the next transition replaces them.
+            self._dave.reinit(protocol_version=version, user_id=self._user_id, channel_id=self._channel_id)
+        dave = self._dave
+        assert dave is not None
+        if self._external_sender is not None:
+            dave.set_external_sender(self._external_sender)
+        self._add_dave_users(self._recognized_users)
+        key_package = dave.get_serialized_key_package()
+        await self.send_binary(VoiceOp.DAVE_MLS_KEY_PACKAGE, key_package)
 
-        self._key_package_task = asyncio.create_task(self.send_binary(VoiceOp.DAVE_MLS_KEY_PACKAGE, key_package))
-        self._key_package_task.add_done_callback(_log_task_exception)
+    async def _prepare_joined_transition(self, transition_id: int) -> None:
+        dave = self._dave
+        if dave is None:
+            return
+        version = self._dave_version
+        self._reinitializing = False
+        dave.prepare_transition(transition_id, version)
+        if transition_id == 0:
+            self._pending_transitions.pop(transition_id, None)
+            self._apply_dave_version(version, transition_id=transition_id)
+            await self._emit_dave_state()
+            return
+        self._pending_transitions[transition_id] = version
+        await self.send_json({"op": int(VoiceOp.DAVE_TRANSITION_READY), "d": {"transition_id": transition_id}})
+
+    def _apply_dave_version(self, version: int, *, transition_id: int | None = None) -> None:
+        self._dave_version = version
+        self._dave_downgraded = version == 0
+        if version == 0:
+            self._reinitializing = False
+        if transition_id not in (None, 0):
+            self._last_transition_id = transition_id
+        dave = self._dave
+        if dave is None:
+            return
+        with contextlib.suppress(Exception):
+            if version == 0:
+                dave.set_passthrough_mode(True)
+            else:
+                dave.set_passthrough_mode(False, 10)
+
+    async def _emit_dave_state(self) -> None:
+        if self.on_dave_state is None:
+            return
+        dave = self._dave
+        ready = False
+        epoch: int | None = None
+        if self._dave_version > 0 and dave is not None:
+            try:
+                ready = bool(dave.ready)
+                epoch = dave.epoch
+            except Exception:
+                ready = False
+                epoch = None
+        await self._call(self.on_dave_state, self._dave_version, ready, epoch)
+
+    def request_dave_recovery(self) -> None:
+        """Request a DAVE group recovery after persistent decrypt failures."""
+        if self._closed or self._reinitializing or self._dave is None:
+            return
+        if self._recovery_task is not None and not self._recovery_task.done():
+            return
+        transition_id = self._last_transition_id
+        if transition_id is None:
+            return
+        _LOGGER.warning("DAVE decryption keeps failing; requesting recovery for transition %s", transition_id)
+        self._recovery_task = asyncio.create_task(
+            self._recover_dave(transition_id), name="xuanqiao-voice-dave-recovery"
+        )
+        self._recovery_task.add_done_callback(_log_task_exception)
 
     def _add_dave_users(self, user_ids: typing.Iterable[int]) -> None:
         dave = self._dave
@@ -784,13 +870,20 @@ class VoiceGateway:
             await self.close(4017, "DAVE required")
 
     async def _recover_dave(self, transition_id: int, exc: BaseException | None = None) -> None:
+        if self._reinitializing:
+            _LOGGER.debug("ignoring repeated DAVE recovery for transition %s", transition_id)
+            return
         if exc is not None:
             _LOGGER.warning("DAVE transition %s failed: %s", transition_id, exc)
+        self._reinitializing = True
         with contextlib.suppress(Exception):
             await self.send_json(
                 {"op": int(VoiceOp.DAVE_MLS_INVALID_COMMIT_WELCOME), "d": {"transition_id": transition_id}}
             )
-        self._reinit_dave(max(self._dave_version, 1))
+        try:
+            await self._reinit_dave(max(self._dave_version, 1))
+        except Exception as reinit_exc:
+            await self._fail_dave(reinit_exc)
 
     # ------------------------------------------------------------------
     # Heartbeat

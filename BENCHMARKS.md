@@ -2,7 +2,7 @@
 
 Дата замеров: 2026-12-28.
 
-Сравнение XuanQiao (`2.0.0.dev0`) с другими Python-библиотеками для Discord:
+Сравнение XuanQiao (`1.0.0`) с другими Python-библиотеками для Discord:
 
 - Hikari `2.7.0` + `hikari-arc 2.3.2` + `alluka 0.4.0`
 - discord.py `2.7.1`

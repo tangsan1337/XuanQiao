@@ -57,7 +57,7 @@ zstd = ["backports.zstd; python_version < '3.14'"]
 voice = [
     "pynacl~=1.6",
     "cryptography>=42",
-    "davey>=0.2.0",
+    "davey>=0.2.1",
 ]
 cron = ["croniter==6.2.4"]
 dev = ["watchfiles>=1.0"]

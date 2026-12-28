@@ -24,5 +24,5 @@ __issue_tracker__: typing.Final[str] = "https://github.com/tangsan1337/XuanQiao/
 __license__: typing.Final[str] = "MIT"
 __telegram__: typing.Final[str] = "https://t.me/tangsan1337"
 __url__: typing.Final[str] = "https://github.com/tangsan1337/XuanQiao"
-__version__: typing.Final[str] = "2.0.0.dev0"
+__version__: typing.Final[str] = "1.0.0"
 __git_sha1__: typing.Final[str] = "HEAD"

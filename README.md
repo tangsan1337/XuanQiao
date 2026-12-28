@@ -72,7 +72,7 @@ Full documentation, including the generated API reference, lives at
 
 ## Benchmarks
 
-Application-level benchmark of XuanQiao `2.0.0.dev0` against nine Python Discord
+Application-level benchmark of XuanQiao `1.0.0` against nine Python Discord
 libraries: Hikari + arc, discord.py, discord.http, Shoal, disnake, nextcord, py-cord,
 interactions.py and hata. Measurements were taken on Windows 11 / CPython 3.13 against a
 local mock Discord REST + Gateway server; `hata` was measured on CPython 3.11. Values are

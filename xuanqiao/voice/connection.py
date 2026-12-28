@@ -186,7 +186,9 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         await gateway.select_protocol(address, port, mode.value)
         description = await gateway.wait_for_session_description(timeout=self._timeout)
         self._install_media_from_description(media, description)
-        media.start_receive(self._on_audio, on_error=self._on_media_error)
+        media.start_receive(
+            self._on_audio, on_error=self._on_media_error, on_dave_recovery=self._request_dave_decrypt_recovery
+        )
 
         self._player = audio.AudioPlayer(media.send_audio, on_speaking=self._set_speaking)
         self._resume_allowed = True
@@ -485,6 +487,11 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
 
     def _on_media_error(self, exc: BaseException) -> None:
         _LOGGER.debug("voice media error: %s", exc)
+
+    def _request_dave_decrypt_recovery(self) -> None:
+        gateway = self._gateway
+        if gateway is not None:
+            gateway.request_dave_recovery()
 
     def _dispatch(self, event: object) -> None:
         if event is None or self._app is None:

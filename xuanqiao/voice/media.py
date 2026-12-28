@@ -15,6 +15,7 @@ __all__: tuple[str, ...] = ("VoiceMedia",)
 import asyncio
 import contextlib
 import logging
+import time
 import typing
 
 from xuanqiao.voice import encryption as encryption_module
@@ -29,6 +30,10 @@ _LOGGER: typing.Final[logging.Logger] = logging.getLogger("xuanqiao.voice.media"
 
 _TIMESTAMP_STEP = 960
 _SILENCE_FRAME = b"\xf8\xff\xfe"
+_DECRYPT_FAILURE_TOLERANCE = 36
+_DECRYPT_HEALTHY_WINDOW = 5.0
+_DAVE_RECOVERY_COOLDOWN = 30.0
+_PASSTHROUGH_ERROR = "UnencryptedWhenPassthroughDisabled"
 
 
 class VoiceMedia:
@@ -38,8 +43,11 @@ class VoiceMedia:
         "_closed",
         "_dave",
         "_dave_downgraded",
+        "_dave_recovery_allowed_at",
         "_dave_version",
+        "_decrypt_failures",
         "_encryption",
+        "_last_decrypt_success",
         "_receive_task",
         "_seq",
         "_ssrc",
@@ -60,6 +68,9 @@ class VoiceMedia:
         self._dave: DaveBackend | None = None
         self._dave_version = 0
         self._dave_downgraded = False
+        self._decrypt_failures: dict[int, int] = {}
+        self._last_decrypt_success: tuple[float, int] = (0.0, 0)
+        self._dave_recovery_allowed_at = 0.0
         self._receive_task: asyncio.Task[None] | None = None
         self._closed = False
 
@@ -100,6 +111,8 @@ class VoiceMedia:
 
     def bind_dave(self, backend: DaveBackend | None, *, protocol_version: int, downgraded: bool = False) -> None:
         """Attach the DAVE control session to the media plane."""
+        if backend is not self._dave:
+            self._decrypt_failures.clear()
         self._dave = backend
         self._dave_version = protocol_version
         self._dave_downgraded = downgraded
@@ -164,16 +177,20 @@ class VoiceMedia:
         on_frame: typing.Callable[[int, bytes], None],
         *,
         on_error: typing.Callable[[BaseException], None] | None = None,
+        on_dave_recovery: typing.Callable[[], None] | None = None,
     ) -> None:
         """Start the UDP receive loop."""
         if self._receive_task is not None and not self._receive_task.done():
             return
         self._receive_task = asyncio.create_task(
-            self._receive_loop(on_frame, on_error), name="xuanqiao-voice-media-receive"
+            self._receive_loop(on_frame, on_error, on_dave_recovery), name="xuanqiao-voice-media-receive"
         )
 
     async def _receive_loop(  # noqa: PLR0912
-        self, on_frame: typing.Callable[[int, bytes], None], on_error: typing.Callable[[BaseException], None] | None
+        self,
+        on_frame: typing.Callable[[int, bytes], None],
+        on_error: typing.Callable[[BaseException], None] | None,
+        on_dave_recovery: typing.Callable[[], None] | None = None,
     ) -> None:
         udp_socket = self._udp
         encryption = self._encryption
@@ -203,10 +220,10 @@ class VoiceMedia:
                     if dave is None:
                         continue
                     try:
-                        can_decrypt = dave.ready and (dave.can_encrypt or dave.can_passthrough(user_id))
+                        ready = dave.ready
                     except Exception:
-                        can_decrypt = False
-                    if not can_decrypt:
+                        ready = False
+                    if not ready:
                         # The MLS group is transitioning; discard rather than
                         # decoding ciphertext as Opus.
                         continue
@@ -215,7 +232,10 @@ class VoiceMedia:
                     except Exception as exc:
                         if on_error is not None:
                             on_error(exc)
+                        self._record_decrypt_failure(user_id, exc, on_dave_recovery)
                         continue
+                    self._decrypt_failures.pop(user_id, None)
+                    self._last_decrypt_success = (time.monotonic(), user_id)
 
                 try:
                     on_frame(user_id, body)
@@ -227,6 +247,33 @@ class VoiceMedia:
             if on_error is not None:
                 on_error(exc)
             _LOGGER.debug("voice media receive loop stopped: %s", exc)
+
+    def _record_decrypt_failure(
+        self, user_id: int, exc: BaseException, on_recovery: typing.Callable[[], None] | None
+    ) -> None:
+        if _PASSTHROUGH_ERROR in str(exc):
+            # A member joining/leaving can briefly send plaintext during a
+            # transition; the protocol expects those frames to be dropped.
+            return
+        failures = self._decrypt_failures.get(user_id, 0) + 1
+        if failures <= _DECRYPT_FAILURE_TOLERANCE:
+            self._decrypt_failures[user_id] = failures
+            return
+        self._decrypt_failures.clear()
+        now = time.monotonic()
+        last_at, last_user = self._last_decrypt_success
+        if last_user != user_id and last_at and now - last_at < _DECRYPT_HEALTHY_WINDOW:
+            # Another member's frames are decrypting fine, so this user's
+            # stream is the problem, not the MLS state.
+            return
+        if now < self._dave_recovery_allowed_at:
+            return
+        self._dave_recovery_allowed_at = now + _DAVE_RECOVERY_COOLDOWN
+        if on_recovery is not None:
+            try:
+                on_recovery()
+            except Exception:
+                _LOGGER.exception("DAVE recovery callback raised")
 
     async def close(self) -> None:
         """Stop receiving and close the UDP socket."""
