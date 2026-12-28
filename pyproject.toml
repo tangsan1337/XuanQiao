@@ -9,7 +9,7 @@ pattern = '__version__: typing\.Final\[str\] = \"(?P<version>[^\"]+)\"'
 [project]
 dynamic = ["version"]
 name = "xuanqiao"
-description = "XuanQiao (玄桥): a standalone, strictly typed Discord framework for Python"
+description = "XuanQiao (玄桥): a standalone, strictly typed Discord framework for Python with an integrated command framework and DI, voice/DAVE E2EE stack and Discord REST/Gateway API v10 coverage"
 keywords = ["discord", "discord-api", "discord-bot", "discord-library", "framework", "asyncio", "voice"]
 requires-python = ">=3.11.0,<3.16"
 dependencies = [
