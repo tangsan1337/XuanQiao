@@ -11,7 +11,7 @@
 **XuanQiao** 是一个现代、严格类型化、异步优先的 Python Discord 框架。
 它在同一个包中集成了完整的 Discord 核心、带依赖注入的命令框架（`xuanqiao.command`、`xuanqiao.di`）
 以及语音子系统，包括 Opus 音频、RTP 传输加密与 DAVE 端到端加密。
-与其他 Discord 库的对比见[库对比](docs/compatibility/comparison.md)，应用层基准测试结果见 [`BENCHMARKS.md`](BENCHMARKS.md)。
+与其他 Discord 库的对比见[库对比](docs/compatibility/comparison.md)，应用层基准测试摘要见下文[基准测试](#基准测试)，完整结果见 [`BENCHMARKS.md`](BENCHMARKS.md)。
 
 ```python
 import xuanqiao as xq
@@ -63,6 +63,55 @@ bot.run()
 - **透明的覆盖率** — 参见 [`API_COVERAGE.md`](API_COVERAGE.md) 中逐项列出的功能矩阵、
   来源与测试状态，以及 [`docs/audit/official-api-audit.md`](docs/audit/official-api-audit.md)
   中与官方文档仓库的可复现对比。
+
+## 基准测试
+
+XuanQiao `2.0.0.dev0` 与九个 Python Discord 库（Hikari + arc、discord.py、discord.http、
+Shoal、disnake、nextcord、py-cord、interactions.py 和 hata）的应用层基准测试。测试在
+Windows 11 / CPython 3.13 上进行，针对本地 mock Discord REST + Gateway 服务器；`hata`
+使用 CPython 3.11 测试。数值为 `ops/s` 中位数；其他库的结果取自最后一次完整的
+round-robin 测试，未重新测量。`XuanQiao + [speedups]` 表示同一代码加装官方 extra
+`xuanqiao[speedups]`（`orjson`、`ciso8601`、`aiohttp[speedups]`、`zstd`）。
+
+综合得分是四个场景中位 `ops/s` 相对基础 XuanQiao 的几何平均数（XuanQiao = 100）：
+
+| 库 | 综合得分（XuanQiao = 100） | 条形图 |
+|---|---:|---|
+| XuanQiao + `[speedups]` | 112.0 | `████████████████████████████████████████` |
+| XuanQiao | 100.0 | `████████████████████████████████████` |
+| discord.py | 90.1 | `████████████████████████████████` |
+| hata | 82.6 | `██████████████████████████████` |
+| disnake | 69.4 | `█████████████████████████` |
+| py-cord | 62.8 | `██████████████████████` |
+| Hikari + arc | 55.9 | `████████████████████` |
+| nextcord | 29.6 | `███████████` |
+| discord.http | 27.9 | `██████████` |
+| Shoal | 26.6 | `█████████` |
+| interactions.py | 4.6 | `██` |
+
+各场景 `ops/s` 中位数：
+
+| 库 | `MESSAGE_CREATE` | `GUILD_MEMBER_UPDATE` | `/bench` | REST `POST messages` |
+|---|---:|---:|---:|---:|
+| XuanQiao | 24 310.2 | 44 001.3 | 3 810.3 | 4 631.1 |
+| XuanQiao + `[speedups]` | 28 664.8 | 57 350.2 | 3 724.8 | 4 847.7 |
+| discord.py | 25 930.0 | 53 561.4 | 2 626.8 | 3 410.4 |
+| hata | 28 476.3 | 53 864.0 | 2 639.8 | 2 168.8 |
+| disnake | 28 296.3 | 48 474.8 | 1 980.5 | 1 615.0 |
+| py-cord | 21 731.3 | 42 914.9 | 1 987.7 | 1 585.8 |
+| Hikari + arc | 15 853.7 | 30 193.9 | 2 114.4 | 1 825.4 |
+| nextcord | 25 449.1 | 53 876.7 | 2 686.5 | 39.6 |
+| discord.http | 27 054.7 | 48 234.1 | 1 863.6 | 47.2 |
+| Shoal | 20 471.3 | 28 545.7 | 2 493.6 | 64.7 |
+| interactions.py | 6 856.1 | 9 287.2 | 27.2 | 48.8 |
+
+场景：3000 个 `MESSAGE_CREATE` 事件（5 次运行）、3000 个 `GUILD_MEMBER_UPDATE` 事件
+（5 次运行）、100 次带 HTTP callback 的 `/bench` 斜杠命令（3 次运行），以及并发 16、
+包含周期性 `429` 响应的 200 次成功 REST `POST /channels/{id}/messages` 请求（3 次运行）。
+计时仅覆盖从第一个到最后一个事件/命令/请求的处理过程，不包含库导入、登录和关闭客户端。
+REST 结果很大程度上取决于各客户端自身的全局限流策略（多个库约为 50 请求/秒）；基础
+XuanQiao 与 `[speedups]` 在 `/bench` 和 REST 上的差异处于运行间波动范围内。完整方法、
+min–max 范围、CPU 微基准、导入耗时和注意事项见 [`BENCHMARKS.md`](BENCHMARKS.md)。
 
 ## 安装
 

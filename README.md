@@ -13,8 +13,8 @@ combines a complete Discord core, an integrated command framework with dependenc
 injection (`xuanqiao.command`, `xuanqiao.di`) and a full voice subsystem including Opus
 audio, RTP transport encryption and DAVE end-to-end encryption in one package. See the
 [library comparison](docs/compatibility/comparison.md) for how it compares with other
-Discord libraries, and [`BENCHMARKS.md`](BENCHMARKS.md) for application-level benchmark
-results.
+Discord libraries, the [Benchmarks](#benchmarks) section below for a summary of the
+application-level results, and [`BENCHMARKS.md`](BENCHMARKS.md) for the full report.
 
 ```python
 import xuanqiao as xq
@@ -69,6 +69,59 @@ Full documentation, including the generated API reference, lives at
   matrix with sources and test status, and
   [`docs/audit/official-api-audit.md`](docs/audit/official-api-audit.md) for a
   reproducible comparison against the official documentation repository.
+
+## Benchmarks
+
+Application-level benchmark of XuanQiao `2.0.0.dev0` against nine Python Discord
+libraries: Hikari + arc, discord.py, discord.http, Shoal, disnake, nextcord, py-cord,
+interactions.py and hata. Measurements were taken on Windows 11 / CPython 3.13 against a
+local mock Discord REST + Gateway server; `hata` was measured on CPython 3.11. Values are
+median `ops/s`. Other libraries are taken from the last full round-robin run and were not
+re-measured. `XuanQiao + [speedups]` is the same code with the official
+`xuanqiao[speedups]` extra (`orjson`, `ciso8601`, `aiohttp[speedups]`, `zstd`).
+
+Overall score is the geometric mean of median `ops/s` ratios to base XuanQiao across the
+four scenarios (XuanQiao = 100):
+
+| Library | Overall score (XuanQiao = 100) | Bar |
+|---|---:|---|
+| XuanQiao + `[speedups]` | 112.0 | `████████████████████████████████████████` |
+| XuanQiao | 100.0 | `████████████████████████████████████` |
+| discord.py | 90.1 | `████████████████████████████████` |
+| hata | 82.6 | `██████████████████████████████` |
+| disnake | 69.4 | `█████████████████████████` |
+| py-cord | 62.8 | `██████████████████████` |
+| Hikari + arc | 55.9 | `████████████████████` |
+| nextcord | 29.6 | `███████████` |
+| discord.http | 27.9 | `██████████` |
+| Shoal | 26.6 | `█████████` |
+| interactions.py | 4.6 | `██` |
+
+Median `ops/s` by scenario:
+
+| Library | `MESSAGE_CREATE` | `GUILD_MEMBER_UPDATE` | `/bench` | REST `POST messages` |
+|---|---:|---:|---:|---:|
+| XuanQiao | 24 310.2 | 44 001.3 | 3 810.3 | 4 631.1 |
+| XuanQiao + `[speedups]` | 28 664.8 | 57 350.2 | 3 724.8 | 4 847.7 |
+| discord.py | 25 930.0 | 53 561.4 | 2 626.8 | 3 410.4 |
+| hata | 28 476.3 | 53 864.0 | 2 639.8 | 2 168.8 |
+| disnake | 28 296.3 | 48 474.8 | 1 980.5 | 1 615.0 |
+| py-cord | 21 731.3 | 42 914.9 | 1 987.7 | 1 585.8 |
+| Hikari + arc | 15 853.7 | 30 193.9 | 2 114.4 | 1 825.4 |
+| nextcord | 25 449.1 | 53 876.7 | 2 686.5 | 39.6 |
+| discord.http | 27 054.7 | 48 234.1 | 1 863.6 | 47.2 |
+| Shoal | 20 471.3 | 28 545.7 | 2 493.6 | 64.7 |
+| interactions.py | 6 856.1 | 9 287.2 | 27.2 | 48.8 |
+
+Scenarios: 3000 `MESSAGE_CREATE` events (5 runs), 3000 `GUILD_MEMBER_UPDATE` events
+(5 runs), 100 `/bench` slash commands with HTTP callback (3 runs), and 200 successful REST
+`POST /channels/{id}/messages` requests with concurrency 16 and periodic `429` responses
+(3 runs). The timer covers only processing between the first and last event/command/request;
+library import, login and shutdown are excluded. REST results depend heavily on each
+client's own global rate-limit policy (~50 requests/s in several libraries), and the
+difference between base XuanQiao and `[speedups]` on `/bench` and REST is within run-to-run
+noise. Full methodology, min–max ranges, CPU microbenchmarks, import times and caveats are
+in [`BENCHMARKS.md`](BENCHMARKS.md).
 
 ## Installation
 
