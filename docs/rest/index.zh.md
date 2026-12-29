@@ -6,8 +6,10 @@ XuanQiao (玄桥) 实现了 Discord HTTP API v10。请求会感知速率限制�
 ## 保护、指标与诊断
 
 XuanQiao 在滚动 10 分钟窗口内统计无效的 REST 响应（401、403、429），并在达到 Discord
-的 10,000 次无效请求封禁上限之前停止发送请求。被 401 拒绝的令牌会被锁定，后续请求会
-抛出 `TokenRevokedError`，而不是继续发送无效请求。
+的 10,000 次无效请求封禁上限之前停止发送请求。只有当 401 拒绝的是认证令牌本身时才会锁定
+令牌，后续请求会抛出 `TokenRevokedError`，而不是继续发送无效请求。API 层面的 401 错误
+（例如用机器人 token 调用 `/oauth2/@me` 返回的 `Missing Access`）会被计数，但不会锁定
+机器人 token。
 
 每个 `GatewayBot` 和 `RESTBot` 都拥有一个兼容 Prometheus 的 `metrics` 注册表
 （`bot.metrics.render()`）。它记录 REST 请求的数量与耗时、无效请求数、网关事件数与

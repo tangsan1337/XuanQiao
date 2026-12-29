@@ -7,8 +7,10 @@ transient failures and deserialised into the same models the gateway returns.
 
 XuanQiao tracks invalid REST responses (401, 403, 429) in a rolling 10-minute window and
 stops sending requests before Discord's 10,000 invalid-request ban limit is reached. A
-token rejected with 401 is latched, so further requests raise `TokenRevokedError` instead
-of continuing to send invalid requests.
+401 that rejects the authentication token itself is latched, so further requests raise
+`TokenRevokedError` instead of continuing to send invalid requests. API-level 401 errors
+such as `Missing Access` (for example `/oauth2/@me` called with a bot token) are counted
+but do not lock the bot token.
 
 Each `GatewayBot` and `RESTBot` owns a Prometheus-compatible `metrics` registry
 (`bot.metrics.render()`). It records REST request counts and durations, the invalid

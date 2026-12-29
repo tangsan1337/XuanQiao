@@ -2004,6 +2004,70 @@ class TestRESTClientImplAsync:
         assert kwargs["headers"][rest._AUTHORIZATION_HEADER] == "Bearer ok2.ok2.ok2"
 
     @xuanqiao_test_helpers.timeout()
+    async def test_missing_access_401_does_not_latch_revoked_token(self, rest_client):
+
+        class StubResponse:
+            status = http.HTTPStatus.UNAUTHORIZED
+            content_type = rest._APPLICATION_JSON
+            reason = "Unauthorized"
+            headers = {}
+            real_url = "https://discord.com/api/v10/oauth2/@me"
+
+            async def read(self):
+                return '{"message": "Missing Access", "code": 50001}'
+
+        route = routes.GET_MY_AUTHORIZATION.compile()
+        rest_client._client_session.request.return_value = StubResponse()
+        rest_client._parse_ratelimits = mock.AsyncMock(return_value=None)
+        with pytest.raises(errors.UnauthorizedError) as exc_info:
+            await rest_client._request(route)
+        assert exc_info.value.code == 50001
+        assert rest_client.token_revoked is False
+        rest_client._invalid_requests.check()
+
+    @xuanqiao_test_helpers.timeout()
+    async def test_invalid_token_401_latches_revoked_token(self, rest_client):
+
+        class StubResponse:
+            status = http.HTTPStatus.UNAUTHORIZED
+            content_type = rest._APPLICATION_JSON
+            reason = "Unauthorized"
+            headers = {}
+            real_url = "https://discord.com/api/v10/users/@me"
+
+            async def read(self):
+                return '{"message": "401: Unauthorized", "code": 0}'
+
+        route = routes.GET_MY_USER.compile()
+        rest_client._client_session.request.return_value = StubResponse()
+        rest_client._parse_ratelimits = mock.AsyncMock(return_value=None)
+        with pytest.raises(errors.UnauthorizedError):
+            await rest_client._request(route)
+        assert rest_client.token_revoked is True
+        with pytest.raises(errors.TokenRevokedError):
+            await rest_client._request(route)
+
+    @xuanqiao_test_helpers.timeout()
+    async def test_explicit_auth_401_does_not_latch_bot_token(self, rest_client):
+
+        class StubResponse:
+            status = http.HTTPStatus.UNAUTHORIZED
+            content_type = rest._APPLICATION_JSON
+            reason = "Unauthorized"
+            headers = {}
+            real_url = "https://discord.com/api/v10/oauth2/token"
+
+            async def read(self):
+                return '{"message": "401: Unauthorized", "code": 0}'
+
+        route = routes.POST_TOKEN.compile()
+        rest_client._client_session.request.return_value = StubResponse()
+        rest_client._parse_ratelimits = mock.AsyncMock(return_value=None)
+        with pytest.raises(errors.UnauthorizedError):
+            await rest_client._request(route, auth="Basic abc")
+        assert rest_client.token_revoked is False
+
+    @xuanqiao_test_helpers.timeout()
     async def test_request_when__token_is_None(self, rest_client, exit_exception):
         route = routes.Route("GET", "/something/{channel}/somewhere").compile(channel=123)
         rest_client._client_session.request.side_effect = exit_exception

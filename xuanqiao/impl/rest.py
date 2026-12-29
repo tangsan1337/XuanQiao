@@ -83,6 +83,7 @@ if typing.TYPE_CHECKING:
 _LOGGER: typing.Final[logging.Logger] = logging.getLogger("xuanqiao.rest")
 _APPLICATION_JSON: typing.Final[str] = "application/json"
 _AUTHORIZATION_HEADER: typing.Final[str] = sys.intern("Authorization")
+_REVOKED_TOKEN_ERROR_CODES: typing.Final[frozenset[int]] = frozenset({0, 40001, 50014})
 _HTTP_USER_AGENT: typing.Final[str] = (
     f"DiscordBot ({about.__url__}, {about.__version__}) {about.__author__} "
     f"AIOHTTP/{aiohttp.__version__} {platform.python_implementation()}/{platform.python_version()} "
@@ -630,6 +631,7 @@ class RESTClientImpl(rest_api.RESTClient):
         headers: dict[str, str] = {_USER_AGENT_HEADER: _HTTP_USER_AGENT}
         if not isinstance(reason, undefined.UndefinedType):
             headers[_X_AUDIT_LOG_REASON_HEADER] = urllib.parse.quote(reason)
+        uses_default_auth = isinstance(auth, undefined.UndefinedType)
         can_re_auth = False
         if isinstance(auth, undefined.UndefinedType):
             if isinstance(self._token, rest_api.TokenStrategy):
@@ -709,7 +711,9 @@ class RESTClientImpl(rest_api.RESTClient):
                             self._rest_duration_keys[method] = duration_key
                         self._rest_duration.observe_key(request_duration, duration_key)
                         if status in invalid_requests.INVALID_REQUEST_STATUSES:
-                            token_revoked = status == http.HTTPStatus.UNAUTHORIZED and (not can_re_auth)
+                            token_revoked = False
+                            if status == http.HTTPStatus.UNAUTHORIZED and uses_default_auth and not can_re_auth:
+                                token_revoked = await self._response_reports_revoked_token(response)
                             self._invalid_requests.record(status, token_revoked=token_revoked)
                             self._invalid_request_count.set(float(self._invalid_requests.count))
                         if trace_logging_enabled and uuid is not None and start is not None:
@@ -781,6 +785,25 @@ class RESTClientImpl(rest_api.RESTClient):
                     await bucket_cm.__aexit__(None, None, None)
                 if request_stack is not None:
                     await request_stack.aclose()
+
+    @staticmethod
+    async def _response_reports_revoked_token(response: aiohttp.ClientResponse) -> bool:
+        """Whether a 401 response rejected the authentication token itself.
+
+        Discord also returns 401 ``Missing Access`` (code 50001) for endpoints
+        that require a different auth scheme (for example ``/oauth2/@me`` with
+        a bot token). That is an API-level failure, not a revoked bot token, so
+        only latch the token-revoked guard for actual authentication errors.
+        """
+        try:
+            raw_body = await response.read()
+            payload = data_binding.default_json_loads(raw_body)
+        except Exception:  # noqa: BLE001 - malformed bodies must not latch the token
+            return False
+        if not isinstance(payload, dict):
+            return False
+        code = payload.get("code")
+        return isinstance(code, int) and code in _REVOKED_TOKEN_ERROR_CODES
 
     @typing.final
     async def _parse_ratelimits(
