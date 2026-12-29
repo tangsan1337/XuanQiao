@@ -76,6 +76,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         "_session_id",
         "_shard_id",
         "_ssl",
+        "_ssrc_to_user",
         "_timeout",
         "_token",
         "_user_id",
@@ -104,6 +105,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         self._enable_dave = True
         self._timeout = 15.0
         self._ssl: bool | None = None
+        self._ssrc_to_user: dict[int, int] = {}
         self._endpoint = ""
         self._token = ""
         self._session_id = ""
@@ -188,6 +190,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         ready = await gateway.connect(timeout=self._timeout)
         media = media_module.VoiceMedia(ssrc=ready.ssrc)
         self._media = media
+        self._apply_ssrc_mappings(media)
         address, port = await media.open(ready.ip, ready.port, timeout=min(self._timeout, 5.0))
         mode = encryption_module.negotiate_mode(ready.modes)
         await gateway.select_protocol(address, port, mode.value)
@@ -446,9 +449,14 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
             return
         self._schedule_reconnect()
 
+    def _apply_ssrc_mappings(self, media: media_module.VoiceMedia) -> None:
+        for ssrc, user_id in self._ssrc_to_user.items():
+            media.map_ssrc(ssrc, user_id)
+
     async def _on_gateway_speaking(self, user_id: int | None, ssrc: int, speaking: int) -> None:
         if user_id is None:
             return
+        self._ssrc_to_user[ssrc] = user_id
         if self._media is not None:
             self._media.map_ssrc(ssrc, user_id)
         self._dispatch(
@@ -477,6 +485,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         )
 
     async def _on_clients_disconnect(self, user_id: int) -> None:
+        self._ssrc_to_user = {ssrc: user for ssrc, user in self._ssrc_to_user.items() if user != user_id}
         if self._media is not None:
             self._media.unmap_user(user_id)
         self._receiver.drop_user(user_id)

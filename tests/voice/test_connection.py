@@ -155,6 +155,33 @@ async def test_gateway_close_is_deferred_while_awaiting_voice_server_update(monk
 
 
 @pytest.mark.asyncio
+async def test_speaking_ssrc_mapping_is_replayed_after_media_creation() -> None:
+    connection = connection_module.VoiceConnectionImpl()
+    await connection._on_gateway_speaking(42, 555, 1)
+    assert connection._ssrc_to_user == {555: 42}
+
+    mapped: list[tuple[int, int]] = []
+
+    class _TrackingMedia:
+        def map_ssrc(self, ssrc: int, user_id: int) -> None:
+            mapped.append((ssrc, user_id))
+
+        def unmap_user(self, user_id: int) -> None:
+            mapped[:] = [(ssrc, user) for ssrc, user in mapped if user != user_id]
+
+    media = _TrackingMedia()
+    connection._apply_ssrc_mappings(media)
+    connection._media = media  # type: ignore[assignment]
+    assert mapped == [(555, 42)]
+
+    await connection._on_gateway_speaking(43, 777, 1)
+    assert mapped == [(555, 42), (777, 43)]
+    await connection._on_clients_disconnect(42)
+    assert connection._ssrc_to_user == {777: 43}
+    assert mapped == [(777, 43)]
+
+
+@pytest.mark.asyncio
 async def test_expired_session_falls_back_to_identify(monkeypatch: pytest.MonkeyPatch) -> None:
     from xuanqiao.voice import errors
 

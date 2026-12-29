@@ -328,6 +328,19 @@ async def test_recover_dave_guards_and_reuses_session(monkeypatch: pytest.Monkey
 
 
 @pytest.mark.asyncio
+async def test_media_ignores_non_opus_rtp_packets() -> None:
+    plane = media.VoiceMedia(ssrc=1)
+    datagram = rtp.RTPPacket(sequence=1, timestamp=0, ssrc=55, payload=b"rtcp", payload_type=73).to_bytes()
+    plane._udp = typing.cast(udp.VoiceUDP, _PacketStreamUDP([datagram]))
+    plane._encryption = typing.cast(encryption.TransportEncryption, _PayloadEncryption())
+    frames: list[tuple[int, bytes]] = []
+    errors: list[BaseException] = []
+    await plane._receive_loop(lambda uid, body: frames.append((uid, body)), errors.append)
+    assert errors == []
+    assert frames == []
+
+
+@pytest.mark.asyncio
 async def test_media_decrypts_when_ready_even_if_cannot_encrypt() -> None:
     fake = _FakeDaveBackend(ready=True, can_encrypt=False)
     plane = media.VoiceMedia(ssrc=1)

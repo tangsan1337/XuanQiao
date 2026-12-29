@@ -186,7 +186,7 @@ class VoiceMedia:
             self._receive_loop(on_frame, on_error, on_dave_recovery), name="xuanqiao-voice-media-receive"
         )
 
-    async def _receive_loop(  # noqa: PLR0912
+    async def _receive_loop(
         self,
         on_frame: typing.Callable[[int, bytes], None],
         on_error: typing.Callable[[BaseException], None] | None,
@@ -198,45 +198,10 @@ class VoiceMedia:
             return
         try:
             async for datagram in udp_socket.packets():
-                try:
-                    packet = voice_rtp.parse_rtp(datagram)
-                    body = encryption.decrypt(packet)
-                except voice_errors.VoiceConnectionError as exc:
-                    if on_error is not None:
-                        on_error(exc)
+                decoded = self._decode_packet(datagram, encryption, on_error, on_dave_recovery)
+                if decoded is None:
                     continue
-
-                if packet.extension_length:
-                    body = body[packet.extension_length :]
-
-                user_id = self._ssrc_to_user.get(packet.ssrc)
-                if user_id is None:
-                    continue
-                if user_id == 0:
-                    continue
-
-                if self._dave_version > 0 and not self._dave_downgraded:
-                    dave = self._dave
-                    if dave is None:
-                        continue
-                    try:
-                        ready = dave.ready
-                    except Exception:
-                        ready = False
-                    if not ready:
-                        # The MLS group is transitioning; discard rather than
-                        # decoding ciphertext as Opus.
-                        continue
-                    try:
-                        body = dave.decrypt(user_id, body)
-                    except Exception as exc:
-                        if on_error is not None:
-                            on_error(exc)
-                        self._record_decrypt_failure(user_id, exc, on_dave_recovery)
-                        continue
-                    self._decrypt_failures.pop(user_id, None)
-                    self._last_decrypt_success = (time.monotonic(), user_id)
-
+                user_id, body = decoded
                 try:
                     on_frame(user_id, body)
                 except Exception:
@@ -244,9 +209,75 @@ class VoiceMedia:
         except asyncio.CancelledError:
             raise
         except Exception as exc:  # pragma: no cover - network failure path
-            if on_error is not None:
-                on_error(exc)
+            self._report_error(on_error, exc)
             _LOGGER.debug("voice media receive loop stopped: %s", exc)
+
+    def _decode_packet(
+        self,
+        datagram: bytes,
+        encryption: encryption_module.TransportEncryption,
+        on_error: typing.Callable[[BaseException], None] | None,
+        on_dave_recovery: typing.Callable[[], None] | None,
+    ) -> tuple[int, bytes] | None:
+        try:
+            packet = voice_rtp.parse_rtp(datagram)
+        except voice_errors.VoiceConnectionError as exc:
+            self._report_error(on_error, exc)
+            return None
+        if packet.payload_type != voice_rtp.OPUS_PAYLOAD_TYPE:
+            # Discord interleaves unencrypted RTCP control packets with
+            # encrypted Opus RTP audio. They share the RTP version bits
+            # but are not transport-encrypted media.
+            return None
+        try:
+            body = encryption.decrypt(packet)
+        except voice_errors.VoiceConnectionError as exc:
+            self._report_error(on_error, exc)
+            return None
+        if packet.extension_length:
+            body = body[packet.extension_length :]
+        user_id = self._ssrc_to_user.get(packet.ssrc)
+        if user_id is None or user_id == 0:
+            return None
+        decrypted = self._decrypt_dave_frame(user_id, body, on_error, on_dave_recovery)
+        if decrypted is None:
+            return None
+        return user_id, decrypted
+
+    def _decrypt_dave_frame(
+        self,
+        user_id: int,
+        body: bytes,
+        on_error: typing.Callable[[BaseException], None] | None,
+        on_dave_recovery: typing.Callable[[], None] | None,
+    ) -> bytes | None:
+        if self._dave_version <= 0 or self._dave_downgraded:
+            return body
+        dave = self._dave
+        if dave is None:
+            return None
+        try:
+            ready = dave.ready
+        except Exception:
+            ready = False
+        if not ready:
+            # The MLS group is transitioning; discard rather than
+            # decoding ciphertext as Opus.
+            return None
+        try:
+            decrypted = dave.decrypt(user_id, body)
+        except Exception as exc:
+            self._report_error(on_error, exc)
+            self._record_decrypt_failure(user_id, exc, on_dave_recovery)
+            return None
+        self._decrypt_failures.pop(user_id, None)
+        self._last_decrypt_success = (time.monotonic(), user_id)
+        return decrypted
+
+    @staticmethod
+    def _report_error(on_error: typing.Callable[[BaseException], None] | None, exc: BaseException) -> None:
+        if on_error is not None:
+            on_error(exc)
 
     def _record_decrypt_failure(
         self, user_id: int, exc: BaseException, on_recovery: typing.Callable[[], None] | None
