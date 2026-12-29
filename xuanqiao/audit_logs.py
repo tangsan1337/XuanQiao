@@ -55,14 +55,32 @@ else:
 class _AuditLogChangeKeyMeta(enum.EnumMeta):
     """Pass through unknown change keys as raw strings."""
 
-    def __call__(cls, value: object = None, *args: object, **kwargs: object) -> AuditLogChangeKey:
+    @typing.overload
+    def __call__(cls, value: object, names: None = None) -> AuditLogChangeKey: ...
+
+    @typing.overload
+    def __call__(
+        cls,
+        value: str,
+        names: object,
+        *,
+        module: str | None = None,
+        qualname: str | None = None,
+        type: type | None = None,
+        start: int = 1,
+        boundary: enum.FlagBoundary | None = None,
+    ) -> type[enum.Enum]: ...
+
+    def __call__(
+        cls, value: object = None, names: object = None, *args: object, **kwargs: object
+    ) -> AuditLogChangeKey | type[enum.Enum]:
         try:
-            result = super().__call__(value, *args, **kwargs)  # type: ignore[call-overload]
+            result = super().__call__(value, names, *args, **kwargs)  # type: ignore[call-overload]
         except ValueError:
-            if args or kwargs:
+            if names is not None or args or kwargs:
                 raise
             return typing.cast("AuditLogChangeKey", value)
-        return typing.cast("AuditLogChangeKey", result)
+        return typing.cast("AuditLogChangeKey | type[enum.Enum]", result)
 
 
 @typing.final

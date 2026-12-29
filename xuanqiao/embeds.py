@@ -44,14 +44,32 @@ if typing.TYPE_CHECKING:
 class _EmbedTypeMeta(enum.EnumMeta):
     """Pass unknown embed type strings through unchanged, like the legacy enum."""
 
-    def __call__(cls, value: object = None, *args: object, **kwargs: object) -> EmbedType:
+    @typing.overload
+    def __call__(cls, value: object, names: None = None) -> EmbedType: ...
+
+    @typing.overload
+    def __call__(
+        cls,
+        value: str,
+        names: object,
+        *,
+        module: str | None = None,
+        qualname: str | None = None,
+        type: type | None = None,
+        start: int = 1,
+        boundary: enum.FlagBoundary | None = None,
+    ) -> type[enum.Enum]: ...
+
+    def __call__(
+        cls, value: object = None, names: object = None, *args: object, **kwargs: object
+    ) -> EmbedType | type[enum.Enum]:
         try:
-            result = super().__call__(value, *args, **kwargs)  # type: ignore[call-overload]
+            result = super().__call__(value, names, *args, **kwargs)  # type: ignore[call-overload]
         except ValueError:
-            if args or kwargs:
+            if names is not None or args or kwargs:
                 raise
             return typing.cast("EmbedType", value)
-        return typing.cast("EmbedType", result)
+        return typing.cast("EmbedType | type[enum.Enum]", result)
 
 
 @typing.final

@@ -93,14 +93,32 @@ class _IntEnum(enum.IntEnum):
 class _StrEnumMeta(enum.EnumMeta):
     """Pass unknown string values through unchanged."""
 
-    def __call__(cls, value: object = None, *args: object, **kwargs: object) -> _StrEnum:
+    @typing.overload
+    def __call__(cls, value: object, names: None = None) -> _StrEnum: ...
+
+    @typing.overload
+    def __call__(
+        cls,
+        value: str,
+        names: object,
+        *,
+        module: str | None = None,
+        qualname: str | None = None,
+        type: type | None = None,
+        start: int = 1,
+        boundary: enum.FlagBoundary | None = None,
+    ) -> type[enum.Enum]: ...
+
+    def __call__(
+        cls, value: object = None, names: object = None, *args: object, **kwargs: object
+    ) -> _StrEnum | type[enum.Enum]:
         try:
-            result = super().__call__(value, *args, **kwargs)  # type: ignore[call-overload]
+            result = super().__call__(value, names, *args, **kwargs)  # type: ignore[call-overload]
         except ValueError:
-            if args or kwargs:
+            if names is not None or args or kwargs:
                 raise
             return typing.cast("_StrEnum", value)
-        return typing.cast("_StrEnum", result)
+        return typing.cast("_StrEnum | type[enum.Enum]", result)
 
 
 class _StrEnum(str, enum.Enum, metaclass=_StrEnumMeta):  # noqa: UP042

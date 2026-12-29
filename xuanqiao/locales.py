@@ -16,14 +16,32 @@ import typing
 class _LocaleMeta(enum.EnumMeta):
     """Allow unknown locale strings to pass through unchanged."""
 
-    def __call__(cls, value: object = None, *args: object, **kwargs: object) -> Locale:
+    @typing.overload
+    def __call__(cls, value: object, names: None = None) -> Locale: ...
+
+    @typing.overload
+    def __call__(
+        cls,
+        value: str,
+        names: object,
+        *,
+        module: str | None = None,
+        qualname: str | None = None,
+        type: type | None = None,
+        start: int = 1,
+        boundary: enum.FlagBoundary | None = None,
+    ) -> type[enum.Enum]: ...
+
+    def __call__(
+        cls, value: object = None, names: object = None, *args: object, **kwargs: object
+    ) -> Locale | type[enum.Enum]:
         try:
-            result = super().__call__(value, *args, **kwargs)  # type: ignore[call-overload]
+            result = super().__call__(value, names, *args, **kwargs)  # type: ignore[call-overload]
         except ValueError:
-            if args or kwargs:
+            if names is not None or args or kwargs:
                 raise
             return typing.cast("Locale", value)
-        return typing.cast("Locale", result)
+        return typing.cast("Locale | type[enum.Enum]", result)
 
 
 @typing.final
