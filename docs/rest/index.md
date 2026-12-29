@@ -13,10 +13,9 @@ such as `Missing Access` (for example `/oauth2/@me` called with a bot token) are
 but do not lock the bot token.
 
 Each `GatewayBot` and `RESTBot` owns a Prometheus-compatible `metrics` registry
-(`bot.metrics.render()`). It records REST request counts and durations, the invalid
-request count, gateway event counts and dispatch delays, and event-loop block durations.
-`GatewayBot` also runs a `LoopMonitor` watchdog that captures and logs the blocking stack
-when the event loop stalls.
+(`bot.metrics.render()`). See [Observability](../observability/index.md) for the built-in
+metrics, a Prometheus endpoint and custom metrics. `GatewayBot` also runs a `LoopMonitor`
+watchdog that captures and logs the blocking stack when the event loop stalls.
 
 The REST client of a bot is available as `bot.rest`:
 

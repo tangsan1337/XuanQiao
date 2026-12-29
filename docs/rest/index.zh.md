@@ -12,9 +12,9 @@ XuanQiao 在滚动 10 分钟窗口内统计无效的 REST 响应（401、403、4
 机器人 token。
 
 每个 `GatewayBot` 和 `RESTBot` 都拥有一个兼容 Prometheus 的 `metrics` 注册表
-（`bot.metrics.render()`）。它记录 REST 请求的数量与耗时、无效请求数、网关事件数与
-分发延迟，以及事件循环阻塞时长。`GatewayBot` 还会运行 `LoopMonitor` 看门狗，在事件
-循环卡顿时捕获并记录阻塞代码的堆栈。
+（`bot.metrics.render()`）。内置指标、Prometheus endpoint 与自定义指标见
+[可观测性](../observability/index.md)。`GatewayBot` 还会运行 `LoopMonitor` 看门狗，
+在事件循环卡顿时捕获并记录阻塞代码的堆栈。
 
 机器人的 REST 客户端可通过 `bot.rest` 访问：
 

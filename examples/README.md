@@ -24,6 +24,7 @@ Most examples read the bot token from `BOT_TOKEN`; the REST-only scripts use
 | `dependency_injection.py` | Type dependencies, per-invocation injection hooks and injected helpers | `BOT_TOKEN` |
 | `localization.py` | Localized command/option metadata and response strings | `BOT_TOKEN` |
 | `events.py` | Gateway events without the command framework | `BOT_TOKEN` |
+| `metrics.py` | Prometheus metrics endpoint and a custom command counter | `BOT_TOKEN`, optional `METRICS_HOST`, `METRICS_PORT` |
 | `polls.py` | Creating polls and receiving vote events | `BOT_TOKEN` |
 | `image_resources.py` | Using XuanQiao objects as attachments | `BOT_TOKEN` |
 | `webhooks.py` | Create, execute, edit and delete a webhook | `DISCORD_TOKEN`, `CHANNEL_ID` |

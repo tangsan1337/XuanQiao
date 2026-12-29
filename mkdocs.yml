@@ -85,6 +85,7 @@ plugins:
             - REST: rest/index.md
             - Кэш: cache/index.md
             - Лимиты запросов: rate-limits/index.md
+            - Наблюдаемость: observability/index.md
             - Сервер взаимодействий: interactions/server.md
             - Шлюз:
                 - Обзор: gateway/index.md
@@ -119,6 +120,7 @@ plugins:
             - REST: rest/index.md
             - 缓存: cache/index.md
             - 速率限制: rate-limits/index.md
+            - 可观测性: observability/index.md
             - 交互服务器: interactions/server.md
             - 网关:
                 - 概览: gateway/index.md
@@ -151,6 +153,7 @@ nav:
   - REST: rest/index.md
   - Cache: cache/index.md
   - Rate limits: rate-limits/index.md
+  - Observability: observability/index.md
   - Interaction server: interactions/server.md
   - Gateway:
       - Overview: gateway/index.md

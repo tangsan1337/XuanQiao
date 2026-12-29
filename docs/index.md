@@ -12,6 +12,8 @@ XuanQiao (玄桥) is a strictly typed, async-first Discord framework for Python.
 - [REST](rest/index.md) — HTTP client, auth, pagination, errors, retries and files.
 - [Cache](cache/index.md) — components, settings, views and cache invalidation.
 - [Rate limits](rate-limits/index.md) — buckets, `429` handling and retry policy.
+- [Observability](observability/index.md) — Prometheus metrics, custom metrics and
+  event-loop diagnostics.
 - [Interaction server](interactions/server.md) — REST-based apps, signatures and
   deployment.
 - [Gateway](gateway/index.md) — gateway lifecycle, intents, sharding and events.

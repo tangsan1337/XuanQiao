@@ -11,6 +11,7 @@ XuanQiao（玄桥）是一个严格类型化、以异步为核心的 Python Disc
 - [REST](rest/index.md) — HTTP 客户端、鉴权、分页、错误、重试与文件。
 - [缓存](cache/index.md) — 组件、设置、视图与缓存失效。
 - [速率限制](rate-limits/index.md) — 桶、`429` 处理与重试策略。
+- [可观测性](observability/index.md) — Prometheus 指标、自定义指标与事件循环诊断。
 - [交互服务器](interactions/server.md) — 基于 REST 的应用、签名与部署。
 - [网关](gateway/index.md) — 网关生命周期、intents、分片与事件。
 - [语音网关](gateway/voice.md) — 语音 WebSocket v8、心跳与 DAVE 信令。
