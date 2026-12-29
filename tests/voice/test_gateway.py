@@ -126,7 +126,7 @@ async def test_hello_records_matching_gateway_version(
         await gateway._handle_json(VoiceOp.HELLO, {"heartbeat_interval": 41250, "v": 8})
     assert gateway.gateway_version == 8
     assert gateway._heartbeat_interval == pytest.approx(41.25)
-    assert caplog.records == []
+    assert [record for record in caplog.records if record.name == "xuanqiao.voice.gateway"] == []
 
 
 @pytest.mark.asyncio
@@ -138,9 +138,10 @@ async def test_hello_warns_when_gateway_version_is_lower(
     with caplog.at_level("WARNING", logger="xuanqiao.voice.gateway"):
         await gateway._handle_json(VoiceOp.HELLO, {"heartbeat_interval": 41250, "v": 7})
     assert gateway.gateway_version == 7
-    assert len(caplog.records) == 1
-    assert caplog.records[0].levelname == "WARNING"
-    assert "negotiated v7" in caplog.records[0].getMessage()
+    records = [record for record in caplog.records if record.name == "xuanqiao.voice.gateway"]
+    assert len(records) == 1
+    assert records[0].levelname == "WARNING"
+    assert "negotiated v7" in records[0].getMessage()
 
 
 @pytest.mark.asyncio
