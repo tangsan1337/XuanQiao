@@ -149,13 +149,11 @@ venv = ".venv"
 pythonVersion = "3.11"
 typeCheckingMode = "strict"
 reportUnnecessaryTypeIgnoreComment = "error"
-reportPrivateUsage = "none"                  # Command needs cross-class access to its own internals
+reportPrivateUsage = "none"                  # Command framework classes cooperate via protected members
 reportUninitializedInstanceVariable = "error"
-reportMissingTypeStubs = "none"
-reportImportCycles = "none"
-reportIncompatibleMethodOverride = "none"
-reportOverlappingOverload = "none"
-reportIncompatibleVariableOverride = "none"
+reportImportCycles = "none"                  # Pyright counts TYPE_CHECKING imports; model graph is cyclic by design
+reportIncompatibleMethodOverride = "none"    # Events/models override abstract properties with attrs fields
+reportIncompatibleVariableOverride = "none"  # Concrete models narrow UndefinedOr fields
 
 [tool.mypy]
 python_version = "3.11"

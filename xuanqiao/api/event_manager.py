@@ -77,7 +77,7 @@ class EventManager(abc.ABC):
 
     @typing.overload
     def dispatch(
-        self, event: base_events.Event, *, return_tasks: typing.Literal[True] = True
+        self, event: base_events.Event, *, return_tasks: typing.Literal[True]
     ) -> asyncio.Future[list[None]]: ...
 
     @typing.overload
