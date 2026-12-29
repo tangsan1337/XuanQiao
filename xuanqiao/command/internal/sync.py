@@ -88,7 +88,7 @@ def _compare_commands(local_command: CommandBase[t.Any, t.Any], remote_command: 
     bool
         Whether the two commands are equal.
     """
-    cmd_dict = local_command._to_dict()
+    cmd_dict = local_command.to_dict()
     local_options: list[xuanqiao.CommandOption] = sorted(cmd_dict.get("options", None) or [], key=lambda o: o.name)
     remote_options: list[xuanqiao.CommandOption] = sorted(
         getattr(remote_command, "options", None) or [], key=lambda o: o.name
@@ -140,7 +140,7 @@ def _get_all_commands(
     """
     mapping: dict[xuanqiao.Snowflake | None, dict[xuanqiao.CommandType, dict[str, CommandBase[t.Any, t.Any]]]] = {}
     for command in itertools.chain(
-        client._slash_commands.values(), client._message_commands.values(), client._user_commands.values()
+        client.slash_commands.values(), client.message_commands.values(), client.user_commands.values()
     ):
         guild_ids = (
             command.guilds
@@ -161,13 +161,13 @@ def _process_localizations(
     commands: dict[xuanqiao.Snowflake | None, dict[xuanqiao.CommandType, dict[str, CommandBase[t.Any, t.Any]]]],
 ) -> None:
     """Call localization providers for all commands."""
-    if not client._provided_locales:
+    if not client.provided_locales:
         return
     logger.info("Processing localizations...")
     for a in commands.values():
         for b in a.values():
             for command in b.values():
-                command._request_command_locale()
+                command.request_command_locale()
 
 
 def _extract_error(exc: Exception, builders: t.Sequence[xuanqiao.api.CommandBuilder]) -> str:
@@ -234,7 +234,7 @@ async def _perform_command_sync(
             logger.debug(f"Command '{existing.name}' not found locally, will delete.")
             deleted += 1
         elif (local := commands[existing.type].get(existing.name)) and (not _compare_commands(local, existing)):
-            builders.append(local._build(existing.id))
+            builders.append(local.build(existing.id))
             logger.debug(f"Command '{local.name}' is out of date upstream, will edit.")
             edited += 1
         else:
@@ -245,7 +245,7 @@ async def _perform_command_sync(
         for to_register in mapping.values():
             if to_register.name in built[to_register.command_type]:
                 continue
-            builders.append(to_register._build())
+            builders.append(to_register.build())
             logger.debug(f"Command '{to_register.name}' not found upstream, will create.")
             created += 1
     if edited or created or deleted:
@@ -271,7 +271,7 @@ async def _perform_command_sync(
         )
     for existing in upstream:
         with suppress(KeyError):
-            commands[existing.type][existing.name]._register_instance(existing, guild_id)
+            commands[existing.type][existing.name].register_instance(existing, guild_id)
 
 
 async def _sync_commands(client: Client[AppT], *, force_guild: xuanqiao.Snowflakeish | None = None) -> None:

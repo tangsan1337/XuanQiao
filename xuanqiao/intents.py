@@ -17,7 +17,7 @@ if typing.TYPE_CHECKING:
 _MISSING_FLAG_CACHE: dict[tuple[type[enum.IntFlag], int], enum.IntFlag] = {}
 
 
-class _FlagMethods(enum.IntFlag):
+class FlagMethods(enum.IntFlag):
     """Common helpers shared by XuanQiao's public flag enums."""
 
     @classmethod
@@ -121,7 +121,7 @@ class _FlagMethods(enum.IntFlag):
 
 
 @typing.final
-class Intents(_FlagMethods):
+class Intents(FlagMethods):
     """Bitfield describing which gateway events an application subscribes to.
 
     Combine flags with ``|`` and test for them with ``&``. Events that are not

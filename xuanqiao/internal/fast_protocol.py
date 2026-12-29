@@ -27,7 +27,7 @@ def _check_if_ignored(name: str) -> bool:
 class _FastProtocolChecking(type(typing.Protocol)):
     """Metaclass collecting protocol attributes and checking them cheaply."""
 
-    _attributes_: tuple[str, ...] = ()
+    attributes_: tuple[str, ...] = ()
 
     def __new__(mcls, cls_name: str, bases: tuple[type, ...], namespace: dict[str, object]) -> _FastProtocolChecking:
         global _Protocol  # noqa: PLW0603 - tests and callers rely on module state
@@ -37,7 +37,7 @@ class _FastProtocolChecking(type(typing.Protocol)):
                 msg = "First instance of _FastProtocolChecking must be FastProtocolChecking"
                 raise TypeError(msg)
 
-            namespace["_attributes_"] = ()
+            namespace["attributes_"] = ()
             created = super().__new__(mcls, cls_name, bases, namespace)
             _Protocol = created
             return typing.cast("_FastProtocolChecking", created)
@@ -61,9 +61,9 @@ class _FastProtocolChecking(type(typing.Protocol)):
                     msg = f"FastProtocolChecking can only inherit from other fast checking protocols, got {base!r}"
                     raise TypeError(msg)
 
-                attributes.update(base._attributes_)  # type: ignore[attr-defined]
+                attributes.update(base.attributes_)  # type: ignore[attr-defined]
 
-            namespace["_attributes_"] = tuple(attributes)
+            namespace["attributes_"] = tuple(attributes)
 
         created = super().__new__(mcls, cls_name, bases, namespace)
         if is_fast_protocol and not bool(typing.cast("object", getattr(created, "_is_protocol", False))):
@@ -82,7 +82,7 @@ class _FastProtocolChecking(type(typing.Protocol)):
         if _abc_instancecheck(typing.cast("abc.ABCMeta", cls), other):
             return True
 
-        return all(hasattr(other, attribute) for attribute in cls._attributes_)
+        return all(hasattr(other, attribute) for attribute in cls.attributes_)
 
 
 @typing.runtime_checkable
@@ -99,7 +99,7 @@ class FastProtocolChecking(typing.Protocol, metaclass=_FastProtocolChecking):
             return
 
         def _subclass_hook(other: type[object]) -> bool:
-            for attribute in cls._attributes_:
+            for attribute in cls.attributes_:
                 if attribute not in other.__dict__:
                     return typing.cast("bool", NotImplemented)
             return True

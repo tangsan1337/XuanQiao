@@ -214,17 +214,17 @@ class GatewayPluginBase(PluginBase[GatewayClientT]):
 
         return decorator
 
-    def _client_include_hook(self, client: GatewayClientT) -> None:
-        super()._client_include_hook(client)
+    def client_include_hook(self, client: GatewayClientT) -> None:
+        super().client_include_hook(client)
         for event, callbacks in self.listeners.items():
             for callback in callbacks:
                 client.subscribe(event, callback)
 
-    def _client_remove_hook(self) -> None:
+    def client_remove_hook(self) -> None:
         if self._client is None:
             msg = f"Plugin '{self.name}' is not included in a client."
             raise RuntimeError(msg)
         for event, callbacks in self.listeners.items():
             for callback in callbacks:
                 self.client.unsubscribe(event, callback)
-        super()._client_remove_hook()
+        super().client_remove_hook()

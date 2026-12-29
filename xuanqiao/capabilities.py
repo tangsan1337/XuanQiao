@@ -9,11 +9,11 @@ __all__: typing.Sequence[str] = ("GatewayCapabilities",)
 
 import typing
 
-from xuanqiao.intents import _FlagMethods
+from xuanqiao.intents import FlagMethods
 
 
 @typing.final
-class GatewayCapabilities(_FlagMethods):
+class GatewayCapabilities(FlagMethods):
     """Bitfield of optional gateway behaviour opt-ins."""
 
     NONE = 0

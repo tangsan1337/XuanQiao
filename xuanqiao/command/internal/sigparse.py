@@ -264,7 +264,7 @@ def parse_command_signature(
             raise TypeError(msg)
         if union is not None and any(arg in CHANNEL_TYPES_MAPPING for arg in t.get_args(union)):
             channel_types = _parse_channel_union_type_hint(union)
-            options[params.name or arg_name] = ChannelOption._from_params(
+            options[params.name or arg_name] = ChannelOption.from_params(
                 name=params.name or arg_name,
                 arg_name=arg_name,
                 is_required=not is_optional,
@@ -273,7 +273,7 @@ def parse_command_signature(
             )
             continue
         if type_ in CHANNEL_TYPES_MAPPING:
-            options[params.name or arg_name] = ChannelOption._from_params(
+            options[params.name or arg_name] = ChannelOption.from_params(
                 name=params.name or arg_name,
                 arg_name=arg_name,
                 is_required=not is_optional,
@@ -281,7 +281,7 @@ def parse_command_signature(
                 channel_types=_channels_to_channel_types([type_]),
             )
             continue
-        options[params.name or arg_name] = opt_type._from_params(
+        options[params.name or arg_name] = opt_type.from_params(
             name=params.name or arg_name, arg_name=arg_name, is_required=not is_optional, params=params
         )
     return options

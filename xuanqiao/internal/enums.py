@@ -18,7 +18,7 @@ if typing.TYPE_CHECKING:
     from typing import Self
 _FlagT = typing.TypeVar("_FlagT", bound="Flag")
 _MAX_CACHED_MEMBERS: typing.Final[int] = 1 << 12
-_get_name = operator.attrgetter("_name_")
+_get_name = operator.attrgetter("name_")
 
 
 class _DeprecatedAlias:
@@ -113,12 +113,12 @@ class _EnumMeta(type):
     def __call__(cls, value: object) -> Enum:
         """Cast a value to the enum, returning the raw value that was passed if value not found."""
         enum_cls = typing.cast("type[Enum]", cls)
-        return enum_cls._value_to_member_map_.get(value, typing.cast("Enum", value))
+        return enum_cls.value_to_member_map_.get(value, typing.cast("Enum", value))
 
     def __getitem__(cls, name: str) -> Enum:
         enum_cls = typing.cast("type[Enum]", cls)
         try:
-            return enum_cls._name_to_member_map_[name]
+            return enum_cls.name_to_member_map_[name]
         except (AttributeError, KeyError):
             if (member := getattr(cls, name, None)) is not None:
                 return typing.cast("Enum", member)
@@ -126,11 +126,11 @@ class _EnumMeta(type):
 
     def __contains__(cls, item: object) -> bool:
         enum_cls = typing.cast("type[Enum]", cls)
-        return item in enum_cls._value_to_member_map_
+        return item in enum_cls.value_to_member_map_
 
     def __iter__(cls) -> typing.Iterator[Enum]:
         enum_cls = typing.cast("type[Enum]", cls)
-        yield from enum_cls._name_to_member_map_.values()
+        yield from enum_cls.name_to_member_map_.values()
 
     def __new__(
         mcls: type[_EnumMeta],
@@ -151,8 +151,8 @@ class _EnumMeta(type):
         new_namespace: dict[str, object] = {
             "__objtype__": base,
             "__enumtype__": enum_type,
-            "_name_to_member_map_": name_to_member,
-            "_value_to_member_map_": value_to_member,
+            "name_to_member_map_": name_to_member,
+            "value_to_member_map_": value_to_member,
             "_member_names_": member_names,
             "__members__": types.MappingProxyType(namespace.names_to_values),
             **{
@@ -169,8 +169,8 @@ class _EnumMeta(type):
             if isinstance(new_namespace.get(name), _DeprecatedAlias):
                 continue
             member = typing.cast("typing.Callable[[type[Enum], object], Enum]", cls.__new__)(cls, value)
-            member._name_ = name
-            member._value_ = value
+            member.name_ = name
+            member.value_ = value
             setattr(cls, name, member)
             name_to_member[name] = member
             value_to_member[value] = member
@@ -273,32 +273,32 @@ class Enum(metaclass=_EnumMeta):
     be able to be used as an [`int`][] type outside these overridden definitions.
     """
 
-    _name_to_member_map_: typing.ClassVar[typing.Mapping[str, Enum]]
-    _value_to_member_map_: typing.ClassVar[typing.Mapping[object, Enum]]
+    name_to_member_map_: typing.ClassVar[typing.Mapping[str, Enum]]
+    value_to_member_map_: typing.ClassVar[typing.Mapping[object, Enum]]
     _member_names_: typing.ClassVar[typing.Sequence[str]]
     __members__: typing.ClassVar[typing.Mapping[str, Enum]]
     __objtype__: typing.ClassVar[type[object]]
     __enumtype__: typing.ClassVar[type[Enum]]
-    _name_: str  # pyright: ignore[reportUninitializedInstanceVariable]
-    _value_: object  # pyright: ignore[reportUninitializedInstanceVariable]
+    name_: str  # pyright: ignore[reportUninitializedInstanceVariable]
+    value_: object  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def name(self) -> str:
         """Return the name of the enum member as a [`str`][]."""
-        return self._name_
+        return self.name_
 
     @property
     def value(self) -> object:
         """Return the value of the enum member."""
-        return self._value_
+        return self.value_
 
     @typing_extensions.override
     def __repr__(self) -> str:
-        return f"<{type(self).__name__}.{self._name_}: {self._value_!r}>"
+        return f"<{type(self).__name__}.{self.name_}: {self.value_!r}>"
 
     @typing_extensions.override
     def __str__(self) -> str:
-        return self._name_
+        return self.name_
 
 
 _Flag: object = NotImplemented
@@ -310,8 +310,8 @@ def _name_resolver(members: typing.Mapping[int, Flag], value: int) -> typing.Ite
     remaining = value
     while bit <= value:
         member = members.get(bit)
-        if member and member._value_ & remaining == member._value_:
-            remaining ^= member._value_
+        if member and member.value_ & remaining == member.value_:
+            remaining ^= member.value_
             yield member.name
             has_yielded = True
         bit <<= 1
@@ -327,19 +327,19 @@ class _FlagMeta(type):
         flag_cls = typing.cast("type[Flag]", cls)
         value = int(value)
         try:
-            return flag_cls._value_to_member_map_[value]
+            return flag_cls.value_to_member_map_[value]
         except KeyError:
             if value < 0:
                 return flag_cls.__everything__ - ~value
-            temp_members = flag_cls._temp_members_
+            temp_members = flag_cls.temp_members_
             try:
                 return temp_members[value]
             except KeyError:
                 pseudomember = typing.cast("typing.Callable[[type[Flag], int], Flag]", flag_cls.__new__)(
                     flag_cls, value
                 )
-                pseudomember._name_ = None
-                pseudomember._value_ = value
+                pseudomember.name_ = None
+                pseudomember.value_ = value
                 temp_members[value] = pseudomember
                 if len(temp_members) > _MAX_CACHED_MEMBERS:
                     temp_members.popitem()
@@ -348,7 +348,7 @@ class _FlagMeta(type):
     def __getitem__(cls, name: str) -> Flag:
         flag_cls = typing.cast("type[Flag]", cls)
         try:
-            return flag_cls._name_to_member_map_[name]
+            return flag_cls.name_to_member_map_[name]
         except (AttributeError, KeyError):
             if (member := getattr(cls, name, None)) is not None:
                 return typing.cast("Flag", member)
@@ -356,7 +356,7 @@ class _FlagMeta(type):
 
     def __iter__(cls) -> typing.Iterator[Flag]:
         flag_cls = typing.cast("type[Flag]", cls)
-        yield from flag_cls._name_to_member_map_.values()
+        yield from flag_cls.name_to_member_map_.values()
 
     @classmethod
     def __prepare__(cls, name: str, bases: tuple[type[object], ...], /, **kwargs: object) -> _EnumNamespace:
@@ -389,10 +389,10 @@ class _FlagMeta(type):
         new_namespace: dict[str, object] = {
             "__objtype__": int,
             "__enumtype__": _Flag,
-            "_name_to_member_map_": name_to_member,
-            "_value_to_member_map_": value_to_member,
+            "name_to_member_map_": name_to_member,
+            "value_to_member_map_": value_to_member,
             "_powers_of_2_to_member_map_": powers_of_2_map,
-            "_temp_members_": {},
+            "temp_members_": {},
             "_member_names_": member_names,
             "__members__": types.MappingProxyType(namespace.names_to_values),
             **{
@@ -409,8 +409,8 @@ class _FlagMeta(type):
                 continue
             typed_value = typing.cast("int", value)
             member = typing.cast("typing.Callable[[type[Flag], int], Flag]", cls.__new__)(cls, typed_value)
-            member._name_ = name
-            member._value_ = typed_value
+            member.name_ = name
+            member.value_ = typed_value
             setattr(cls, name, member)
             name_to_member[name] = member
             value_to_member[typed_value] = member
@@ -420,10 +420,10 @@ class _FlagMeta(type):
                 powers_of_2_mask |= typed_value
         all_bits = functools.reduce(lambda left, right: left | right, value_to_member.keys())
         all_bits_member = typing.cast("typing.Callable[[type[Flag], int], Flag]", cls.__new__)(cls, all_bits)
-        all_bits_member._name_ = None
-        all_bits_member._value_ = all_bits
+        all_bits_member.name_ = None
+        all_bits_member.value_ = all_bits
         cls.__everything__ = all_bits_member
-        cls._powers_of_2_mask_ = powers_of_2_mask
+        cls.powers_of_2_mask_ = powers_of_2_mask
         return typing.cast("_FlagMeta", cls)
 
     def __repr__(cls) -> str:
@@ -581,30 +581,30 @@ class Flag(metaclass=_FlagMeta):
         is possible
     """
 
-    _name_to_member_map_: typing.ClassVar[typing.Mapping[str, Flag]]
-    _value_to_member_map_: typing.ClassVar[typing.Mapping[int, Flag]]
+    name_to_member_map_: typing.ClassVar[typing.Mapping[str, Flag]]
+    value_to_member_map_: typing.ClassVar[typing.Mapping[int, Flag]]
     _powers_of_2_to_member_map_: typing.ClassVar[typing.Mapping[int, Flag]]
-    _powers_of_2_mask_: typing.ClassVar[int]
-    _temp_members_: typing.ClassVar[dict[int, Flag]]
+    powers_of_2_mask_: typing.ClassVar[int]
+    temp_members_: typing.ClassVar[dict[int, Flag]]
     _member_names_: typing.ClassVar[typing.Sequence[str]]
     __members__: typing.ClassVar[typing.Mapping[str, Flag]]
     __everything__: typing.ClassVar[Flag]
     __objtype__: typing.ClassVar[type[int]]
     __enumtype__: typing.ClassVar[type[Flag]]
-    _name_: str | None  # pyright: ignore[reportUninitializedInstanceVariable]
-    _value_: int  # pyright: ignore[reportUninitializedInstanceVariable]
+    name_: str | None  # pyright: ignore[reportUninitializedInstanceVariable]
+    value_: int  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def name(self) -> str:
         """Return the name of the flag combination as a [`str`][]."""
-        if self._name_ is None:
-            self._name_ = "|".join(_name_resolver(self._value_to_member_map_, self._value_))
-        return self._name_
+        if self.name_ is None:
+            self.name_ = "|".join(_name_resolver(self.value_to_member_map_, self.value_))
+        return self.name_
 
     @property
     def value(self) -> int:
         """Return the [`int`][] value of the flag."""
-        return self._value_
+        return self.value_
 
     def all(self, *flags: Self) -> bool:
         """Check if all of the given flags are part of this value.
@@ -615,7 +615,7 @@ class Flag(metaclass=_FlagMeta):
             [`True`][] if any of the given flags are part of this value.
             Otherwise, return [`False`][].
         """
-        value = self._value_
+        value = self.value_
         return all(
             (flag_value := operator.index(typing.cast("typing.SupportsIndex", flag))) & value == flag_value
             for flag in flags
@@ -630,7 +630,7 @@ class Flag(metaclass=_FlagMeta):
             [`True`][] if any of the given flags are part of this value.
             Otherwise, return [`False`][].
         """
-        value = self._value_
+        value = self.value_
         return any(
             (flag_value := operator.index(typing.cast("typing.SupportsIndex", flag))) & value == flag_value
             for flag in flags
@@ -643,18 +643,18 @@ class Flag(metaclass=_FlagMeta):
 
         Equivalent to using the subtraction `-` operator.
         """
-        return _make_flag(self.__class__, self._value_ & ~int(other))
+        return _make_flag(self.__class__, self.value_ & ~int(other))
 
     def intersection(self, other: Self | int) -> Self:
         """Return a combination of flags that are set for both given values.
 
         Equivalent to using the "AND" `&` operator.
         """
-        return _make_flag(self.__class__, self._value_ & int(other))
+        return _make_flag(self.__class__, self.value_ & int(other))
 
     def invert(self) -> Self:
         """Return a set of all flags not in the current set."""
-        return _make_flag(self.__class__, self.__class__.__everything__._value_ & ~self._value_)
+        return _make_flag(self.__class__, self.__class__.__everything__.value_ & ~self.value_)
 
     def is_disjoint(self, other: Self | int) -> bool:
         """Return whether two sets have a intersection or not.
@@ -663,7 +663,7 @@ class Flag(metaclass=_FlagMeta):
         [`False`][]. If no common flag values exist between them, then
         this returns [`True`][].
         """
-        return not self._value_ & operator.index(typing.cast("typing.SupportsIndex", other))
+        return not self.value_ & operator.index(typing.cast("typing.SupportsIndex", other))
 
     def is_subset(self, other: Self | int) -> bool:
         """Return whether another set contains this set or not.
@@ -671,11 +671,11 @@ class Flag(metaclass=_FlagMeta):
         Equivalent to using the "in" operator.
         """
         other_value = operator.index(typing.cast("typing.SupportsIndex", other))
-        return self._value_ & other_value == other_value
+        return self.value_ & other_value == other_value
 
     def is_superset(self, other: Self | int) -> bool:
         """Return whether this set contains another set or not."""
-        value = self._value_
+        value = self.value_
         return value & operator.index(typing.cast("typing.SupportsIndex", other)) == value
 
     def none(self, *flags: Self) -> bool:
@@ -700,7 +700,7 @@ class Flag(metaclass=_FlagMeta):
         The result will be a name-sorted [`typing.Sequence`][] of each member
         """
         members = self.__class__._powers_of_2_to_member_map_
-        value = self._value_ & self.__class__._powers_of_2_mask_
+        value = self.value_ & self.__class__.powers_of_2_mask_
         out: list[Self] = []
         while value:
             bit = value & -value
@@ -716,14 +716,14 @@ class Flag(metaclass=_FlagMeta):
 
         For `a ^ b`, this can be considered the same as `(a - b) | (b - a)`.
         """
-        return _make_flag(self.__class__, self._value_ ^ int(other))
+        return _make_flag(self.__class__, self.value_ ^ int(other))
 
     def union(self, other: Self | int) -> Self:
         """Return a combination of all flags in this set and the other set.
 
         Equivalent to using the "OR" `~` operator.
         """
-        return _make_flag(self.__class__, self._value_ | int(other))
+        return _make_flag(self.__class__, self.value_ | int(other))
 
     isdisjoint = is_disjoint
     issubset = is_subset
@@ -731,13 +731,13 @@ class Flag(metaclass=_FlagMeta):
     symmetricdifference = symmetric_difference
 
     def __int__(self) -> int:
-        return self._value_
+        return self.value_
 
     def __iter__(self) -> typing.Iterator[Self]:
         return iter(self.split())
 
     def __len__(self) -> int:
-        return (self._value_ & self._powers_of_2_mask_).bit_count()
+        return (self.value_ & self.powers_of_2_mask_).bit_count()
 
     def __repr__(self) -> str:
         return f"<{self.__class__.__name__}.{self.name}: {self.value!r}>"

@@ -79,5 +79,5 @@ class HasErrorHandler(abc.ABC, t.Generic[ClientT]):
         return decorator
 
     @abc.abstractmethod
-    async def _handle_exception(self, ctx: Context[ClientT], exc: Exception) -> None:
+    async def handle_exception(self, ctx: Context[ClientT], exc: Exception) -> None:
         """Handle an exception or propagate it to the next error handler if it cannot be handled."""

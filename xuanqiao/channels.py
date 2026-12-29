@@ -53,7 +53,7 @@ from xuanqiao import traits
 from xuanqiao import undefined
 from xuanqiao import urls
 from xuanqiao import webhooks
-from xuanqiao.intents import _FlagMethods
+from xuanqiao.intents import FlagMethods
 from xuanqiao.internal import attrs_extensions
 from xuanqiao.internal import routes
 
@@ -115,7 +115,7 @@ class ChannelType(_IntEnum):
 
 
 @typing.final
-class ChannelFlag(_FlagMethods):
+class ChannelFlag(FlagMethods):
     """Flags describing special channel behaviour."""
 
     NONE = 0 << 1

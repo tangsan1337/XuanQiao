@@ -159,7 +159,7 @@ class CallableCommandProto(CommandProto, t.Protocol[ClientT]):
         """
 
     @abc.abstractmethod
-    async def _handle_exception(self, ctx: Context[ClientT], exc: Exception) -> None:
+    async def handle_exception(self, ctx: Context[ClientT], exc: Exception) -> None:
         """Handle an exception that occurred while invoking this command.
 
         Parameters
@@ -171,21 +171,21 @@ class CallableCommandProto(CommandProto, t.Protocol[ClientT]):
         """
 
     @abc.abstractmethod
-    def _resolve_hooks(self) -> t.Sequence[HookT[ClientT]]:
+    def resolve_hooks(self) -> t.Sequence[HookT[ClientT]]:
         """Resolve all pre-execution hooks that apply to this object."""
 
     @abc.abstractmethod
-    def _resolve_post_hooks(self) -> t.Sequence[PostHookT[ClientT]]:
+    def resolve_post_hooks(self) -> t.Sequence[PostHookT[ClientT]]:
         """Resolve all post-execution hooks that apply to this object."""
 
     @abc.abstractmethod
-    def _resolve_concurrency_limiter(self) -> ConcurrencyLimiterProto[ClientT] | None:
+    def resolve_concurrency_limiter(self) -> ConcurrencyLimiterProto[ClientT] | None:
         """Resolve the concurrency limiter for this object."""
 
 
 @t.final
 @attr.define(slots=True, kw_only=True, weakref_slot=False)
-class _CommandSettings:
+class CommandSettings:
     """All the command settings that need to propagate and be inherited."""
 
     autodefer: AutodeferMode | xuanqiao.UndefinedType
@@ -334,13 +334,13 @@ class CommandBase(
     @property
     def autodefer(self) -> AutodeferMode:
         """The resolved autodefer configuration for this command."""
-        settings = self._resolve_settings()
+        settings = self.resolve_settings()
         return settings.autodefer if not isinstance(settings.autodefer, xuanqiao.UndefinedType) else AutodeferMode.ON
 
     @property
     def integration_types(self) -> t.Sequence[xuanqiao.ApplicationIntegrationType]:
         """A list of integration types where the command can be installed in."""
-        settings = self._resolve_settings()
+        settings = self.resolve_settings()
         return (
             settings.integration_types
             if not isinstance(settings.integration_types, xuanqiao.UndefinedType)
@@ -350,7 +350,7 @@ class CommandBase(
     @property
     def invocation_contexts(self) -> t.Sequence[xuanqiao.ApplicationContextType]:
         """A list of context types where the command can be used in."""
-        settings = self._resolve_settings()
+        settings = self.resolve_settings()
         return (
             settings.invocation_contexts
             if not isinstance(settings.invocation_contexts, xuanqiao.UndefinedType)
@@ -364,12 +364,12 @@ class CommandBase(
     @property
     def default_permissions(self) -> xuanqiao.Permissions | xuanqiao.UndefinedType:
         """The resolved default permissions for this command."""
-        return self._resolve_settings().default_permissions
+        return self.resolve_settings().default_permissions
 
     @property
     def is_nsfw(self) -> bool:
         """Whether this command is NSFW. If true, the command will only be available in NSFW channels."""
-        settings = self._resolve_settings()
+        settings = self.resolve_settings()
         return settings.is_nsfw if not isinstance(settings.is_nsfw, xuanqiao.UndefinedType) else False
 
     @property
@@ -386,35 +386,35 @@ class CommandBase(
         """
         return self.name
 
-    def _register_instance(
+    def register_instance(
         self,
         instance: xuanqiao.PartialCommand,
         guild: xuanqiao.SnowflakeishOr[xuanqiao.PartialGuild] | xuanqiao.UndefinedType = xuanqiao.UNDEFINED,
     ) -> None:
         self._instances[xuanqiao.Snowflake(guild) if guild else None] = instance
 
-    async def _handle_exception(self, ctx: Context[ClientT], exc: Exception) -> None:
+    async def handle_exception(self, ctx: Context[ClientT], exc: Exception) -> None:
         try:
             if self.error_handler is not None:
-                await ctx._injection_ctx.call_with_async_di(self.error_handler, ctx, exc)
+                await ctx.injection_ctx.call_with_async_di(self.error_handler, ctx, exc)
             else:
                 raise exc
         except Exception as exc:
             if self.plugin:
-                await self.plugin._handle_exception(ctx, exc)
+                await self.plugin.handle_exception(ctx, exc)
             else:
-                await self.client._on_error(ctx, exc)
+                await self.client.on_error(ctx, exc)
 
-    def _resolve_settings(self) -> _CommandSettings:
+    def resolve_settings(self) -> CommandSettings:
         """Resolve all settings that apply to this command."""
         if self._plugin:
-            settings = self._plugin._resolve_settings()
+            settings = self._plugin.resolve_settings()
         elif self._client:
-            settings = self._client._cmd_settings
+            settings = self._client.cmd_settings
         else:
-            settings = _CommandSettings.default()
+            settings = CommandSettings.default()
         return settings.apply(
-            _CommandSettings(
+            CommandSettings(
                 autodefer=self._autodefer,
                 default_permissions=self._default_permissions,
                 is_nsfw=self._is_nsfw,
@@ -423,23 +423,23 @@ class CommandBase(
             )
         )
 
-    def _resolve_concurrency_limiter(self) -> ConcurrencyLimiterProto[ClientT] | None:
+    def resolve_concurrency_limiter(self) -> ConcurrencyLimiterProto[ClientT] | None:
         """Resolve the concurrency limiter for this command."""
         if self._concurrency_limiter is not None:
             return self._concurrency_limiter
         if self._plugin:
-            return self._plugin._resolve_concurrency_limiter()
+            return self._plugin.resolve_concurrency_limiter()
         if self._client:
-            return self._client._concurrency_limiter
+            return self._client.concurrency_limiter
         return None
 
-    def _resolve_hooks(self) -> list[HookT[ClientT]]:
-        upstream_hooks = self.plugin._resolve_hooks() if self.plugin else self.client._hooks
-        return upstream_hooks + self._hooks
+    def resolve_hooks(self) -> list[HookT[ClientT]]:
+        upstream_hooks = self.plugin.resolve_hooks() if self.plugin else self.client.hooks
+        return [*upstream_hooks, *self._hooks]
 
-    def _resolve_post_hooks(self) -> list[PostHookT[ClientT]]:
-        upstream_hooks = self.plugin._resolve_post_hooks() if self.plugin else self.client._post_hooks
-        return upstream_hooks + self._post_hooks
+    def resolve_post_hooks(self) -> list[PostHookT[ClientT]]:
+        upstream_hooks = self.plugin.resolve_post_hooks() if self.plugin else self.client.post_hooks
+        return [*upstream_hooks, *self._post_hooks]
 
     async def publish(
         self, guild: xuanqiao.SnowflakeishOr[xuanqiao.PartialGuild] | None = None
@@ -459,7 +459,7 @@ class CommandBase(
         if self.client.application is None:
             msg = "Cannot publish command without a client."
             raise RuntimeError(msg)
-        kwargs = self._to_dict()
+        kwargs = self.to_dict()
         created: xuanqiao.PartialCommand
         try:
             if self.command_type is xuanqiao.CommandType.SLASH:
@@ -516,7 +516,7 @@ class CommandBase(
             If this command has not been added to a client.
         """
 
-    def _to_dict(self) -> dict[str, t.Any]:
+    def to_dict(self) -> dict[str, t.Any]:
         return {
             "name": self.name,
             "nsfw": self.is_nsfw,
@@ -527,7 +527,7 @@ class CommandBase(
         }
 
     @abc.abstractmethod
-    def _build(self, id: xuanqiao.Snowflake | xuanqiao.UndefinedType = xuanqiao.UNDEFINED) -> BuilderT:
+    def build(self, id: xuanqiao.Snowflake | xuanqiao.UndefinedType = xuanqiao.UNDEFINED) -> BuilderT:
         """Create a builder out of this command.
 
         Parameters
@@ -537,31 +537,31 @@ class CommandBase(
             If provided, this will edit the existing command, otherwise it will create a new one.
         """
 
-    def _client_include_hook(self, client: ClientT) -> None:
+    def client_include_hook(self, client: ClientT) -> None:
         """Called when the client requests the command be added to it."""
         self._client = client
-        self.client._add_command(self)
+        self.client.add_command(self)
 
-    def _client_remove_hook(self, client: ClientT) -> None:
+    def client_remove_hook(self, client: ClientT) -> None:
         """Called when the client requests the command be removed from it."""
-        self.client._remove_command(self)
+        self.client.remove_command(self)
         self._client = None
 
-    def _plugin_include_hook(self, plugin: PluginBase[ClientT]) -> None:
+    def plugin_include_hook(self, plugin: PluginBase[ClientT]) -> None:
         """Called when the plugin requests the command be added to it."""
         self._plugin = plugin
-        self._plugin._add_command(self)
+        self._plugin.add_command(self)
 
-    def _request_command_locale(self) -> None:
+    def request_command_locale(self) -> None:
         """Request the locale for this command."""
         if self.name_localizations or self._client is None:
             return
-        if not self._client._provided_locales or not self._client._command_locale_provider:
+        if not self._client.provided_locales or not self._client.command_locale_provider:
             return
         name_locales: dict[xuanqiao.Locale, str] = {}
-        for locale in self._client._provided_locales:
+        for locale in self._client.provided_locales:
             request = CommandLocaleRequest(self, locale, self.name)
-            resp = self._client._command_locale_provider(request)
+            resp = self._client.command_locale_provider(request)
             if resp.name is not None:
                 name_locales[locale] = resp.name
         self.name_localizations = name_locales
@@ -576,38 +576,38 @@ class CommandBase(
         """
         aborted = False
         try:
-            hooks = command._resolve_hooks()
+            hooks = command.resolve_hooks()
             for hook in hooks:
-                res = await ctx._injection_ctx.call_with_async_di(hook, ctx)
+                res = await ctx.injection_ctx.call_with_async_di(hook, ctx)
                 res = t.cast("HookResult | None", res)
-                if res and res._abort:
+                if res and res.abort:
                     aborted = True
         except Exception as e:
             aborted = True
-            await command._handle_exception(ctx, e)
+            await command.handle_exception(ctx, e)
         return aborted
 
     async def _handle_post_hooks(self, command: CallableCommandProto[ClientT], ctx: Context[ClientT]) -> None:
         """Handle all post-execution hooks for a command, and release the concurrency limiter if applicable."""
         try:
-            post_hooks = command._resolve_post_hooks()
+            post_hooks = command.resolve_post_hooks()
             for hook in post_hooks:
-                await ctx._injection_ctx.call_with_async_di(hook, ctx)
+                await ctx.injection_ctx.call_with_async_di(hook, ctx)
         except Exception as e:
-            await command._handle_exception(ctx, e)
+            await command.handle_exception(ctx, e)
         finally:
-            if (limiter := command._resolve_concurrency_limiter()) is not None:
+            if (limiter := command.resolve_concurrency_limiter()) is not None:
                 limiter.release(ctx)
 
     async def _handle_callback(
         self, command: CallableCommandProto[ClientT], ctx: Context[ClientT], *args: t.Any, **kwargs: t.Any
     ) -> None:
         """Handle the callback of a command. Invoke all hooks and the callback, and handle any exceptions."""
-        injection_ctx = await self.client._create_overriding_ctx_for_command(ctx)
-        ctx._injection_ctx = injection_ctx
-        max_concurrency = command._resolve_concurrency_limiter()
+        injection_ctx = await self.client.create_overriding_ctx_for_command(ctx)
+        ctx.injection_ctx = injection_ctx
+        max_concurrency = command.resolve_concurrency_limiter()
         if max_concurrency is not None and max_concurrency.is_exhausted(ctx):
-            return await command._handle_exception(
+            return await command.handle_exception(
                 ctx, MaxConcurrencyReachedError(max_concurrency, max_concurrency.limit)
             )
         try:
@@ -617,8 +617,8 @@ class CommandBase(
                 return None
             await injection_ctx.call_with_async_di(command.callback, ctx, *args, **kwargs)
         except Exception as e:
-            ctx._has_command_failed = True
-            await command._handle_exception(ctx, e)
+            ctx.has_command_failed = True
+            await command.handle_exception(ctx, e)
         finally:
             await self._handle_post_hooks(command, ctx)
 
@@ -640,7 +640,7 @@ class CallableCommandBase(CommandBase[ClientT, BuilderT], CallableCommandProto[C
             The context to reset the limiters for.
         """
         limiters: t.Generator[LimiterProto[ClientT], None, None] = (
-            t.cast("LimiterProto[ClientT]", lim) for lim in self._resolve_hooks() if isinstance(lim, LimiterProto)
+            t.cast("LimiterProto[ClientT]", lim) for lim in self.resolve_hooks() if isinstance(lim, LimiterProto)
         )
         for limiter in limiters:
             limiter.reset(context)
@@ -653,10 +653,10 @@ class CallableCommandBase(CommandBase[ClientT, BuilderT], CallableCommandProto[C
     ) -> asyncio.Future[ResponseBuilderT] | None:
         ctx = self._get_context(interaction, self)
         if self.autodefer.should_autodefer:
-            ctx._start_autodefer(self.autodefer)
+            ctx.start_autodefer(self.autodefer)
         self._invoke_task = asyncio.create_task(self._handle_callback(self, ctx, *args, **kwargs))
         if self.client.is_rest:
-            return ctx._resp_builder
+            return ctx.resp_builder
         return None
 
 
@@ -729,6 +729,10 @@ class SubCommandBase(
             raise RuntimeError(msg)
         return self._parent
 
+    def set_parent(self, parent: ParentT) -> None:
+        """Set the parent of this subcommand or subgroup."""
+        self._parent = parent
+
     def reset_all_limiters(self, context: Context[ClientT]) -> None:
         """Reset all limiter hooks for this command.
 
@@ -738,7 +742,7 @@ class SubCommandBase(
             The context to reset the limiters for.
         """
         limiters: t.Generator[LimiterProto[ClientT], None, None] = (
-            t.cast("LimiterProto[ClientT]", lim) for lim in self._resolve_hooks() if isinstance(lim, LimiterProto)
+            t.cast("LimiterProto[ClientT]", lim) for lim in self.resolve_hooks() if isinstance(lim, LimiterProto)
         )
         for limiter in limiters:
             limiter.reset(context)

@@ -43,7 +43,7 @@ class UserCommand(CallableCommandBase[ClientT, xuanqiao.api.ContextMenuCommandBu
         assert self.client is not None
         return Context(self.client, command, interaction)
 
-    def _build(
+    def build(
         self, id: xuanqiao.Snowflake | xuanqiao.UndefinedType = xuanqiao.UNDEFINED
     ) -> xuanqiao.api.ContextMenuCommandBuilder:
         return xuanqiao.impl.ContextMenuCommandBuilder(

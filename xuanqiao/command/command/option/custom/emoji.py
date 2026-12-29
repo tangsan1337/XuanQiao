@@ -55,7 +55,7 @@ class EmojiOption(ConverterOption[xuanqiao.Emoji, ClientT, EmojiParams, str]):
     def option_type(self) -> OptionType:
         return OptionType.EMOJI
 
-    def _convert_value(self, value: str) -> xuanqiao.Emoji:
+    def convert_value(self, value: str) -> xuanqiao.Emoji:
         try:
             return xuanqiao.Emoji.parse(value)
         except ValueError as exc:
@@ -64,7 +64,7 @@ class EmojiOption(ConverterOption[xuanqiao.Emoji, ClientT, EmojiParams, str]):
             ) from exc
 
     @classmethod
-    def _from_params(
+    def from_params(
         cls, *, name: str, arg_name: str, is_required: bool, params: EmojiParams, **kwargs: t.Any
     ) -> te.Self:
         return cls(

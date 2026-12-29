@@ -13,7 +13,7 @@ import typing as t
 
 import xuanqiao
 from xuanqiao.command.abc.command import CallableCommandBase
-from xuanqiao.command.abc.command import _CommandSettings
+from xuanqiao.command.abc.command import CommandSettings
 from xuanqiao.command.abc.concurrency_limiting import ConcurrencyLimiterProto
 from xuanqiao.command.abc.concurrency_limiting import HasConcurrencyLimiter
 from xuanqiao.command.abc.error_handler import HasErrorHandler
@@ -70,7 +70,6 @@ class PluginBase(HasErrorHandler[ClientT], Hookable[ClientT], HasConcurrencyLimi
 
     __slots__: t.Sequence[str] = (
         "_client",
-        "_cmd_settings",
         "_concurrency_limiter",
         "_default_enabled_guilds",
         "_error_handler",
@@ -80,6 +79,7 @@ class PluginBase(HasErrorHandler[ClientT], Hookable[ClientT], HasConcurrencyLimi
         "_post_hooks",
         "_slash_commands",
         "_user_commands",
+        "cmd_settings",
     )
 
     def __init__(
@@ -102,7 +102,7 @@ class PluginBase(HasErrorHandler[ClientT], Hookable[ClientT], HasConcurrencyLimi
             if not isinstance(default_enabled_guilds, xuanqiao.UndefinedType)
             else xuanqiao.UNDEFINED
         )
-        self._cmd_settings = _CommandSettings(
+        self.cmd_settings = CommandSettings(
             autodefer=AutodeferMode(autodefer) if isinstance(autodefer, bool) else autodefer,
             default_permissions=default_permissions,
             integration_types=integration_types,
@@ -170,51 +170,51 @@ class PluginBase(HasErrorHandler[ClientT], Hookable[ClientT], HasConcurrencyLimi
         """The default guilds to enable commands in."""
         return self._default_enabled_guilds
 
-    async def _handle_exception(self, ctx: Context[ClientT], exc: Exception) -> None:
+    async def handle_exception(self, ctx: Context[ClientT], exc: Exception) -> None:
         try:
             if self.error_handler is not None:
-                await ctx._injection_ctx.call_with_async_di(self.error_handler, ctx, exc)
+                await ctx.injection_ctx.call_with_async_di(self.error_handler, ctx, exc)
             else:
                 raise exc
         except Exception as exc:
-            await self.client._on_error(ctx, exc)
+            await self.client.on_error(ctx, exc)
 
-    def _resolve_settings(self) -> _CommandSettings:
-        settings = self._client._cmd_settings if self._client is not None else _CommandSettings.default()
-        return settings.apply(self._cmd_settings)
+    def resolve_settings(self) -> CommandSettings:
+        settings = self._client.cmd_settings if self._client is not None else CommandSettings.default()
+        return settings.apply(self.cmd_settings)
 
-    def _resolve_hooks(self) -> list[HookT[ClientT]]:
-        return self.client._hooks + self._hooks
+    def resolve_hooks(self) -> list[HookT[ClientT]]:
+        return [*self.client.hooks, *self._hooks]
 
-    def _resolve_post_hooks(self) -> list[PostHookT[ClientT]]:
-        return self.client._post_hooks + self._post_hooks
+    def resolve_post_hooks(self) -> list[PostHookT[ClientT]]:
+        return [*self.client.post_hooks, *self._post_hooks]
 
-    def _resolve_concurrency_limiter(self) -> ConcurrencyLimiterProto[ClientT] | None:
-        return self._concurrency_limiter or self.client._concurrency_limiter
+    def resolve_concurrency_limiter(self) -> ConcurrencyLimiterProto[ClientT] | None:
+        return self._concurrency_limiter or self.client.concurrency_limiter
 
-    def _client_include_hook(self, client: ClientT) -> None:
-        if client._plugins.get(self.name) is not None:
+    def client_include_hook(self, client: ClientT) -> None:
+        if client.plugins.get(self.name) is not None:
             msg = f"Plugin '{self.name}' is already included in client."
             raise RuntimeError(msg)
         self._client = client
-        self._client._plugins[self.name] = self
+        self._client.plugins[self.name] = self
         for command in itertools.chain(
             self._slash_commands.values(), self._user_commands.values(), self._message_commands.values()
         ):
-            command._client_include_hook(client)
+            command.client_include_hook(client)
 
-    def _client_remove_hook(self) -> None:
+    def client_remove_hook(self) -> None:
         if self._client is None:
             msg = f"Plugin '{self.name}' is not included in a client."
             raise RuntimeError(msg)
         for command in itertools.chain(
             self._slash_commands.values(), self._user_commands.values(), self._message_commands.values()
         ):
-            self.client._remove_command(command)
-        self._client._plugins.pop(self.name)
+            self.client.remove_command(command)
+        self._client.plugins.pop(self.name)
         self._client = None
 
-    def _add_command(self, command: CommandBase[ClientT, t.Any]) -> None:
+    def add_command(self, command: CommandBase[ClientT, t.Any]) -> None:
         if isinstance(command, (SlashCommand, SlashGroup)):
             self._slash_commands[command.name] = command
         elif isinstance(command, UserCommand):
@@ -259,7 +259,7 @@ class PluginBase(HasErrorHandler[ClientT], Hookable[ClientT], HasConcurrencyLimi
             if command.plugin is not None:
                 msg = f"Command '{command.name}' is already registered with plugin '{command.plugin.name}'."
                 raise ValueError(msg)
-            command._plugin_include_hook(self)
+            command.plugin_include_hook(self)
             return command
 
         if command is not None:
@@ -344,7 +344,7 @@ class PluginBase(HasErrorHandler[ClientT], Hookable[ClientT], HasConcurrencyLimi
             description_localizations=description_localizations or {},
             is_nsfw=is_nsfw,
         )
-        group._plugin_include_hook(self)
+        group.plugin_include_hook(self)
         return group
 
     @t.overload

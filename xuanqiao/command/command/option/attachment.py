@@ -55,7 +55,7 @@ class AttachmentOption(CommandOptionBase[xuanqiao.Attachment, ClientT, Attachmen
         return OptionType.ATTACHMENT
 
     @classmethod
-    def _from_params(
+    def from_params(
         cls, *, name: str, arg_name: str, is_required: bool, params: AttachmentParams, **kwargs: t.Any
     ) -> te.Self:
         return cls(

@@ -18,7 +18,7 @@ from xuanqiao import snowflakes
 from xuanqiao import traits
 from xuanqiao import undefined
 from xuanqiao import urls
-from xuanqiao.intents import _FlagMethods
+from xuanqiao.intents import FlagMethods
 from xuanqiao.internal import attrs_extensions
 from xuanqiao.internal import routes
 
@@ -36,7 +36,7 @@ if typing.TYPE_CHECKING:
 
 
 @typing.final
-class UserFlag(_FlagMethods):
+class UserFlag(FlagMethods):
     """Known account flags shown as profile badges and status indicators."""
 
     NONE = 0

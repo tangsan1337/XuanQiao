@@ -25,18 +25,18 @@ __all__: list[str] = [
 ]
 from . import abc
 from . import local
-from ._client import Client
-from ._client import inject
-from ._context import BasicContext  # pyright: ignore[reportDeprecated]
-from ._context import CachingContext
-from ._context import Context
-from ._context import OverridingContext
-from ._errors import DIError
-from ._errors import MissingDependencyError
-from ._errors import SyncOnlyError
-from ._self_injecting import AsyncSelfInjecting  # pyright: ignore[reportDeprecated]
-from ._self_injecting import SelfInjecting  # pyright: ignore[reportDeprecated]
-from ._types import Injected
-from ._types import InjectedDescriptor
+from .client import Client
+from .client import inject
+from .context import BasicContext  # pyright: ignore[reportDeprecated]
+from .context import CachingContext
+from .context import Context
+from .context import OverridingContext
+from .errors import DIError
+from .errors import MissingDependencyError
+from .errors import SyncOnlyError
+from .injected import Injected
+from .injected import InjectedDescriptor
+from .self_injecting import AsyncSelfInjecting  # pyright: ignore[reportDeprecated]
+from .self_injecting import SelfInjecting  # pyright: ignore[reportDeprecated]
 
 AsyncOnlyError = SyncOnlyError

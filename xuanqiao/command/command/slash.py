@@ -14,8 +14,8 @@ import xuanqiao
 from xuanqiao.command.abc.command import CallableCommandBase
 from xuanqiao.command.abc.command import CallableCommandProto
 from xuanqiao.command.abc.command import CommandBase
+from xuanqiao.command.abc.command import CommandSettings
 from xuanqiao.command.abc.command import SubCommandBase
-from xuanqiao.command.abc.command import _CommandSettings
 from xuanqiao.command.abc.option import OptionType
 from xuanqiao.command.abc.option import OptionWithChoices
 from xuanqiao.command.context import AutocompleteData
@@ -102,13 +102,13 @@ class SlashCommand(CallableCommandBase[ClientT, xuanqiao.api.SlashCommandBuilder
             msg = f"Expected slash command, got {interaction.command_type}"
             raise ValueError(msg)
         ctx = Context(self.client, command, interaction)
-        ctx._options = interaction.options
+        ctx.options = interaction.options
         return ctx
 
-    def _to_dict(self) -> dict[str, t.Any]:
+    def to_dict(self) -> dict[str, t.Any]:
         sorted_options = sorted(self.options.values(), key=lambda option: option.is_required, reverse=True)
         payload = {
-            **super()._to_dict(),
+            **super().to_dict(),
             "description": self.description,
             "description_localizations": self.description_localizations,
         }
@@ -116,7 +116,7 @@ class SlashCommand(CallableCommandBase[ClientT, xuanqiao.api.SlashCommandBuilder
             payload["options"] = [option.to_command_option() for option in sorted_options]
         return payload
 
-    def _build(
+    def build(
         self, id: xuanqiao.Snowflake | xuanqiao.UndefinedType = xuanqiao.UNDEFINED
     ) -> xuanqiao.api.SlashCommandBuilder:
         return xuanqiao.impl.SlashCommandBuilder(
@@ -167,7 +167,7 @@ class SlashCommand(CallableCommandBase[ClientT, xuanqiao.api.SlashCommandBuilder
             raise KeyError(msg)
         return f"</{self.name}:{instance.id}>"
 
-    async def _on_autocomplete(
+    async def on_autocomplete(
         self, interaction: xuanqiao.AutocompleteInteraction
     ) -> xuanqiao.api.InteractionAutocompleteBuilder | None:
         opt = next((o for o in interaction.options if o.name in self.options and o.is_focused), None)
@@ -192,19 +192,19 @@ class SlashCommand(CallableCommandBase[ClientT, xuanqiao.api.SlashCommandBuilder
         await interaction.create_response(choices)
         return None
 
-    def _request_command_locale(self) -> None:
+    def request_command_locale(self) -> None:
         """Request the locale for this command."""
-        if self._client is None or not self._client._provided_locales or (not self._client._command_locale_provider):
+        if self._client is None or not self._client.provided_locales or (not self._client.command_locale_provider):
             return
         for option in self.options.values():
-            option._request_option_locale(self._client, self)
+            option.request_option_locale(self._client, self)
         if self.name_localizations or self.description_localizations:
             return
         name_locales: dict[xuanqiao.Locale, str] = {}
         desc_locales: dict[xuanqiao.Locale, str] = {}
-        for locale in self._client._provided_locales:
+        for locale in self._client.provided_locales:
             request = CommandLocaleRequest(self, locale, self.name)
-            resp = self._client._command_locale_provider(request)
+            resp = self._client.command_locale_provider(request)
             if resp.name is not None and resp.description is not None:
                 name_locales[locale] = resp.name
                 desc_locales[locale] = resp.description
@@ -241,9 +241,9 @@ class SlashGroup(CommandBase[ClientT, xuanqiao.api.SlashCommandBuilder]):
         """The display name of this command."""
         return f"/{self.name}"
 
-    def _to_dict(self) -> dict[str, t.Any]:
+    def to_dict(self) -> dict[str, t.Any]:
         payload = {
-            **super()._to_dict(),
+            **super().to_dict(),
             "description": self.description,
             "description_localizations": self.description_localizations,
         }
@@ -260,7 +260,7 @@ class SlashGroup(CommandBase[ClientT, xuanqiao.api.SlashCommandBuilder]):
             raise ValueError(msg)
         return Context(self.client, command, interaction)
 
-    def _build(
+    def build(
         self, id: xuanqiao.Snowflake | xuanqiao.UndefinedType = xuanqiao.UNDEFINED
     ) -> xuanqiao.api.SlashCommandBuilder:
         return xuanqiao.impl.SlashCommandBuilder(
@@ -276,7 +276,7 @@ class SlashGroup(CommandBase[ClientT, xuanqiao.api.SlashCommandBuilder]):
             description_localizations={str(key): value for key, value in self.description_localizations.items()},
         )
 
-    async def _invoke_subcmd(
+    async def invoke_subcmd(
         self,
         subcommand: SlashSubCommand[ClientT],
         interaction: xuanqiao.CommandInteraction,
@@ -286,12 +286,12 @@ class SlashGroup(CommandBase[ClientT, xuanqiao.api.SlashCommandBuilder]):
     ) -> asyncio.Future[ResponseBuilderT] | None:
         """Invoke a subcommand."""
         ctx = self._get_context(interaction, subcommand)
-        ctx._options = options
+        ctx.options = options
         if (autodefer := subcommand.autodefer) and autodefer.should_autodefer:
-            ctx._start_autodefer(autodefer)
+            ctx.start_autodefer(autodefer)
         self._invoke_task = asyncio.create_task(self._handle_callback(subcommand, ctx, *args, **kwargs))
         if self.client.is_rest:
-            return ctx._resp_builder
+            return ctx.resp_builder
         return None
 
     async def invoke(
@@ -309,21 +309,21 @@ class SlashGroup(CommandBase[ClientT, xuanqiao.api.SlashCommandBuilder]):
             if not isinstance(subcmd, SlashSubCommand):
                 msg = f"Slash group got subgroup without options: '{subcmd.name}'."
                 raise CommandInvokeError(msg)
-            return await self._invoke_subcmd(subcmd, interaction, None, *args, **kwargs)
+            return await self.invoke_subcmd(subcmd, interaction, None, *args, **kwargs)
         if isinstance(subcmd, SlashSubCommand):
             res = resolve_options(subcmd.options, sub.options, interaction.resolved)
-            return await self._invoke_subcmd(subcmd, interaction, sub.options, *args, **{**kwargs, **res})
+            return await self.invoke_subcmd(subcmd, interaction, sub.options, *args, **{**kwargs, **res})
         subsub = next((o for o in sub.options if o.name in subcmd.children), None)
         if subsub is None:
             msg = f"Slash group got unknown subcommand: '{sub.options[0]}'."
             raise CommandInvokeError(msg)
         subsubcmd = subcmd.children[subsub.name]
         if subsub.options is None:
-            return await self._invoke_subcmd(subsubcmd, interaction, None, *args, **kwargs)
+            return await self.invoke_subcmd(subsubcmd, interaction, None, *args, **kwargs)
         res = resolve_options(subsubcmd.options, subsub.options, interaction.resolved)
-        return await self._invoke_subcmd(subsubcmd, interaction, subsub.options, *args, **{**kwargs, **res})
+        return await self.invoke_subcmd(subsubcmd, interaction, subsub.options, *args, **{**kwargs, **res})
 
-    async def _on_autocomplete(
+    async def on_autocomplete(
         self, interaction: xuanqiao.AutocompleteInteraction
     ) -> xuanqiao.api.InteractionAutocompleteBuilder | None:
         sub = next((o for o in interaction.options if o.name in self.children), None)
@@ -369,19 +369,19 @@ class SlashGroup(CommandBase[ClientT, xuanqiao.api.SlashCommandBuilder]):
         await interaction.create_response(choices)
         return None
 
-    def _request_command_locale(self) -> None:
+    def request_command_locale(self) -> None:
         """Request the locale for this command."""
         if self.name_localizations or self.description_localizations or self._client is None:
             return
         for sub in self.children.values():
-            sub._request_command_locale(self._client)
-        if not self._client._provided_locales or not self._client._command_locale_provider:
+            sub.request_command_locale(self._client)
+        if not self._client.provided_locales or not self._client.command_locale_provider:
             return
         name_locales: dict[xuanqiao.Locale, str] = {}
         desc_locales: dict[xuanqiao.Locale, str] = {}
-        for locale in self._client._provided_locales:
+        for locale in self._client.provided_locales:
             request = CommandLocaleRequest(self, locale, self.name)
-            resp = self._client._command_locale_provider(request)
+            resp = self._client.command_locale_provider(request)
             if resp.name is not None and resp.description is not None:
                 name_locales[locale] = resp.name
                 desc_locales[locale] = resp.description
@@ -400,7 +400,7 @@ class SlashGroup(CommandBase[ClientT, xuanqiao.api.SlashCommandBuilder]):
         """Decorator to add a subcommand to this group."""
 
         def decorator(command: SlashSubCommand[ClientT]) -> SlashSubCommand[ClientT]:
-            command._parent = self
+            command.set_parent(self)
             self.children[command.name] = command
             return command
 
@@ -440,7 +440,7 @@ class SlashGroup(CommandBase[ClientT, xuanqiao.api.SlashCommandBuilder]):
             name_localizations=name_localizations or {},
             description_localizations=description_localizations or {},
         )
-        group._parent = self
+        group.set_parent(self)
         self.children[name] = group
         return group
 
@@ -485,20 +485,20 @@ class SlashSubGroup(SubCommandBase[ClientT, SlashGroup[ClientT]]):
     @property
     def autodefer(self) -> AutodeferMode:
         """The resolved autodefer configuration for this subcommand."""
-        autodefer = self._resolve_settings().autodefer
+        autodefer = self.resolve_settings().autodefer
         assert not isinstance(autodefer, xuanqiao.UndefinedType)
         return autodefer
 
-    def _to_dict(self) -> dict[str, t.Any]:
-        payload = super()._to_dict()
+    def to_dict(self) -> dict[str, t.Any]:
+        payload = super().to_dict()
         if self.children:
             payload["options"] = [subcmd.to_command_option() for subcmd in self.children.values()]
         return payload
 
-    def _resolve_settings(self) -> _CommandSettings:
-        settings = self._parent._resolve_settings() if self._parent else _CommandSettings.default()
+    def resolve_settings(self) -> CommandSettings:
+        settings = self._parent.resolve_settings() if self._parent else CommandSettings.default()
         return settings.apply(
-            _CommandSettings(
+            CommandSettings(
                 autodefer=self._autodefer,
                 default_permissions=xuanqiao.UNDEFINED,
                 is_nsfw=xuanqiao.UNDEFINED,
@@ -507,48 +507,48 @@ class SlashSubGroup(SubCommandBase[ClientT, SlashGroup[ClientT]]):
             )
         )
 
-    def _resolve_hooks(self) -> list[HookT[ClientT]]:
+    def resolve_hooks(self) -> list[HookT[ClientT]]:
         assert self._parent is not None
-        return self._parent._resolve_hooks() + self._hooks
+        return self._parent.resolve_hooks() + self._hooks
 
-    def _resolve_post_hooks(self) -> list[PostHookT[ClientT]]:
+    def resolve_post_hooks(self) -> list[PostHookT[ClientT]]:
         assert self._parent is not None
-        return self._parent._resolve_post_hooks() + self._post_hooks
+        return self._parent.resolve_post_hooks() + self._post_hooks
 
-    def _resolve_concurrency_limiter(self) -> ConcurrencyLimiterProto[ClientT] | None:
+    def resolve_concurrency_limiter(self) -> ConcurrencyLimiterProto[ClientT] | None:
         assert self._parent is not None
-        return self._parent._resolve_concurrency_limiter()
+        return self._parent.resolve_concurrency_limiter()
 
-    async def _handle_exception(self, ctx: Context[ClientT], exc: Exception) -> None:
+    async def handle_exception(self, ctx: Context[ClientT], exc: Exception) -> None:
         try:
             if self.error_handler:
-                await ctx._injection_ctx.call_with_async_di(self.error_handler, ctx, exc)
+                await ctx.injection_ctx.call_with_async_di(self.error_handler, ctx, exc)
             else:
                 raise exc
         except Exception as exc:
             assert self._parent is not None
-            await self._parent._handle_exception(ctx, exc)
+            await self._parent.handle_exception(ctx, exc)
 
-    def _request_command_locale(self, client: Client[t.Any]) -> None:
-        if not client._provided_locales or not client._command_locale_provider:
+    def request_command_locale(self, client: Client[t.Any]) -> None:
+        if not client.provided_locales or not client.command_locale_provider:
             return
         for sub in self.children.values():
-            sub._request_command_locale(client)
+            sub.request_command_locale(client)
         if self.name_localizations or self.description_localizations:
             return
         name_locales = {}
         desc_locales = {}
-        for locale in client._provided_locales:
+        for locale in client.provided_locales:
             request = CommandLocaleRequest(self, locale, self.name)
-            resp = client._command_locale_provider(request)
+            resp = client.command_locale_provider(request)
             if resp.name is not None and resp.description is not None:
                 name_locales[locale] = resp.name
                 desc_locales[locale] = resp.description
         self.name_localizations: t.Mapping[xuanqiao.Locale, str] = name_locales
         self.description_localizations: t.Mapping[xuanqiao.Locale, str] = desc_locales
 
-    def _request_option_locale(self, client: Client[t.Any], command: CommandProto) -> None:
-        msg = "_request_option_locale should not be called on a subgroup. (This is a bug)"
+    def request_option_locale(self, client: Client[t.Any], command: CommandProto) -> None:
+        msg = "request_option_locale should not be called on a subgroup. (This is a bug)"
         raise RuntimeError(msg)
 
     @t.overload
@@ -563,7 +563,7 @@ class SlashSubGroup(SubCommandBase[ClientT, SlashGroup[ClientT]]):
         """First-order decorator to add a subcommand to this group."""
 
         def decorator(command: SlashSubCommand[ClientT]) -> SlashSubCommand[ClientT]:
-            command._parent = self
+            command.set_parent(self)
             self.children[command.name] = command
             return command
 
@@ -636,7 +636,7 @@ class SlashSubCommand(
     @property
     def autodefer(self) -> AutodeferMode:
         """The resolved autodefer configuration for this subcommand."""
-        autodefer = self._resolve_settings().autodefer
+        autodefer = self.resolve_settings().autodefer
         assert not isinstance(autodefer, xuanqiao.UndefinedType)
         return autodefer
 
@@ -652,16 +652,16 @@ class SlashSubCommand(
         str
             The slash command mention.
         """
-        instance = self.root._instances.get(xuanqiao.Snowflake(guild) if guild else None)
+        instance = self.root.instances.get(xuanqiao.Snowflake(guild) if guild else None)
         if instance is None:
             msg = f"Command '{self.display_name}' has not been published in the given scope."
             raise KeyError(msg)
         return f"</{' '.join(self.qualified_name)}:{instance.id}>"
 
-    def _resolve_settings(self) -> _CommandSettings:
-        settings = self._parent._resolve_settings() if self._parent else _CommandSettings.default()
+    def resolve_settings(self) -> CommandSettings:
+        settings = self._parent.resolve_settings() if self._parent else CommandSettings.default()
         return settings.apply(
-            _CommandSettings(
+            CommandSettings(
                 autodefer=self._autodefer,
                 default_permissions=xuanqiao.UNDEFINED,
                 is_nsfw=xuanqiao.UNDEFINED,
@@ -670,48 +670,48 @@ class SlashSubCommand(
             )
         )
 
-    def _resolve_hooks(self) -> list[HookT[ClientT]]:
+    def resolve_hooks(self) -> list[HookT[ClientT]]:
         assert self._parent is not None
-        return self._parent._resolve_hooks() + self._hooks
+        return self._parent.resolve_hooks() + self._hooks
 
-    def _resolve_post_hooks(self) -> list[PostHookT[ClientT]]:
+    def resolve_post_hooks(self) -> list[PostHookT[ClientT]]:
         assert self._parent is not None
-        return self._parent._resolve_post_hooks() + self._post_hooks
+        return self._parent.resolve_post_hooks() + self._post_hooks
 
-    def _resolve_concurrency_limiter(self) -> ConcurrencyLimiterProto[ClientT] | None:
+    def resolve_concurrency_limiter(self) -> ConcurrencyLimiterProto[ClientT] | None:
         assert self._parent is not None
-        return self._parent._resolve_concurrency_limiter()
+        return self._parent.resolve_concurrency_limiter()
 
-    async def _handle_exception(self, ctx: Context[ClientT], exc: Exception) -> None:
+    async def handle_exception(self, ctx: Context[ClientT], exc: Exception) -> None:
         try:
             if self.error_handler:
-                await ctx._injection_ctx.call_with_async_di(self.error_handler, ctx, exc)
+                await ctx.injection_ctx.call_with_async_di(self.error_handler, ctx, exc)
             else:
                 raise exc
         except Exception as e:
             assert self._parent is not None
-            await self._parent._handle_exception(ctx, e)
+            await self._parent.handle_exception(ctx, e)
 
-    def _request_command_locale(self, client: Client[t.Any]) -> None:
-        if not client._provided_locales or not client._command_locale_provider:
+    def request_command_locale(self, client: Client[t.Any]) -> None:
+        if not client.provided_locales or not client.command_locale_provider:
             return
         for option in self.options.values():
-            option._request_option_locale(client, self)
+            option.request_option_locale(client, self)
         if self.name_localizations or self.description_localizations:
             return
         name_locales = {}
         desc_locales = {}
-        for locale in client._provided_locales:
+        for locale in client.provided_locales:
             request = CommandLocaleRequest(self, locale, self.name)
-            resp = client._command_locale_provider(request)
+            resp = client.command_locale_provider(request)
             if resp.name is not None and resp.description is not None:
                 name_locales[locale] = resp.name
                 desc_locales[locale] = resp.description
         self.name_localizations: t.Mapping[xuanqiao.Locale, str] = name_locales
         self.description_localizations: t.Mapping[xuanqiao.Locale, str] = desc_locales
 
-    def _request_option_locale(self, client: Client[t.Any], command: CommandProto) -> None:
-        msg = "_request_option_locale should not be called on a subcommand. (This is a bug)"
+    def request_option_locale(self, client: Client[t.Any], command: CommandProto) -> None:
+        msg = "request_option_locale should not be called on a subcommand. (This is a bug)"
         raise RuntimeError(msg)
 
     async def __call__(self, ctx: Context[ClientT], *args: t.Any, **kwargs: t.Any) -> None:
@@ -731,10 +731,10 @@ class SlashSubCommand(
     async def invoke(
         self, interaction: xuanqiao.CommandInteraction, *args: t.Any, **kwargs: t.Any
     ) -> asyncio.Future[ResponseBuilderT] | None:
-        return await self.root._invoke_subcmd(self, interaction, *args, **kwargs)
+        return await self.root.invoke_subcmd(self, interaction, *args, **kwargs)
 
-    def _to_dict(self) -> dict[str, t.Any]:
-        payload = super()._to_dict()
+    def to_dict(self) -> dict[str, t.Any]:
+        payload = super().to_dict()
         sorted_options = sorted(self.options.values(), key=lambda option: option.is_required, reverse=True)
         if sorted_options:
             payload["options"] = [option.to_command_option() for option in sorted_options]

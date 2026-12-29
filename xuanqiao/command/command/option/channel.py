@@ -66,7 +66,7 @@ class ChannelOption(CommandOptionBase[xuanqiao.PartialChannel, ClientT, ChannelP
         return OptionType.CHANNEL
 
     @classmethod
-    def _from_params(
+    def from_params(
         cls, *, name: str, arg_name: str, is_required: bool, params: ChannelParams, **kwargs: t.Any
     ) -> te.Self:
         channel_types = kwargs.pop("channel_types")
@@ -81,5 +81,5 @@ class ChannelOption(CommandOptionBase[xuanqiao.PartialChannel, ClientT, ChannelP
             **kwargs,
         )
 
-    def _to_dict(self) -> dict[str, t.Any]:
-        return {**super()._to_dict(), "channel_types": self.channel_types or None}
+    def to_dict(self) -> dict[str, t.Any]:
+        return {**super().to_dict(), "channel_types": self.channel_types or None}

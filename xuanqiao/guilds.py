@@ -57,7 +57,7 @@ from xuanqiao import traits
 from xuanqiao import undefined
 from xuanqiao import urls
 from xuanqiao import users
-from xuanqiao.intents import _FlagMethods
+from xuanqiao.intents import FlagMethods
 from xuanqiao.internal import attrs_extensions
 from xuanqiao.internal import routes
 from xuanqiao.internal import time
@@ -233,7 +233,7 @@ class GuildPremiumTier(_IntEnum):
 
 
 @typing.final
-class GuildSystemChannelFlag(_FlagMethods):
+class GuildSystemChannelFlag(FlagMethods):
     """Features suppressed in a guild's system channel."""
 
     NONE = 0
@@ -335,7 +335,7 @@ class GuildWidgetSnapshot:
 
 
 @typing.final
-class GuildMemberFlags(_FlagMethods):
+class GuildMemberFlags(FlagMethods):
     """Flags set on a guild member."""
 
     NONE = 0

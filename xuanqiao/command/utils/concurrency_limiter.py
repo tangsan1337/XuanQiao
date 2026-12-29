@@ -62,7 +62,7 @@ class _Bucket(t.Generic[KeyT]):
     @classmethod
     def for_limiter(cls, key: str, limiter: ConcurrencyLimiter[KeyT]) -> _Bucket[KeyT]:
         """Create a new bucket for a ConcurrencyLimiter."""
-        return cls(key=key, max_concurrent=limiter._capacity, limiter=limiter)
+        return cls(key=key, max_concurrent=limiter.limit, limiter=limiter)
 
     @property
     def is_exhausted(self) -> bool:

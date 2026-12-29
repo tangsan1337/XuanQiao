@@ -22,7 +22,7 @@ from contextlib import suppress
 import xuanqiao
 from xuanqiao import di
 from xuanqiao.command.abc.command import CallableCommandBase
-from xuanqiao.command.abc.command import _CommandSettings
+from xuanqiao.command.abc.command import CommandSettings
 from xuanqiao.command.abc.plugin import PluginBase
 from xuanqiao.command.command.message import MessageCommand
 from xuanqiao.command.command.slash import SlashCommand
@@ -103,10 +103,7 @@ class Client(t.Generic[AppT], abc.ABC):
         "_app",
         "_application",
         "_autosync",
-        "_cmd_settings",
-        "_command_locale_provider",
         "_concurrency_limiter",
-        "_custom_locale_provider",
         "_default_enabled_guilds",
         "_error_handler",
         "_extension_states",
@@ -115,17 +112,20 @@ class Client(t.Generic[AppT], abc.ABC):
         "_injector",
         "_loaded_extensions",
         "_message_commands",
-        "_option_locale_provider",
         "_owner_ids",
         "_plugins",
         "_post_hooks",
-        "_provided_locales",
         "_shutdown_hooks",
         "_slash_commands",
         "_started",
         "_startup_hooks",
         "_tasks",
         "_user_commands",
+        "cmd_settings",
+        "command_locale_provider",
+        "custom_locale_provider",
+        "option_locale_provider",
+        "provided_locales",
     )
 
     def __init__(
@@ -156,8 +156,8 @@ class Client(t.Generic[AppT], abc.ABC):
             else xuanqiao.UNDEFINED
         )
         self._autosync = autosync
-        self._provided_locales: t.Sequence[xuanqiao.Locale] | None = provided_locales
-        self._cmd_settings = _CommandSettings(
+        self.provided_locales: t.Sequence[xuanqiao.Locale] | None = provided_locales
+        self.cmd_settings = CommandSettings(
             autodefer=AutodeferMode(autodefer),
             default_permissions=default_permissions,
             invocation_contexts=invocation_contexts,
@@ -183,9 +183,9 @@ class Client(t.Generic[AppT], abc.ABC):
         self._concurrency_limiter: ConcurrencyLimiterProto[te.Self] | None = None
         self._startup_hooks: list[LifeCycleHookT[te.Self]] = []
         self._shutdown_hooks: list[LifeCycleHookT[te.Self]] = []
-        self._command_locale_provider: CommandLocaleRequestT | None = None
-        self._option_locale_provider: OptionLocaleRequestT | None = None
-        self._custom_locale_provider: CustomLocaleRequestT | None = None
+        self.command_locale_provider: CommandLocaleRequestT | None = None
+        self.option_locale_provider: OptionLocaleRequestT | None = None
+        self.custom_locale_provider: CustomLocaleRequestT | None = None
         self._injector.set_type_dependency(Client[t.Any], self)
         self._injector.set_type_dependency(Client, self)
         self._injector.set_type_dependency(type(self), self)
@@ -239,9 +239,24 @@ class Client(t.Generic[AppT], abc.ABC):
         return self._default_enabled_guilds
 
     @property
-    def plugins(self) -> t.Mapping[str, PluginBase[te.Self]]:
+    def plugins(self) -> t.MutableMapping[str, PluginBase[te.Self]]:
         """The plugins added to this client."""
         return self._plugins
+
+    @property
+    def slash_commands(self) -> t.Mapping[str, SlashCommandLike[te.Self]]:
+        """The slash commands added to this client."""
+        return self._slash_commands
+
+    @property
+    def message_commands(self) -> t.Mapping[str, MessageCommand[te.Self]]:
+        """The message commands added to this client."""
+        return self._message_commands
+
+    @property
+    def user_commands(self) -> t.Mapping[str, UserCommand[te.Self]]:
+        """The user commands added to this client."""
+        return self._user_commands
 
     @property
     def hooks(self) -> t.MutableSequence[HookT[te.Self]]:
@@ -273,7 +288,7 @@ class Client(t.Generic[AppT], abc.ABC):
         """Whether the client has started up."""
         return self._started.is_set()
 
-    def _add_command(self, command: CommandBase[te.Self, t.Any]) -> None:
+    def add_command(self, command: CommandBase[te.Self, t.Any]) -> None:
         """Add a command to this client. Called by include hooks."""
         if isinstance(command, (SlashCommand, SlashGroup)):
             self._slash_commands[command.name] = command
@@ -282,7 +297,7 @@ class Client(t.Generic[AppT], abc.ABC):
         elif isinstance(command, UserCommand):
             self._user_commands[command.name] = command
 
-    def _remove_command(self, command: CommandBase[te.Self, t.Any]) -> None:
+    def remove_command(self, command: CommandBase[te.Self, t.Any]) -> None:
         """Remove a command from this client. Called by remove hooks."""
         if isinstance(command, (SlashCommand, SlashGroup)):
             self._slash_commands.pop(command.name, None)
@@ -310,12 +325,12 @@ class Client(t.Generic[AppT], abc.ABC):
             with suppress(Exception):
                 existing_plugin = self._plugins.get(plugin.name)
                 if existing_plugin is not None and existing_plugin is plugin:
-                    existing_plugin._client_remove_hook()
+                    existing_plugin.client_remove_hook()
         for command in reversed(state.commands):
             with suppress(Exception):
                 existing_command = self._commands[command.command_type].get(command.name)
                 if command.plugin is None and existing_command is not None and existing_command is command:
-                    existing_command._client_remove_hook(self)
+                    existing_command.client_remove_hook(self)
         for remover in state.subscriptions:
             with suppress(Exception):
                 remover()
@@ -376,7 +391,7 @@ class Client(t.Generic[AppT], abc.ABC):
         for task in self._tasks:
             task.cancel()
 
-    async def _on_error(self, ctx: Context[te.Self], exception: Exception) -> None:
+    async def on_error(self, ctx: Context[te.Self], exception: Exception) -> None:
         if self._error_handler is not None:
             try:
                 return await self._error_handler(ctx, exception)
@@ -389,7 +404,7 @@ class Client(t.Generic[AppT], abc.ABC):
                 await ctx.respond("❌ Something went wrong. Please contact the bot developer.")
         return None
 
-    async def _create_overriding_ctx_for_command(self, ctx: Context[te.Self]) -> di.OverridingContext:
+    async def create_overriding_ctx_for_command(self, ctx: Context[te.Self]) -> di.OverridingContext:
         inj_ctx = di.OverridingContext.from_client(self.injector)
         for hook in self._injection_hooks:
             res = hook(ctx, inj_ctx)
@@ -399,15 +414,15 @@ class Client(t.Generic[AppT], abc.ABC):
 
     def _provide_command_locale(self, request: CommandLocaleRequest) -> LocaleResponse:
         """Provide a locale for a command."""
-        if self._command_locale_provider is None:
+        if self.command_locale_provider is None:
             return LocaleResponse(name=request.command.name, description=getattr(request.command, "description", None))
-        return self._command_locale_provider(request)
+        return self.command_locale_provider(request)
 
     def _provide_option_locale(self, request: OptionLocaleRequest) -> LocaleResponse:
         """Provide a locale for an option."""
-        if self._option_locale_provider is None:
+        if self.option_locale_provider is None:
             return LocaleResponse(name=request.option.name, description=request.option.description)
-        return self._option_locale_provider(request)
+        return self.option_locale_provider(request)
 
     def create_task(self, coro: t.Coroutine[t.Any, t.Any, T]) -> asyncio.Task[T]:
         """Create a task and add it to the client's internal task set.
@@ -491,7 +506,7 @@ class Client(t.Generic[AppT], abc.ABC):
         if command is None:
             logger.warning(f"Received autocomplete interaction for unknown command '{interaction.command_name}'.")
             return None
-        return await command._on_autocomplete(interaction)
+        return await command.on_autocomplete(interaction)
 
     @t.overload
     def find_command(
@@ -669,8 +684,8 @@ class Client(t.Generic[AppT], abc.ABC):
                 logger.warning(
                     f"Shadowing already registered command '{command.name}'. Did you define multiple commands with the same name?"
                 )
-                existing._client_remove_hook(self)
-            command._client_include_hook(self)
+                existing.client_remove_hook(self)
+            command.client_include_hook(self)
             if (state := self._active_extension_state()) is not None:
                 state.commands.append(command)
             return command
@@ -757,7 +772,7 @@ class Client(t.Generic[AppT], abc.ABC):
             description_localizations=description_localizations or {},
             is_nsfw=is_nsfw,
         )
-        group._client_include_hook(self)
+        group.client_include_hook(self)
         if (state := self._active_extension_state()) is not None:
             state.commands.append(group)
         return group
@@ -775,7 +790,7 @@ class Client(t.Generic[AppT], abc.ABC):
         te.Self
             The client for chaining calls.
         """
-        plugin._client_include_hook(self)
+        plugin.client_include_hook(self)
         if (state := self._active_extension_state()) is not None:
             state.plugins.append(plugin)
         return self
@@ -802,13 +817,13 @@ class Client(t.Generic[AppT], abc.ABC):
             if plugin not in self.plugins.values():
                 msg = f"Plugin '{plugin.name}' is not registered with this client."
                 raise ValueError(msg)
-            plugin._client_remove_hook()
+            plugin.client_remove_hook()
             return self
         pg = self.plugins.get(plugin)
         if pg is None:
             msg = f"Plugin '{plugin}' is not registered with this client."
             raise ValueError(msg)
-        pg._client_remove_hook()
+        pg.client_remove_hook()
         return self
 
     def set_concurrency_limit(self, limiter: ConcurrencyLimiterProto[te.Self]) -> te.Self:
@@ -1153,7 +1168,7 @@ class Client(t.Generic[AppT], abc.ABC):
         """
 
         def decorator(provider: CommandLocaleRequestT) -> t.Any:
-            self._command_locale_provider = provider
+            self.command_locale_provider = provider
             return self
 
         if provider is not None:
@@ -1200,7 +1215,7 @@ class Client(t.Generic[AppT], abc.ABC):
         """
 
         def decorator(provider: OptionLocaleRequestT) -> t.Any:
-            self._option_locale_provider = provider
+            self.option_locale_provider = provider
             return self
 
         if provider is not None:
@@ -1240,7 +1255,7 @@ class Client(t.Generic[AppT], abc.ABC):
         """
 
         def decorator(provider: CustomLocaleRequestT) -> t.Any:
-            self._custom_locale_provider = provider
+            self.custom_locale_provider = provider
             return self
 
         if provider is not None:

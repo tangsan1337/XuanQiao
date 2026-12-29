@@ -29,10 +29,10 @@ class HookResult:
         If this is undesired, you should raise an exception instead.
     """
 
-    __slots__: t.Sequence[str] = ("_abort",)
+    __slots__: t.Sequence[str] = ("abort",)
 
     def __init__(self, abort: bool = False) -> None:
-        self._abort = abort
+        self.abort = abort
 
 
 class Hookable(abc.ABC, t.Generic[ClientT]):
@@ -50,11 +50,11 @@ class Hookable(abc.ABC, t.Generic[ClientT]):
     def post_hooks(self) -> t.MutableSequence[PostHookT[ClientT]]:
         """The post-execution hooks for this object."""
 
-    def _resolve_hooks(self) -> list[HookT[ClientT]]:
+    def resolve_hooks(self) -> list[HookT[ClientT]]:
         """Resolve all pre-execution hooks that apply to this object."""
         return list(self.hooks)
 
-    def _resolve_post_hooks(self) -> list[PostHookT[ClientT]]:
+    def resolve_post_hooks(self) -> list[PostHookT[ClientT]]:
         """Resolve all post-execution hooks that apply to this object."""
         return list(self.post_hooks)
 

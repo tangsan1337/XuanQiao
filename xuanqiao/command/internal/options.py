@@ -111,5 +111,5 @@ def resolve_options(
         else:
             option_kwargs[opt.arg_name] = inter_opt.value
         if _is_converter_option(opt):
-            option_kwargs[opt.arg_name] = opt._convert_value(option_kwargs[opt.arg_name])
+            option_kwargs[opt.arg_name] = opt.convert_value(option_kwargs[opt.arg_name])
     return option_kwargs

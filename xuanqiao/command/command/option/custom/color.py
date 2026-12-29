@@ -55,7 +55,7 @@ class ColorOption(ConverterOption[xuanqiao.Color, ClientT, ColorParams, str]):
     def option_type(self) -> OptionType:
         return OptionType.COLOR
 
-    def _convert_value(self, value: str) -> xuanqiao.Color:
+    def convert_value(self, value: str) -> xuanqiao.Color:
         try:
             return xuanqiao.Color.of(value)
         except ValueError as exc:
@@ -64,7 +64,7 @@ class ColorOption(ConverterOption[xuanqiao.Color, ClientT, ColorParams, str]):
             ) from exc
 
     @classmethod
-    def _from_params(
+    def from_params(
         cls, *, name: str, arg_name: str, is_required: bool, params: ColorParams, **kwargs: t.Any
     ) -> te.Self:
         return cls(

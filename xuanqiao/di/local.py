@@ -22,8 +22,8 @@ import typing
 
 import typing_extensions
 
-from . import _client
 from . import abc
+from . import client as di_client
 
 if typing.TYPE_CHECKING:
     from collections import abc as collections
@@ -74,7 +74,7 @@ def initialize(client: abc.Client | None = None, /) -> abc.Client:
     if _injector.get(None) is not None:
         msg = "DI client already set for the current scope"
         raise RuntimeError(msg)
-    client = client or _client.Client()
+    client = client or di_client.Client()
     _injector.set(client)
     return client
 
@@ -124,7 +124,7 @@ def scope_client(client: abc.Client | None = None, /) -> collections.Generator[a
     contextlib.AbstractContextManager[di.abc.Client]
         Context manager which returns the scoped client.
     """
-    client = client or _client.Client()
+    client = client or di_client.Client()
     token = _injector.set(client)
     yield client
     _injector.reset(token)

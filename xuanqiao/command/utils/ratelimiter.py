@@ -65,6 +65,10 @@ class _Bucket(t.Generic[KeyT]):
         """
         return not self._queue and self.remaining == self.limiter.limit and (self._task is None or self._task.done())
 
+    def enqueue(self, event: asyncio.Event) -> None:
+        """Add an event to the bucket's wait queue."""
+        self._queue.append(event)
+
     def start_queue(self) -> None:
         """Start the queue of a bucket.
         This will start setting events in the queue until the bucket is ratelimited.
@@ -142,7 +146,7 @@ class RateLimiter(t.Generic[KeyT]):
         if data := self._buckets.get(self.get_key(item)):
             if data.reset_at <= now:
                 return False
-            return data._remaining <= 0
+            return data.remaining <= 0
         return False
 
     def _start_gc(self) -> None:
@@ -185,7 +189,7 @@ class RateLimiter(t.Generic[KeyT]):
                 bucket.reset_at - time.monotonic(),
                 f"Ratelimited for {bucket.reset_at - time.monotonic()} seconds.",
             )
-        bucket._queue.append(event)
+        bucket.enqueue(event)
         bucket.start_queue()
         self._start_gc()
         if wait:

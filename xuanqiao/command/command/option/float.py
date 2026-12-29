@@ -107,7 +107,7 @@ class FloatOption(OptionWithChoices[float, ClientT, FloatParams[ClientT]]):
         return OptionType.FLOAT
 
     @classmethod
-    def _from_params(
+    def from_params(
         cls, *, name: str, arg_name: str, is_required: bool, params: FloatParams[ClientT], **kwargs: t.Any
     ) -> te.Self:
         return cls(
@@ -124,5 +124,5 @@ class FloatOption(OptionWithChoices[float, ClientT, FloatParams[ClientT]]):
             **kwargs,
         )
 
-    def _to_dict(self) -> dict[str, t.Any]:
-        return {**super()._to_dict(), "min_value": self.min, "max_value": self.max}
+    def to_dict(self) -> dict[str, t.Any]:
+        return {**super().to_dict(), "min_value": self.min, "max_value": self.max}

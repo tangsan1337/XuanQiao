@@ -64,7 +64,7 @@ class HasConcurrencyLimiter(abc.ABC, t.Generic[ClientT]):
         """Set the concurrency limiter for this object."""
 
     @abc.abstractmethod
-    def _resolve_concurrency_limiter(self) -> ConcurrencyLimiterProto[ClientT] | None:
+    def resolve_concurrency_limiter(self) -> ConcurrencyLimiterProto[ClientT] | None:
         """Resolve the concurrency limiter for this object."""
 
     def set_concurrency_limiter(self, limiter: ConcurrencyLimiterProto[ClientT]) -> te.Self:

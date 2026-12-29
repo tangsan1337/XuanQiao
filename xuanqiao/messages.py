@@ -42,7 +42,7 @@ from xuanqiao import snowflakes
 from xuanqiao import traits
 from xuanqiao import undefined
 from xuanqiao import urls
-from xuanqiao.intents import _FlagMethods
+from xuanqiao.intents import FlagMethods
 from xuanqiao.internal import attrs_extensions
 from xuanqiao.internal import routes
 
@@ -180,7 +180,7 @@ class MessageReferenceType(_IntEnum):
 
 
 @typing.final
-class MessageFlag(_FlagMethods):
+class MessageFlag(FlagMethods):
     """Message flags describing special message states."""
 
     NONE = 0
@@ -215,7 +215,7 @@ class MessageActivityType(_IntEnum):
 
 
 @typing.final
-class AttachmentFlag(_FlagMethods):
+class AttachmentFlag(FlagMethods):
     """Flags describing attachment metadata."""
 
     NONE = 0

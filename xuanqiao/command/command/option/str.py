@@ -106,7 +106,7 @@ class StrOption(OptionWithChoices[str, ClientT, StrParams[ClientT]]):
         return OptionType.STRING
 
     @classmethod
-    def _from_params(
+    def from_params(
         cls, *, name: str, arg_name: str, is_required: bool, params: StrParams[ClientT], **kwargs: t.Any
     ) -> te.Self:
         return cls(
@@ -123,5 +123,5 @@ class StrOption(OptionWithChoices[str, ClientT, StrParams[ClientT]]):
             **kwargs,
         )
 
-    def _to_dict(self) -> dict[str, t.Any]:
-        return {**super()._to_dict(), "min_length": self.min_length, "max_length": self.max_length}
+    def to_dict(self) -> dict[str, t.Any]:
+        return {**super().to_dict(), "min_length": self.min_length, "max_length": self.max_length}

@@ -55,7 +55,7 @@ class RoleOption(CommandOptionBase[xuanqiao.Role, ClientT, RoleParams]):
         return OptionType.ROLE
 
     @classmethod
-    def _from_params(
+    def from_params(
         cls, *, name: str, arg_name: str, is_required: bool, params: RoleParams, **kwargs: t.Any
     ) -> te.Self:
         return cls(

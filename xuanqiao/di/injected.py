@@ -9,8 +9,8 @@ __all__: list[str] = ["Injected", "InjectedDescriptor"]
 import enum
 import typing
 
-from . import _errors
 from . import abc as di
+from . import errors
 
 if typing.TYPE_CHECKING:
     from collections import abc as collections
@@ -141,7 +141,7 @@ class InjectedType:
         if self.default is not UNDEFINED:
             return self.default
         msg = f"Couldn't resolve injected type(s) {self.repr_type} to actual value"
-        raise _errors.MissingDependencyError(msg, self.repr_type) from None
+        raise errors.MissingDependencyError(msg, self.repr_type) from None
 
 
 class InjectedTypes(int, enum.Enum):

@@ -55,7 +55,7 @@ class UserOption(CommandOptionBase[xuanqiao.User, ClientT, UserParams]):
         return OptionType.USER
 
     @classmethod
-    def _from_params(
+    def from_params(
         cls, *, name: str, arg_name: str, is_required: bool, params: UserParams, **kwargs: t.Any
     ) -> te.Self:
         return cls(

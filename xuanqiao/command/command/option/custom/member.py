@@ -55,7 +55,7 @@ class MemberOption(ConverterOption[xuanqiao.InteractionMember, ClientT, MemberPa
     def option_type(self) -> OptionType:
         return OptionType.MEMBER
 
-    def _convert_value(self, value: xuanqiao.User) -> xuanqiao.InteractionMember:
+    def convert_value(self, value: xuanqiao.User) -> xuanqiao.InteractionMember:
         if isinstance(value, xuanqiao.InteractionMember):
             return value
         raise OptionConverterFailureError(
@@ -63,7 +63,7 @@ class MemberOption(ConverterOption[xuanqiao.InteractionMember, ClientT, MemberPa
         )
 
     @classmethod
-    def _from_params(
+    def from_params(
         cls, *, name: str, arg_name: str, is_required: bool, params: MemberParams, **kwargs: t.Any
     ) -> te.Self:
         return cls(

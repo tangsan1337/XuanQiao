@@ -10,13 +10,13 @@ __all__: typing.Sequence[str] = ("CacheComponents", "CacheSettings", "HTTPSettin
 import abc
 import typing
 
-from xuanqiao.intents import _FlagMethods
+from xuanqiao.intents import FlagMethods
 
 if typing.TYPE_CHECKING:
     import ssl as ssl_
 
 
-class CacheComponents(_FlagMethods):
+class CacheComponents(FlagMethods):
     """Flags selecting which entity categories are cached."""
 
     NONE = 0

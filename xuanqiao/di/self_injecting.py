@@ -31,7 +31,7 @@ with warnings.catch_warnings():
             Use [Client.auto_inject_async][di.abc.Client.auto_inject_async].
         """
 
-        __slots__ = ("_callback", "_client")
+        __slots__ = ("_callback", "client")
 
         def __init__(self, client: di.Client, callback: _CallbackSigT, /) -> None:
             """Initialise a self injecting callback.
@@ -52,7 +52,7 @@ with warnings.catch_warnings():
                 positionally.
             """
             self._callback = callback
-            self._client = client
+            self.client = client
 
         @typing.overload
         async def __call__(
@@ -70,7 +70,7 @@ with warnings.catch_warnings():
             *args: typing.Any,
             **kwargs: typing.Any,
         ) -> _T:
-            return await self._client.call_with_async_di(self._callback, *args, **kwargs)
+            return await self.client.call_with_async_di(self._callback, *args, **kwargs)
 
         @property
         def callback(self) -> _CallbackSigT:
@@ -85,7 +85,7 @@ with warnings.catch_warnings():
             Use [Client.auto_inject][di.abc.Client.auto_inject].
         """
 
-        __slots__ = ("_callback", "_client")
+        __slots__ = ("_callback", "client")
 
         def __init__(self, client: di.Client, callback: _SyncCallbackT, /) -> None:
             """Initialise a sync self injecting callback.
@@ -104,10 +104,10 @@ with warnings.catch_warnings():
                 positionally.
             """
             self._callback = callback
-            self._client = client
+            self.client = client
 
         def __call__(self: SelfInjecting[collections.Callable[..., _T]], *args: typing.Any, **kwargs: typing.Any) -> _T:
-            return self._client.call_with_di(self._callback, *args, **kwargs)
+            return self.client.call_with_di(self._callback, *args, **kwargs)
 
         @property
         def callback(self) -> _SyncCallbackT:

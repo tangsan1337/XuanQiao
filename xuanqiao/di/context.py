@@ -30,7 +30,7 @@ _NoValue = typing.Literal[_NoValueEnum.VALUE]
 class Context(di.Context):
     """Basic implementation of [di.abc.Context][] without caching."""
 
-    __slots__ = ("_client",)
+    __slots__ = ("client",)
 
     def __init__(self, client: di.Client, /) -> None:
         """Initialise an injection context.
@@ -40,11 +40,11 @@ class Context(di.Context):
         client
             The injection client this context is bound to.
         """
-        self._client = client
+        self.client = client
 
     @property
     def injection_client(self) -> di.Client:
-        return self._client
+        return self.client
 
     @typing.overload
     def get_type_dependency(self, type_: type[_T], /) -> _T: ...
@@ -55,7 +55,7 @@ class Context(di.Context):
     def get_type_dependency(self, type_: type[_T], /, *, default: _DefaultT | _NoValue = _NO_VALUE) -> _T | _DefaultT:
         if type_ is di.Context:
             return typing.cast("_T | _DefaultT", self)
-        result = self._client.get_type_dependency(type_, default=default)
+        result = self.client.get_type_dependency(type_, default=default)
         if result is _NO_VALUE:
             raise KeyError
         return result
@@ -118,7 +118,7 @@ class OverridingContext(di.Context):
     ```
     """
 
-    __slots__ = ("_context", "_overrides")
+    __slots__ = ("_overrides", "context")
 
     def __init__(self, context: di.Context, /) -> None:
         """Initialise an overriding context.
@@ -132,7 +132,7 @@ class OverridingContext(di.Context):
         context
             The context to wrap.
         """
-        self._context = context
+        self.context = context
         self._overrides: dict[type[typing.Any], typing.Any] = {}
 
     @classmethod
@@ -155,7 +155,7 @@ class OverridingContext(di.Context):
 
     @property
     def injection_client(self) -> di.Client:
-        return self._context.injection_client
+        return self.context.injection_client
 
     @typing.overload
     def get_cached_result(self, callback: di.CallbackSig[_T], /) -> _T: ...
@@ -166,13 +166,13 @@ class OverridingContext(di.Context):
     def get_cached_result(
         self, callback: di.CallbackSig[_T], /, *, default: _DefaultT | _NoValue = _NO_VALUE
     ) -> _T | _DefaultT:
-        value = self._context.get_cached_result(callback, default=default)
+        value = self.context.get_cached_result(callback, default=default)
         if value is _NO_VALUE:
             raise KeyError
         return value
 
     def cache_result(self, callback: di.CallbackSig[_T], value: _T, /) -> None:
-        self._context.cache_result(callback, value)
+        self.context.cache_result(callback, value)
 
     @typing.overload
     def get_type_dependency(self, type_: type[_T], /) -> _T: ...
@@ -183,7 +183,7 @@ class OverridingContext(di.Context):
     def get_type_dependency(self, type_: type[_T], /, *, default: _DefaultT | _NoValue = _NO_VALUE) -> _T | _DefaultT:
         value = self._overrides.get(type_, default)
         if value is default:
-            value = self._context.get_type_dependency(type_, default=default)
+            value = self.context.get_type_dependency(type_, default=default)
         if value is _NO_VALUE:
             raise KeyError
         return typing.cast("_T | _DefaultT", value)

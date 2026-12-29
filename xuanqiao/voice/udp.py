@@ -42,16 +42,16 @@ class _DatagramProtocol(asyncio.DatagramProtocol):
         self._owner = owner
 
     def connection_made(self, transport: asyncio.BaseTransport) -> None:
-        self._owner._attach(typing.cast("asyncio.DatagramTransport", transport))  # noqa: SLF001
+        self._owner.attach(typing.cast("asyncio.DatagramTransport", transport))
 
     def datagram_received(self, data: bytes, addr: tuple[str, int]) -> None:
-        self._owner._on_datagram(data, addr)  # noqa: SLF001
+        self._owner.on_datagram(data, addr)
 
     def error_received(self, exc: Exception) -> None:
-        self._owner._on_error(exc)  # noqa: SLF001
+        self._owner.on_error(exc)
 
     def connection_lost(self, exc: Exception | None) -> None:
-        self._owner._on_connection_lost(exc)  # noqa: SLF001
+        self._owner.on_connection_lost(exc)
 
 
 class VoiceUDP:
@@ -105,10 +105,10 @@ class VoiceUDP:
         """Last measured UDP round-trip latency in seconds, if known."""
         return self._latency
 
-    def _attach(self, transport: asyncio.DatagramTransport) -> None:
+    def attach(self, transport: asyncio.DatagramTransport) -> None:
         self._transport = transport
 
-    def _on_datagram(self, data: bytes, _addr: tuple[str, int]) -> None:
+    def on_datagram(self, data: bytes, _addr: tuple[str, int]) -> None:
         if len(data) == _KEEPALIVE_SIZE:
             counter = struct.unpack_from("<I", data)[0]
             sent_at = self._pending_keepalives.pop(counter, None)
@@ -125,10 +125,10 @@ class VoiceUDP:
         except asyncio.QueueFull:
             _LOGGER.warning("dropping voice UDP datagram: receive queue is full")
 
-    def _on_error(self, exc: Exception) -> None:
+    def on_error(self, exc: Exception) -> None:
         _LOGGER.debug("voice UDP error: %s", exc)
 
-    def _on_connection_lost(self, exc: Exception | None) -> None:
+    def on_connection_lost(self, exc: Exception | None) -> None:
         self._closed = True
         self._closed_event.set()
         if exc is not None:

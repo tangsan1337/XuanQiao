@@ -217,7 +217,7 @@ class OptionBase(abc.ABC, t.Generic[T]):
     def option_type(self) -> OptionType:
         """The type of the option. Used to register the command."""
 
-    def _to_dict(self) -> dict[str, t.Any]:
+    def to_dict(self) -> dict[str, t.Any]:
         """Convert the option to a dictionary of kwargs that can be passed to xuanqiao.CommandOption."""
         return {
             "type": self.option_type.to_xuanqiao(),
@@ -230,19 +230,19 @@ class OptionBase(abc.ABC, t.Generic[T]):
 
     def to_command_option(self) -> xuanqiao.CommandOption:
         """Convert this option to a xuanqiao.CommandOption."""
-        return xuanqiao.CommandOption(**self._to_dict())
+        return xuanqiao.CommandOption(**self.to_dict())
 
-    def _request_option_locale(self, client: Client[t.Any], command: CommandProto) -> None:
+    def request_option_locale(self, client: Client[t.Any], command: CommandProto) -> None:
         """Request the option's name and description in different locales."""
         if self.name_localizations or self.description_localizations:
             return
-        if not client._provided_locales or not client._option_locale_provider:
+        if not client.provided_locales or not client.option_locale_provider:
             return
         name_locales: dict[xuanqiao.Locale, str] = {}
         desc_locales: dict[xuanqiao.Locale, str] = {}
-        for locale in client._provided_locales:
+        for locale in client.provided_locales:
             request = OptionLocaleRequest(command, locale, self.name, self.description, self)
-            resp = client._option_locale_provider(request)
+            resp = client.option_locale_provider(request)
             if resp.name is not None and resp.description is not None:
                 name_locales[locale] = resp.name
                 desc_locales[locale] = resp.description
@@ -261,7 +261,7 @@ class CommandOptionBase(OptionBase[T], t.Generic[T, ClientT, ParamsT]):
 
     @classmethod
     @abc.abstractmethod
-    def _from_params(cls, *, name: str, arg_name: str, is_required: bool, params: ParamsT, **kwargs: t.Any) -> te.Self:
+    def from_params(cls, *, name: str, arg_name: str, is_required: bool, params: ParamsT, **kwargs: t.Any) -> te.Self:
         """Construct a new Option instance from the given parameters object.
 
         Parameters
@@ -278,8 +278,8 @@ class CommandOptionBase(OptionBase[T], t.Generic[T, ClientT, ParamsT]):
             Any additional keyword arguments to pass to the constructor
         """
 
-    def _to_dict(self) -> dict[str, t.Any]:
-        return {**super()._to_dict(), "is_required": self.is_required}
+    def to_dict(self) -> dict[str, t.Any]:
+        return {**super().to_dict(), "is_required": self.is_required}
 
 
 @attr.define(slots=True, kw_only=True)
@@ -287,7 +287,7 @@ class ConverterOption(CommandOptionBase[T, ClientT, ParamsT], t.Generic[T, Clien
     """An option with a built-in converter."""
 
     @abc.abstractmethod
-    def _convert_value(self, value: OriginT) -> T:
+    def convert_value(self, value: OriginT) -> T:
         """Convert the value to the desired type."""
 
 
@@ -312,9 +312,9 @@ class OptionWithChoices(CommandOptionBase[ChoiceT, ClientT, ParamsT]):
             for choice in self.choices
         ]
 
-    def _to_dict(self) -> dict[str, t.Any]:
+    def to_dict(self) -> dict[str, t.Any]:
         return {
-            **super()._to_dict(),
+            **super().to_dict(),
             "choices": self._choices_to_command_choices(),
             "autocomplete": self.autocomplete_with is not None,
         }

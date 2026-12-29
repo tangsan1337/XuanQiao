@@ -9,11 +9,11 @@ __all__: typing.Sequence[str] = ("Permissions",)
 
 import typing
 
-from xuanqiao.intents import _FlagMethods
+from xuanqiao.intents import FlagMethods
 
 
 @typing.final
-class Permissions(_FlagMethods):
+class Permissions(FlagMethods):
     """Bitfield describing the permissions granted in a channel or guild.
 
     Use ``|`` to combine permissions, ``&`` to test them and ``~`` to invert

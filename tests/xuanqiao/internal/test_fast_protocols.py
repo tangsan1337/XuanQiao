@@ -48,7 +48,7 @@ class TestFastProtocolChecking:
             class FastProtocolChecking(metaclass=fast_protocol._FastProtocolChecking): ...
 
             assert fast_protocol._Protocol is FastProtocolChecking
-        assert FastProtocolChecking._attributes_ == ()
+        assert FastProtocolChecking.attributes_ == ()
 
     def test_new_when_bases_not_fastprotocols(self):
         with pytest.raises(
@@ -71,7 +71,7 @@ class TestFastProtocolChecking:
         class OtherProtocol(MyProtocol, fast_protocol.FastProtocolChecking, typing.Protocol):
             def test2(): ...
 
-        assert sorted(OtherProtocol._attributes_) == ["test1", "test2"]
+        assert sorted(OtherProtocol.attributes_) == ["test1", "test2"]
 
     def test_init_subclass_does_not_overwrite_subclasshoook(self):
 

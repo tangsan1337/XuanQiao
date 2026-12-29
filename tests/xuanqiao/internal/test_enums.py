@@ -448,13 +448,13 @@ class TestIntFlag:
             def p(self):
                 pass
 
-        assert Flag._name_to_member_map_["foo"].__class__ is Flag
-        assert Flag._name_to_member_map_["foo"] is Flag.foo
-        assert Flag._name_to_member_map_["bar"].__class__ is Flag
-        assert Flag._name_to_member_map_["bar"] is Flag.bar
-        assert Flag._name_to_member_map_["baz"].__class__ is Flag
-        assert Flag._name_to_member_map_["baz"] is Flag.baz
-        assert len(Flag._name_to_member_map_) == 3
+        assert Flag.name_to_member_map_["foo"].__class__ is Flag
+        assert Flag.name_to_member_map_["foo"] is Flag.foo
+        assert Flag.name_to_member_map_["bar"].__class__ is Flag
+        assert Flag.name_to_member_map_["bar"] is Flag.bar
+        assert Flag.name_to_member_map_["baz"].__class__ is Flag
+        assert Flag.name_to_member_map_["baz"] is Flag.baz
+        assert len(Flag.name_to_member_map_) == 3
 
     def test_value_to_member_map(self):
 
@@ -478,12 +478,12 @@ class TestIntFlag:
             def p(self):
                 pass
 
-        assert Flag._value_to_member_map_[9].__class__ is Flag
-        assert Flag._value_to_member_map_[9] is Flag.foo
-        assert Flag._value_to_member_map_[18].__class__ is Flag
-        assert Flag._value_to_member_map_[18] is Flag.bar
-        assert Flag._value_to_member_map_[27].__class__ is Flag
-        assert Flag._value_to_member_map_[27] is Flag.baz
+        assert Flag.value_to_member_map_[9].__class__ is Flag
+        assert Flag.value_to_member_map_[9] is Flag.foo
+        assert Flag.value_to_member_map_[18].__class__ is Flag
+        assert Flag.value_to_member_map_[18] is Flag.bar
+        assert Flag.value_to_member_map_[27].__class__ is Flag
+        assert Flag.value_to_member_map_[27] is Flag.baz
 
     def test_member_names(self):
 
@@ -585,11 +585,11 @@ class TestIntFlag:
             bar = 2
             baz = 4
 
-        assert Flag._temp_members_ == {}
-        assert Flag._temp_members_ == {3: Flag.foo | Flag.bar}
-        assert Flag._temp_members_ == {3: Flag.foo | Flag.bar, 7: Flag.foo | Flag.bar | Flag.baz}
-        assert Flag._temp_members_ == {3: Flag.foo | Flag.bar, 7: Flag.foo | Flag.bar | Flag.baz}
-        assert Flag._temp_members_ == {3: Flag.foo | Flag.bar, 7: Flag.foo | Flag.bar | Flag.baz}
+        assert Flag.temp_members_ == {}
+        assert Flag.temp_members_ == {3: Flag.foo | Flag.bar}
+        assert Flag.temp_members_ == {3: Flag.foo | Flag.bar, 7: Flag.foo | Flag.bar | Flag.baz}
+        assert Flag.temp_members_ == {3: Flag.foo | Flag.bar, 7: Flag.foo | Flag.bar | Flag.baz}
+        assert Flag.temp_members_ == {3: Flag.foo | Flag.bar, 7: Flag.foo | Flag.bar | Flag.baz}
 
     def test_cache_when_temp_values_over_MAX_CACHED_MEMBERS(self):
 
@@ -610,9 +610,9 @@ class TestIntFlag:
             bar = 2
             baz = 3
 
-        Flag._temp_members_ = MockDict()
+        Flag.temp_members_ = MockDict()
         Flag(4)
-        Flag._temp_members_.popitem.assert_called_once_with()
+        Flag.temp_members_.popitem.assert_called_once_with()
 
     def test_bitwise_name(self):
 

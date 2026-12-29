@@ -16,12 +16,12 @@ from collections import abc as collections
 
 import typing_extensions
 
-from . import _context
-from . import _errors
-from . import _self_injecting
-from . import _types
-from . import _visitor
 from . import abc as di
+from . import context
+from . import errors
+from . import injected
+from . import self_injecting
+from . import visitor
 
 if typing.TYPE_CHECKING:
     from typing import Self
@@ -106,7 +106,7 @@ def inject(*, callback: di.CallbackSig[_T] | None = None, type: typing.Any = Non
     ValueError
         If both `type` and `callback` are provided.
     """
-    return typing.cast("_T", _types.InjectedDescriptor(callback=callback, type=type))
+    return typing.cast("_T", injected.InjectedDescriptor(callback=callback, type=type))
 
 
 class Client(di.Client):
@@ -126,20 +126,20 @@ class Client(di.Client):
     def __init__(self, *, introspect_annotations: bool = True) -> None:
         """Initialise an injector client."""
         self._callback_overrides: dict[di.CallbackSig[typing.Any], di.CallbackSig[typing.Any]] = {}
-        self._descriptors: weakref.WeakKeyDictionary[di.CallbackSig[typing.Any], dict[str, _types.InjectedTuple]] = (
+        self._descriptors: weakref.WeakKeyDictionary[di.CallbackSig[typing.Any], dict[str, injected.InjectedTuple]] = (
             weakref.WeakKeyDictionary()
         )
         self._introspect_annotations = introspect_annotations
-        static_context = _context.Context(self)
+        static_context = context.Context(self)
         self._make_context: collections.Callable[[Client], di.Context] = lambda _: static_context
         self._type_dependencies: dict[type[typing.Any], typing.Any] = {di.Client: self, Client: self}
 
-    def _build_descriptors(self, callback: di.CallbackSig[typing.Any], /) -> dict[str, _types.InjectedTuple]:
+    def _build_descriptors(self, callback: di.CallbackSig[typing.Any], /) -> dict[str, injected.InjectedTuple]:
         try:
             return self._descriptors[callback]
         except KeyError:
             pass
-        descriptors = self._descriptors[callback] = _visitor.Callback(callback).accept(_visitor.ParameterVisitor())
+        descriptors = self._descriptors[callback] = visitor.Callback(callback).accept(visitor.ParameterVisitor())
         return descriptors
 
     def set_make_context(self, make_context: collections.Callable[[Self], di.Context], /) -> Self:
@@ -165,13 +165,13 @@ class Client(di.Client):
     def as_async_self_injecting(self, callback: _CallbackSigT, /) -> di.AsyncSelfInjecting[_CallbackSigT]:
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", category=DeprecationWarning)
-            return _self_injecting.AsyncSelfInjecting(self, callback)
+            return self_injecting.AsyncSelfInjecting(self, callback)
 
     @typing_extensions.deprecated("Use .auto_inject_async")
     def as_self_injecting(self, callback: _SyncCallbackSigT, /) -> di.SelfInjecting[_SyncCallbackSigT]:
         with warnings.catch_warnings():
             warnings.filterwarnings("ignore", category=DeprecationWarning)
-            return _self_injecting.SelfInjecting(self, callback)
+            return self_injecting.SelfInjecting(self, callback)
 
     @typing.overload
     def call_with_ctx(
@@ -191,7 +191,7 @@ class Client(di.Client):
             kwargs = {n: v.resolve(ctx) for n, (_, v) in descriptors.items()} | kwargs
         result = callback(*args, **kwargs)
         if asyncio.iscoroutine(result):
-            raise _errors.SyncOnlyError
+            raise errors.SyncOnlyError
         return result
 
     async def call_with_ctx_async(
@@ -199,7 +199,7 @@ class Client(di.Client):
     ) -> _T:
         if descriptors := self._build_descriptors(callback):
             kwargs = {
-                n: v[1].resolve(ctx) if v[0] == _types.InjectedTypes.TYPE else await v[1].resolve_async(ctx)
+                n: v[1].resolve(ctx) if v[0] == injected.InjectedTypes.TYPE else await v[1].resolve_async(ctx)
                 for n, v in descriptors.items()
             } | kwargs
         result = callback(*args, **kwargs)

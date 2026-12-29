@@ -141,9 +141,9 @@ class GatewayClientBase(Client[GatewayBotT]):
         elif isinstance(event.interaction, xuanqiao.AutocompleteInteraction):
             await self.on_autocomplete_interaction(event.interaction)
 
-    async def _on_error(self, ctx: Context[t.Any], exception: Exception) -> None:
+    async def on_error(self, ctx: Context[t.Any], exception: Exception) -> None:
         if not self.app.event_manager.get_listeners(CommandErrorEvent):
-            return await super()._on_error(ctx, exception)
+            return await super().on_error(ctx, exception)
         self.app.event_manager.dispatch(CommandErrorEvent(self, ctx, exception), return_tasks=False)
         return None
 

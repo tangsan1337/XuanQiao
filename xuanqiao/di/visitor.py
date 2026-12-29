@@ -11,15 +11,15 @@ import inspect
 import types
 import typing
 
-from . import _types
+from . import injected
 
 if typing.TYPE_CHECKING:
     from collections import abc as collections
 _UnionTypes = frozenset((typing.Union, types.UnionType))
 
 
-def _is_injected_descriptor(value: object) -> typing.TypeGuard[_types.InjectedDescriptor[typing.Any]]:
-    return isinstance(value, _types.InjectedDescriptor)
+def _is_injected_descriptor(value: object) -> typing.TypeGuard[injected.InjectedDescriptor[typing.Any]]:
+    return isinstance(value, injected.InjectedDescriptor)
 
 
 class Node(abc.ABC):
@@ -28,7 +28,7 @@ class Node(abc.ABC):
     __slots__ = ()
 
     @abc.abstractmethod
-    def accept(self, visitor: ParameterVisitor, /) -> _types.InjectedTuple | None: ...
+    def accept(self, visitor: ParameterVisitor, /) -> injected.InjectedTuple | None: ...
 
 
 class Annotation(Node):
@@ -49,7 +49,7 @@ class Annotation(Node):
     def name(self) -> str:
         return self._name
 
-    def accept(self, visitor: ParameterVisitor, /) -> _types.InjectedTuple | None:
+    def accept(self, visitor: ParameterVisitor, /) -> injected.InjectedTuple | None:
         return visitor.visit_annotation(self)
 
 
@@ -70,15 +70,15 @@ class Callback:
     def parameters(self) -> collections.Mapping[str, inspect.Parameter]:
         return self._signature.parameters if self._signature else {}
 
-    def accept(self, visitor: ParameterVisitor, /) -> dict[str, _types.InjectedTuple]:
+    def accept(self, visitor: ParameterVisitor, /) -> dict[str, injected.InjectedTuple]:
         return visitor.visit_callback(self)
 
-    def resolve_annotation(self, name: str, /) -> typing.Any | _types.Undefined:
+    def resolve_annotation(self, name: str, /) -> typing.Any | injected.Undefined:
         if self._signature is None:
-            return _types.UNDEFINED
+            return injected.UNDEFINED
         parameter = self._signature.parameters[name]
         if parameter.annotation is inspect.Parameter.empty:
-            return _types.UNDEFINED
+            return injected.UNDEFINED
         if not self._resolved and isinstance(parameter.annotation, str):
             self._signature = inspect.signature(self._callback, eval_str=True)
             self._resolved = True
@@ -112,7 +112,7 @@ class Default(Node):
     def name(self) -> str:
         return self._name
 
-    def accept(self, visitor: ParameterVisitor, /) -> _types.InjectedTuple | None:
+    def accept(self, visitor: ParameterVisitor, /) -> injected.InjectedTuple | None:
         return visitor.visit_default(self)
 
 
@@ -123,49 +123,49 @@ class ParameterVisitor:
     _NODES: typing.ClassVar[list[collections.Callable[[Callback, str], Node]]] = [Default, Annotation]
 
     def _parse_type(
-        self, type_: typing.Any, *, default: typing.Any | _types.Undefined = _types.UNDEFINED
-    ) -> _types.InjectedTuple:
+        self, type_: typing.Any, *, default: typing.Any | injected.Undefined = injected.UNDEFINED
+    ) -> injected.InjectedTuple:
         if typing.get_origin(type_) not in _UnionTypes:
-            return (_types.InjectedTypes.TYPE, _types.InjectedType(type_, [type_], default=default))
+            return (injected.InjectedTypes.TYPE, injected.InjectedType(type_, [type_], default=default))
         sub_types = list(typing.get_args(type_))
         try:
             sub_types.remove(type(None))
         except ValueError:
-            return (_types.InjectedTypes.TYPE, _types.InjectedType(type_, sub_types, default=default))
-        default = None if default is _types.UNDEFINED else default
-        return (_types.InjectedTypes.TYPE, _types.InjectedType(type_, sub_types, default=default))
+            return (injected.InjectedTypes.TYPE, injected.InjectedType(type_, sub_types, default=default))
+        default = None if default is injected.UNDEFINED else default
+        return (injected.InjectedTypes.TYPE, injected.InjectedType(type_, sub_types, default=default))
 
     def _annotation_to_type(
-        self, value: typing.Any, /, default: typing.Any | _types.Undefined = _types.UNDEFINED
-    ) -> _types.InjectedTuple:
+        self, value: typing.Any, /, default: typing.Any | injected.Undefined = injected.UNDEFINED
+    ) -> injected.InjectedTuple:
         if typing.get_origin(value) is typing.Annotated:
             args = typing.get_args(value)
             value = args[0]
         return self._parse_type(value, default=default)
 
-    def visit_annotation(self, annotation: Annotation, /) -> _types.InjectedTuple | None:
+    def visit_annotation(self, annotation: Annotation, /) -> injected.InjectedTuple | None:
         value = annotation.callback.resolve_annotation(annotation.name)
         default = annotation.callback.parameters[annotation.name].default
         if default is inspect.Parameter.empty:
-            default = _types.UNDEFINED
+            default = injected.UNDEFINED
         if typing.get_origin(value) is not typing.Annotated:
             return None
         args = typing.get_args(value)
-        if _types.InjectedTypes.TYPE in args:
+        if injected.InjectedTypes.TYPE in args:
             return self._annotation_to_type(args[0], default=default)
         raw_arg: object
         for raw_arg in args:
             if not _is_injected_descriptor(raw_arg):
                 continue
             if raw_arg.callback:
-                return (_types.InjectedTypes.CALLBACK, _types.InjectedCallback(raw_arg.callback))
+                return (injected.InjectedTypes.CALLBACK, injected.InjectedCallback(raw_arg.callback))
             if raw_arg.type:
                 return self._parse_type(raw_arg.type, default=default)
             return self._annotation_to_type(args[0], default=default)
         return None
 
-    def visit_callback(self, callback: Callback, /) -> dict[str, _types.InjectedTuple]:
-        results: dict[str, _types.InjectedTuple] = {}
+    def visit_callback(self, callback: Callback, /) -> dict[str, injected.InjectedTuple]:
+        results: dict[str, injected.InjectedTuple] = {}
         for name, value in callback.parameters.items():
             for node in self._NODES:
                 result = node(callback, name).accept(self)
@@ -178,16 +178,16 @@ class ParameterVisitor:
                 break
         return results
 
-    def visit_default(self, value: Default, /) -> _types.InjectedTuple | None:
+    def visit_default(self, value: Default, /) -> injected.InjectedTuple | None:
         raw_default: object = value.default
         if value.is_empty or not _is_injected_descriptor(raw_default):
             return None
         descriptor = raw_default
         if descriptor.callback is not None:
-            return (_types.InjectedTypes.CALLBACK, _types.InjectedCallback(descriptor.callback))
+            return (injected.InjectedTypes.CALLBACK, injected.InjectedCallback(descriptor.callback))
         if descriptor.type is not None:
             return self._parse_type(descriptor.type)
-        if (annotation := value.callback.resolve_annotation(value.name)) is _types.UNDEFINED:
+        if (annotation := value.callback.resolve_annotation(value.name)) is injected.UNDEFINED:
             msg = f"Could not resolve type for parameter {value.name!r} with no annotation"
             raise ValueError(msg)
         return self._annotation_to_type(annotation)

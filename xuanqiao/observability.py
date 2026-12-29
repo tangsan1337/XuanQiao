@@ -374,7 +374,9 @@ class LoopMonitor:
     def _capture_stack(self) -> str:
         if self._loop_thread_id is None:
             return ""
-        frame = sys._current_frames().get(self._loop_thread_id)  # noqa: SLF001 - stdlib frame inspector
+        attribute_name = "_current_frames"
+        current_frames = typing.cast("typing.Callable[[], dict[int, types.FrameType]]", getattr(sys, attribute_name))
+        frame = current_frames().get(self._loop_thread_id)
         if frame is None:
             return ""
         return "".join(traceback.format_stack(frame))

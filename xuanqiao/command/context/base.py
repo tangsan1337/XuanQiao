@@ -72,7 +72,7 @@ class _ResponseGlue:
         xuanqiao.UNDEFINED
     )
 
-    def _to_dict(self) -> dict[str, t.Any]:
+    def to_dict(self) -> dict[str, t.Any]:
         return {
             "content": self.content,
             "flags": self.flags,
@@ -89,7 +89,7 @@ class _ResponseGlue:
             "role_mentions": self.role_mentions,
         }
 
-    def _to_builder(self) -> xuanqiao.api.InteractionMessageBuilder:
+    def to_builder(self) -> xuanqiao.api.InteractionMessageBuilder:
         components: list[xuanqiao.api.ComponentBuilder] = list(self.components) if self.components else []
         attachments: list[xuanqiao.Resourceish] = list(self.attachments) if self.attachments else []
         embeds: list[xuanqiao.Embed] = list(self.embeds) if self.embeds else []
@@ -247,7 +247,7 @@ class InteractionResponse:
                 user_mentions=user_mentions,
                 role_mentions=role_mentions,
             )
-        return await self._context._create_response(message)
+        return await self._context.create_response(message)
 
 
 @t.final
@@ -260,13 +260,13 @@ class Context(t.Generic[ClientT]):
         "_command",
         "_created_at",
         "_has_command_failed",
-        "_injection_ctx",
         "_interaction",
         "_issued_response",
-        "_options",
-        "_resp_builder",
         "_response_lock",
         "_responses",
+        "injection_ctx",
+        "options",
+        "resp_builder",
     )
 
     def __init__(
@@ -274,11 +274,11 @@ class Context(t.Generic[ClientT]):
     ) -> None:
         self._client = client
         self._command = command
-        self._injection_ctx = di.OverridingContext.from_client(client.injector)
+        self.injection_ctx = di.OverridingContext.from_client(client.injector)
         self._interaction: xuanqiao.CommandInteraction = interaction
-        self._options: t.Sequence[xuanqiao.CommandInteractionOption] | None = None
+        self.options: t.Sequence[xuanqiao.CommandInteractionOption] | None = None
         self._responses: t.MutableSequence[InteractionResponse] = []
-        self._resp_builder: asyncio.Future[ResponseBuilderT] = asyncio.Future()
+        self.resp_builder: asyncio.Future[ResponseBuilderT] = asyncio.Future()
         self._issued_response: bool = False
         self._response_lock: asyncio.Lock = asyncio.Lock()
         self._created_at = datetime.datetime.now()
@@ -435,7 +435,11 @@ class Context(t.Generic[ClientT]):
         """Returns if the command callback failed to execute or not."""
         return self._has_command_failed
 
-    def _start_autodefer(self, autodefer_mode: AutodeferMode) -> None:
+    @has_command_failed.setter
+    def has_command_failed(self, value: bool) -> None:
+        self._has_command_failed = value
+
+    def start_autodefer(self, autodefer_mode: AutodeferMode) -> None:
         """Start the autodefer task."""
         if self._autodefer_task is not None:
             msg = "Context autodefer task already started"
@@ -455,13 +459,13 @@ class Context(t.Generic[ClientT]):
                     xuanqiao.ResponseType.DEFERRED_MESSAGE_CREATE, flags=flags
                 )
             else:
-                self._resp_builder.set_result(
+                self.resp_builder.set_result(
                     xuanqiao.impl.InteractionDeferredBuilder(xuanqiao.ResponseType.DEFERRED_MESSAGE_CREATE, flags=flags)
                 )
             self._issued_response = True
-            await self._create_response()
+            await self.create_response()
 
-    async def _create_response(self, message: xuanqiao.Message | None = None) -> InteractionResponse:
+    async def create_response(self, message: xuanqiao.Message | None = None) -> InteractionResponse:
         """Create a new response and add it to the list of tracked responses.
 
         If an autodefer task is running, it will be cancelled, unless cancel_autodefer is False.
@@ -545,9 +549,9 @@ class Context(t.Generic[ClientT]):
         ```
 
         """
-        if self._options is None:
+        if self.options is None:
             return None
-        value = next((x.value for x in self._options if x.name == name), None)
+        value = next((x.value for x in self.options if x.name == name), None)
         if isinstance(value, xuanqiao.Snowflake) and self._interaction.resolved is not None:
             value = resolve_snowflake_value(value, opt_type, self._interaction.resolved)
         if not isinstance(value, OPTIONTYPE_TO_TYPE[opt_type]):
@@ -575,7 +579,7 @@ class Context(t.Generic[ClientT]):
         str
             The localized string.
         """
-        if not self._client._provided_locales:
+        if not self._client.provided_locales:
             msg = "The client does not have any provided locales set."
             raise RuntimeError(msg)
         if force_locale is None:
@@ -588,13 +592,13 @@ class Context(t.Generic[ClientT]):
             locale = self.guild_locale or self.locale if use_guild else self.locale
         else:
             locale = force_locale
-        if not self._client._custom_locale_provider:
+        if not self._client.custom_locale_provider:
             msg = "The client does not have a custom locale provider."
             raise RuntimeError(msg)
-        if locale not in self._client._provided_locales:
+        if locale not in self._client.provided_locales:
             locale = xuanqiao.Locale.EN_US
         request = CustomLocaleRequest(self.command, locale, self, key)
-        return self._client._custom_locale_provider(request).format(**kwargs)
+        return self._client.custom_locale_provider(request).format(**kwargs)
 
     @t.overload
     def get_type_dependency(self, type_: type[T]) -> T: ...
@@ -626,8 +630,8 @@ class Context(t.Generic[ClientT]):
             If the dependency does not exist and `default` was not provided.
         """
         if isinstance(default, xuanqiao.UndefinedType):
-            return self._injection_ctx.get_type_dependency(type_)
-        return self._injection_ctx.get_type_dependency(type_, default=default)
+            return self.injection_ctx.get_type_dependency(type_)
+        return self.injection_ctx.get_type_dependency(type_, default=default)
 
     async def get_last_response(self) -> InteractionResponse:
         """Get the last response issued to the interaction this context is proxying.
@@ -725,7 +729,7 @@ class Context(t.Generic[ClientT]):
                     role_mentions=role_mentions,
                     flags=flags,
                 )
-                response = await self._create_response(message)
+                response = await self.create_response(message)
             else:
                 glue = _ResponseGlue(
                     content=content,
@@ -744,12 +748,12 @@ class Context(t.Generic[ClientT]):
                 )
                 if not self.client.is_rest:
                     await self.interaction.create_initial_response(
-                        xuanqiao.ResponseType.MESSAGE_CREATE, **glue._to_dict()
+                        xuanqiao.ResponseType.MESSAGE_CREATE, **glue.to_dict()
                     )
                 else:
-                    self._resp_builder.set_result(glue._to_builder())
+                    self.resp_builder.set_result(glue.to_builder())
                 self._issued_response = True
-                response = await self._create_response()
+                response = await self.create_response()
             if delete_after:
                 response.delete_after(delete_after)
             return response
@@ -786,10 +790,10 @@ class Context(t.Generic[ClientT]):
                 msg = "This interaction was already issued an initial response."
                 raise RuntimeError(msg)
             if self.client.is_rest and (not self._issued_response):
-                self._resp_builder.set_result(builder)
+                self.resp_builder.set_result(builder)
                 self._issued_response = True
                 if not isinstance(builder, xuanqiao.api.InteractionModalBuilder):
-                    return await self._create_response()
+                    return await self.create_response()
                 logger.debug(f"Created a new response for command '{self.command.name}'. Initial: True")
                 return None
             if isinstance(builder, xuanqiao.api.InteractionMessageBuilder):
@@ -830,7 +834,7 @@ class Context(t.Generic[ClientT]):
                 )
             self._issued_response = True
             if not isinstance(builder, xuanqiao.api.InteractionModalBuilder):
-                return await self._create_response()
+                return await self.create_response()
             logger.debug(f"Created a new response for command '{self.command.name}'. Initial: True")
         return None
 
@@ -862,7 +866,7 @@ class Context(t.Generic[ClientT]):
                 builder = xuanqiao.impl.InteractionModalBuilder(
                     title=title, custom_id=custom_id, components=list(components)
                 )
-                self._resp_builder.set_result(builder)
+                self.resp_builder.set_result(builder)
             else:
                 await self.interaction.create_modal_response(
                     title=title, custom_id=custom_id, components=list(components)
@@ -940,7 +944,7 @@ class Context(t.Generic[ClientT]):
                     user_mentions=user_mentions,
                     role_mentions=role_mentions,
                 )
-                return await self._create_response(message)
+                return await self.create_response(message)
             msg = "This interaction was not yet issued an initial response."
             raise NoResponseIssuedError(msg)
 
@@ -967,6 +971,6 @@ class Context(t.Generic[ClientT]):
                     xuanqiao.ResponseType.DEFERRED_MESSAGE_CREATE, flags=flags
                 )
             else:
-                self._resp_builder.set_result(self._interaction.build_deferred_response().set_flags(flags))
+                self.resp_builder.set_result(self._interaction.build_deferred_response().set_flags(flags))
             self._issued_response = True
-            await self._create_response()
+            await self.create_response()

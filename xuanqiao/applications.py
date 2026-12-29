@@ -52,7 +52,7 @@ from xuanqiao import snowflakes
 from xuanqiao import undefined
 from xuanqiao import urls
 from xuanqiao import users
-from xuanqiao.intents import _FlagMethods
+from xuanqiao.intents import FlagMethods
 from xuanqiao.internal import attrs_extensions
 from xuanqiao.internal import routes
 
@@ -132,7 +132,7 @@ class _StrEnum(str, enum.Enum, metaclass=_StrEnumMeta):  # noqa: UP042
 
 
 @typing.final
-class ApplicationFlags(_FlagMethods):
+class ApplicationFlags(FlagMethods):
     """Known application flag bits."""
 
     VERIFIED_FOR_GUILD_PRESENCES = 1 << 12

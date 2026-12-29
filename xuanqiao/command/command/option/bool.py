@@ -54,7 +54,7 @@ class BoolOption(CommandOptionBase[bool, ClientT, BoolParams]):
         return OptionType.BOOLEAN
 
     @classmethod
-    def _from_params(
+    def from_params(
         cls, *, name: str, arg_name: str, is_required: bool, params: BoolParams, **kwargs: t.Any
     ) -> te.Self:
         return cls(

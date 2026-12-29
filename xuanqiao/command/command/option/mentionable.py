@@ -56,7 +56,7 @@ class MentionableOption(CommandOptionBase[xuanqiao.Role | xuanqiao.User, ClientT
         return OptionType.MENTIONABLE
 
     @classmethod
-    def _from_params(
+    def from_params(
         cls, *, name: str, arg_name: str, is_required: bool, params: MentionableParams, **kwargs: t.Any
     ) -> te.Self:
         return cls(
