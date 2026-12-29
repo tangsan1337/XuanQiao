@@ -152,6 +152,85 @@ async def test_hello_without_version_is_not_fatal(monkeypatch: pytest.MonkeyPatc
 
 
 @pytest.mark.asyncio
+async def test_connect_fails_fast_when_socket_closes_before_ready(monkeypatch: pytest.MonkeyPatch) -> None:
+    from xuanqiao.voice import errors
+
+    gateway = VoiceGateway(guild_id=1, channel_id=2, user_id=3, session_id="session", token="token", endpoint="e")
+
+    async def fake_open_socket(self: object, timeout: float) -> None:
+        gateway._closed_event.set()
+        gateway._close_code = 4006
+
+    async def fake_send_identify(self: object) -> None:
+        return None
+
+    monkeypatch.setattr(VoiceGateway, "_open_socket", fake_open_socket)
+    monkeypatch.setattr(VoiceGateway, "_send_identify", fake_send_identify)
+    with pytest.raises(errors.VoiceGatewayClosedError) as exc_info:
+        await gateway.connect(timeout=5.0)
+    assert exc_info.value.code == 4006
+
+
+@pytest.mark.asyncio
+async def test_wait_for_resume_fails_fast_when_socket_closes() -> None:
+    from xuanqiao.voice import errors
+
+    gateway = VoiceGateway(guild_id=1, channel_id=2, user_id=3, session_id="session", token="token", endpoint="e")
+    gateway._close_code = 4006
+    gateway._closed_event.set()
+    with pytest.raises(errors.VoiceGatewayClosedError) as exc_info:
+        await gateway.wait_for_resume(timeout=5.0)
+    assert exc_info.value.code == 4006
+
+
+@pytest.mark.asyncio
+async def test_wait_for_resume_times_out() -> None:
+    gateway = VoiceGateway(guild_id=1, channel_id=2, user_id=3, session_id="session", token="token", endpoint="e")
+    with pytest.raises(TimeoutError):
+        await gateway.wait_for_resume(timeout=0.01)
+
+
+@pytest.mark.asyncio
+async def test_heartbeat_ack_records_latency(monkeypatch: pytest.MonkeyPatch) -> None:
+    from xuanqiao.voice import gateway as gateway_module
+
+    now = [100.0]
+    monkeypatch.setattr(gateway_module.time, "monotonic", lambda: now[0])
+    gateway = VoiceGateway(guild_id=1, channel_id=2, user_id=3, session_id="session", token="token", endpoint="e")
+    gateway._heartbeat_sent_at = 100.0
+    now[0] = 100.25
+    await gateway._handle_json(VoiceOp.HEARTBEAT_ACK, {})
+    assert gateway.latency == pytest.approx(0.25)
+    assert gateway._missed_acks == 0
+    assert gateway._heartbeat_sent_at is None
+
+    await gateway._handle_json(VoiceOp.HEARTBEAT_ACK, {})
+    assert gateway.latency == pytest.approx(0.25)
+
+
+@pytest.mark.asyncio
+async def test_heartbeat_loop_records_send_time(monkeypatch: pytest.MonkeyPatch) -> None:
+    from xuanqiao.voice import gateway as gateway_module
+
+    gateway = VoiceGateway(guild_id=1, channel_id=2, user_id=3, session_id="session", token="token", endpoint="e")
+    gateway._heartbeat_interval = 60.0
+    sent: list[object] = []
+
+    async def fake_sleep(_delay: float) -> None:
+        return None
+
+    async def fake_send_json(_self: object, payload: object) -> None:
+        sent.append(payload)
+        gateway._closed = True
+
+    monkeypatch.setattr(gateway_module.asyncio, "sleep", fake_sleep)
+    monkeypatch.setattr(VoiceGateway, "send_json", fake_send_json)
+    await gateway._heartbeat()
+    assert len(sent) == 1
+    assert gateway._heartbeat_sent_at is not None
+
+
+@pytest.mark.asyncio
 async def test_dave_downgrade_is_logged(caplog: pytest.LogCaptureFixture) -> None:
     gateway = VoiceGateway(guild_id=1, channel_id=2, user_id=3, session_id="session", token="token", endpoint="e")
     with caplog.at_level("WARNING", logger="xuanqiao.voice.gateway"):

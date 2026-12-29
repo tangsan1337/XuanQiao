@@ -118,6 +118,7 @@ class VoiceGateway:
         "_gateway_version",
         "_guild_id",
         "_heartbeat_interval",
+        "_heartbeat_sent_at",
         "_heartbeat_task",
         "_hello_event",
         "_http",
@@ -191,6 +192,7 @@ class VoiceGateway:
         self._latency: float | None = None
         self._missed_acks = 0
         self._heartbeat_interval = 0.0
+        self._heartbeat_sent_at: float | None = None
         self._gateway_version = 0
 
         self._dave: DaveBackend | None = None
@@ -285,7 +287,8 @@ class VoiceGateway:
         try:
             await self._open_socket(timeout)
             await self._send_identify()
-            await asyncio.wait_for(self._ready_event.wait(), timeout)
+            if not await self._wait_for_event(self._ready_event, timeout=timeout):
+                self._raise_connection_failure("Ready")
             if self._fatal_error is not None:
                 raise self._fatal_error  # noqa: TRY301
             assert self._ready is not None
@@ -333,7 +336,8 @@ class VoiceGateway:
 
     async def wait_for_session_description(self, *, timeout: float = 15.0) -> VoiceSessionDescription:
         """Wait until Discord sends the transport encryption key."""
-        await asyncio.wait_for(self._session_event.wait(), timeout)
+        if not await self._wait_for_event(self._session_event, timeout=timeout):
+            self._raise_connection_failure("Session Description")
         if self._fatal_error is not None:
             raise self._fatal_error
         assert self._session is not None
@@ -379,8 +383,38 @@ class VoiceGateway:
         )
 
     async def wait_for_resume(self, *, timeout: float = 15.0) -> None:
-        """Wait for the ``Resumed`` opcode."""
-        await asyncio.wait_for(self._resumed_event.wait(), timeout)
+        """Wait for the ``Resumed`` opcode, failing fast if the socket closes."""
+        if await self._wait_for_event(self._resumed_event, timeout=timeout):
+            return
+        self._raise_connection_failure("Resumed")
+
+    async def _wait_for_event(self, event: asyncio.Event, *, timeout: float) -> bool:
+        """Wait for ``event`` or return ``False`` when the socket closes or times out."""
+        if event.is_set():
+            return True
+        if self._closed_event.is_set():
+            return False
+        waiter = asyncio.create_task(event.wait())
+        closed = asyncio.create_task(self._closed_event.wait())
+        tasks = {waiter, closed}
+        try:
+            await asyncio.wait(tasks, timeout=timeout, return_when=asyncio.FIRST_COMPLETED)
+        finally:
+            for task in tasks:
+                if not task.done():
+                    task.cancel()
+            with contextlib.suppress(asyncio.CancelledError):
+                await asyncio.gather(*tasks)
+        return event.is_set()
+
+    def _raise_connection_failure(self, stage: str) -> typing.NoReturn:
+        if self._fatal_error is not None:
+            raise self._fatal_error
+        if self._closed_event.is_set():
+            msg = f"voice gateway closed before {stage}"
+            raise errors.VoiceGatewayClosedError(self._close_code, msg)
+        msg = f"timed out waiting for the voice gateway {stage}"
+        raise TimeoutError(msg)
 
     async def close(self, code: int = 1000, reason: str = "", *, keep_dave: bool = False) -> None:
         """Close the WebSocket and release its resources.
@@ -414,7 +448,8 @@ class VoiceGateway:
             socket = self._http.ws_connect(url, max_msg_size=0, ssl=self._ssl, heartbeat=None)
         self._ws = await asyncio.wait_for(socket, timeout)
         self._reader_task = asyncio.create_task(self._reader(), name="xuanqiao-voice-gateway-reader")
-        await asyncio.wait_for(self._hello_event.wait(), _HELLO_TIMEOUT)
+        if not await self._wait_for_event(self._hello_event, timeout=_HELLO_TIMEOUT):
+            self._raise_connection_failure("Hello")
 
     async def _close_socket(self, code: int = 1000, reason: str = "") -> None:
         """Close the WebSocket and its tasks, keeping the DAVE session."""
@@ -545,6 +580,9 @@ class VoiceGateway:
             if self.on_ready is not None:
                 await self._call(self.on_ready, self._ready)
         elif op == VoiceOp.HEARTBEAT_ACK:
+            if self._heartbeat_sent_at is not None:
+                self._latency = max(0.0, time.monotonic() - self._heartbeat_sent_at)
+                self._heartbeat_sent_at = None
             self._missed_acks = 0
         elif op == VoiceOp.RESUMED:
             self._resumed_event.set()
@@ -901,6 +939,7 @@ class VoiceGateway:
                 self._missed_acks += 1
                 if self._missed_acks > 2:
                     raise errors.VoiceGatewayClosedError(4000, "voice heartbeat was not acknowledged")  # noqa: TRY301
+                self._heartbeat_sent_at = time.monotonic()
                 await self.send_json(
                     {"op": int(VoiceOp.HEARTBEAT), "d": {"t": int(time.time() * 1000), "seq_ack": self._seq}}
                 )

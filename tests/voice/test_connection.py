@@ -82,6 +82,79 @@ async def test_reconnect_skips_resume_after_a_new_session(monkeypatch: pytest.Mo
 
 
 @pytest.mark.asyncio
+async def test_move_to_disables_resume_before_requesting_move() -> None:
+    import types
+
+    connection = _make_connection()
+    connection._shard_id = 0
+    calls: list[tuple[object, object]] = []
+    seen: list[tuple[int, bool]] = []
+
+    async def update_voice_state(self: object, *, guild: object, channel: object) -> None:
+        seen.append((int(connection._channel_id), connection._resume_allowed))
+        calls.append((guild, channel))
+
+    shard = types.SimpleNamespace(update_voice_state=types.MethodType(update_voice_state, object()))
+    connection._app = types.SimpleNamespace(shards={0: shard})  # type: ignore[assignment]
+    await connection.move_to(99)
+    assert calls == [(1, 99)]
+    assert seen == [(99, False)]
+    assert connection._channel_id == 99
+    assert connection._resume_allowed is False
+    assert connection._awaiting_voice_server is True
+
+
+@pytest.mark.asyncio
+async def test_move_to_restores_channel_when_request_fails() -> None:
+    import types
+
+    connection = _make_connection()
+    connection._channel_id = 5
+    connection._shard_id = 0
+
+    async def update_voice_state(self: object, *, guild: object, channel: object) -> None:
+        raise RuntimeError("gateway send failed")
+
+    shard = types.SimpleNamespace(update_voice_state=types.MethodType(update_voice_state, object()))
+    connection._app = types.SimpleNamespace(shards={0: shard})  # type: ignore[assignment]
+    with pytest.raises(RuntimeError, match="gateway send failed"):
+        await connection.move_to(99)
+    assert connection._channel_id == 5
+    assert connection._resume_allowed is True
+    assert connection._awaiting_voice_server is False
+
+
+@pytest.mark.asyncio
+async def test_gateway_close_is_deferred_while_awaiting_voice_server_update(monkeypatch: pytest.MonkeyPatch) -> None:
+    from xuanqiao.events import voice_events
+    from xuanqiao.voice import errors
+
+    connection = _make_connection()
+    connection._awaiting_voice_server = True
+    scheduled: list[bool] = []
+
+    def fake_schedule(self: object) -> None:
+        scheduled.append(True)
+
+    monkeypatch.setattr(connection_module.VoiceConnectionImpl, "_schedule_reconnect", fake_schedule)
+    await connection._on_gateway_closed(errors.VoiceGatewayClosedError(1006, "transport lost"))
+    assert scheduled == []
+
+    event = voice_events.VoiceServerUpdateEvent(
+        app=None,  # type: ignore[arg-type]
+        shard=None,  # type: ignore[arg-type]
+        guild_id=1,
+        token="new-token",
+        raw_endpoint="new.example.discord.media:443",
+    )
+    await connection.notify(event)
+    assert connection._awaiting_voice_server is False
+    assert connection._token == "new-token"
+    assert connection._endpoint == "wss://new.example.discord.media:443"
+    assert scheduled == [True]
+
+
+@pytest.mark.asyncio
 async def test_expired_session_falls_back_to_identify(monkeypatch: pytest.MonkeyPatch) -> None:
     from xuanqiao.voice import errors
 

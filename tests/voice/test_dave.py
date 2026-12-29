@@ -135,6 +135,35 @@ def test_libdave_backend_basics() -> None:
         backend.close()
 
 
+def test_libdave_reinit_reinitialises_session_with_group_id(monkeypatch: pytest.MonkeyPatch) -> None:
+    from xuanqiao.voice.dave import libdave_backend
+
+    initialised: list[tuple[object, int, int, bytes]] = []
+    cleared: list[bool] = []
+
+    class FakeLib:
+        def daveSessionInit(self, session: object, version: int, channel_id: int, user_id: bytes) -> None:
+            initialised.append((session, version, channel_id, user_id))
+
+    backend = object.__new__(libdave_backend.LibdaveBackend)
+    backend._lib = FakeLib()
+    backend._session = object()
+    backend._user_id = 1
+    backend._channel_id = 2
+    backend._pending_transition = 9
+    backend._pending_version = 0
+    backend._ready = True
+    session = backend._session
+    monkeypatch.setattr(libdave_backend.LibdaveBackend, "_clear_media_state", lambda _self: cleared.append(True))
+    backend.reinit(protocol_version=1, user_id=123, channel_id=456)
+    assert cleared == [True]
+    assert initialised == [(session, 1, 456, b"123")]
+    assert backend._user_id == 123
+    assert backend._channel_id == 456
+    assert backend._pending_transition is None
+    assert backend._pending_version == 1
+
+
 def test_libdave_process_proposals_reincludes_operation(monkeypatch: pytest.MonkeyPatch) -> None:
     from xuanqiao.voice.dave import backend as backend_module
     from xuanqiao.voice.dave import libdave_backend

@@ -23,6 +23,7 @@ import contextlib
 import logging
 import typing
 
+from xuanqiao import observability
 from xuanqiao import snowflakes
 from xuanqiao.api import voice as voice_api
 from xuanqiao.voice import audio
@@ -53,6 +54,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
 
     __slots__ = (
         "_app",
+        "_awaiting_voice_server",
         "_channel_id",
         "_closed",
         "_closed_future",
@@ -97,6 +99,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         self._reconnect_lock = asyncio.Lock()
         self._reconnect_task: asyncio.Task[None] | None = None
         self._resume_allowed = True
+        self._awaiting_voice_server = False
         self._dave_config = dave.DaveConfig()
         self._enable_dave = True
         self._timeout = 15.0
@@ -160,6 +163,10 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         return self
 
     async def _connect(self) -> None:
+        # Long-lived voice tasks must not inherit the receive timestamp of the
+        # gateway event that triggered them; otherwise their later events would
+        # be reported with a bogus dispatch delay.
+        observability.EVENT_RECEIVED_AT.set(None)
         gateway = VoiceGateway(
             guild_id=int(self._guild_id),
             channel_id=int(self._channel_id),
@@ -192,6 +199,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
 
         self._player = audio.AudioPlayer(media.send_audio, on_speaking=self._set_speaking)
         self._resume_allowed = True
+        self._awaiting_voice_server = False
         self._connected.set()
         _LOGGER.debug(
             "voice connection ready for guild %s channel %s (ssrc=%s, mode=%s, dave=%s)",
@@ -276,8 +284,25 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
             msg = "moving a voice connection requires a gateway application"
             raise errors.VoiceStateError(msg)
         shard = self._app.shards[self._shard_id]
-        await shard.update_voice_state(guild=self._guild_id, channel=channel)
-        self._channel_id = snowflakes.Snowflake(channel)
+        target = snowflakes.Snowflake(channel)
+        if target == self._channel_id:
+            return
+        previous_channel = self._channel_id
+        previous_resume = self._resume_allowed
+        previous_awaiting = self._awaiting_voice_server
+        # A new channel starts a new voice server session; the old session
+        # cannot be resumed. The old voice socket may close before the new
+        # VOICE_SERVER_UPDATE arrives, so defer reconnecting until it does.
+        self._channel_id = target
+        self._resume_allowed = False
+        self._awaiting_voice_server = True
+        try:
+            await shard.update_voice_state(guild=self._guild_id, channel=target)
+        except Exception:
+            self._channel_id = previous_channel
+            self._resume_allowed = previous_resume
+            self._awaiting_voice_server = previous_awaiting
+            raise
 
     async def join(self) -> None:
         """Wait for the connection to close."""
@@ -297,6 +322,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
             if event.state.channel_id != self._channel_id:
                 self._channel_id = event.state.channel_id
                 self._resume_allowed = False
+                self._awaiting_voice_server = True
                 if event.state.session_id:
                     self._session_id = event.state.session_id
                 # The matching VOICE_SERVER_UPDATE (which follows a move) carries
@@ -313,6 +339,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
             # A new voice server update means a new session: resume is no longer
             # valid, the connection has to identify from scratch.
             self._resume_allowed = False
+            self._awaiting_voice_server = False
             self._schedule_reconnect()
 
     # ------------------------------------------------------------------
@@ -405,6 +432,9 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         if self._disconnecting or self._closed:
             return
         _LOGGER.debug("voice gateway closed (reason=%r)", reason)
+        if self._awaiting_voice_server:
+            _LOGGER.debug("ignoring voice gateway close while waiting for VOICE_SERVER_UPDATE")
+            return
         if isinstance(reason, errors.VoiceGatewayClosedError) and not reason.can_reconnect:
             if reason.code in {4006, 4009}:
                 # The old session cannot be resumed, but the voice server still

@@ -84,6 +84,7 @@ class LibdaveBackend:
     """A DAVE session implemented by Discord's official libdave."""
 
     __slots__ = (
+        "_channel_id",
         "_closed",
         "_decryptors",
         "_encryptor",
@@ -117,6 +118,7 @@ class LibdaveBackend:
         self._failures: list[str] = []
         self._failure_callback = _FailureCallback(self._on_failure)
         self._user_id = user_id
+        self._channel_id = channel_id
         self._ssrc = 0
         self._closed = False
         self._passthrough = True
@@ -194,11 +196,17 @@ class LibdaveBackend:
         self._lib.daveEncryptorAssignSsrcToCodec(self._encryptor, ssrc, _CODEC_OPUS)
 
     def reinit(self, *, protocol_version: int, user_id: int, channel_id: int, key_pair: object | None = None) -> None:
-        del user_id, channel_id, key_pair
-        self.reset()
+        del key_pair
+        self._user_id = user_id
+        self._channel_id = channel_id
         self._pending_transition = None
         self._pending_version = protocol_version
-        self.set_protocol_version(protocol_version)
+        # ``daveSessionReset`` clears the group ID and leaf node, so a fresh
+        # group for the new epoch has to go through ``daveSessionInit`` again.
+        # It resets the MLS session internally while keeping the external
+        # sender, which is what creates the pending group.
+        self._clear_media_state()
+        self._lib.daveSessionInit(self._session, protocol_version, channel_id, str(user_id).encode())
 
     def set_external_sender(self, data: bytes) -> None:
         self._lib.daveSessionSetExternalSender(self._session, _bytes_buffer(data), len(data))
@@ -288,6 +296,9 @@ class LibdaveBackend:
 
     def reset(self) -> None:
         self._lib.daveSessionReset(self._session)
+        self._clear_media_state()
+
+    def _clear_media_state(self) -> None:
         self._ready = False
         for handle in self._pending_ratchets.values():
             self._lib.daveKeyRatchetDestroy(handle)
