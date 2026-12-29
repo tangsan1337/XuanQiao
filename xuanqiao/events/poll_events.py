@@ -25,13 +25,29 @@ if typing.TYPE_CHECKING:
 class BasePollVoteEvent(shard_events.ShardEvent):
     """Common fields of poll vote events."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     user_id: snowflakes.Snowflake = attrs.field()
     channel_id: snowflakes.Snowflake = attrs.field()
     message_id: snowflakes.Snowflake = attrs.field()
     guild_id: snowflakes.Snowflake | None = attrs.field()
     answer_id: int = attrs.field()
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy

@@ -50,7 +50,7 @@ class ScheduledEventEvent(shard_events.ShardEvent, abc.ABC):
 class ScheduledEventCreateEvent(ScheduledEventEvent):
     """A scheduled event was created."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     event: scheduled_events.ScheduledEvent = attrs.field()
 
     @property
@@ -62,6 +62,14 @@ class ScheduledEventCreateEvent(ScheduledEventEvent):
     @typing_extensions.override
     def event_id(self) -> snowflakes.Snowflake:
         return self.event.id
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
 
 
 @attrs_extensions.with_copy
@@ -70,7 +78,7 @@ class ScheduledEventCreateEvent(ScheduledEventEvent):
 class ScheduledEventDeleteEvent(ScheduledEventEvent):
     """A scheduled event was deleted."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     event: scheduled_events.ScheduledEvent = attrs.field()
 
     @property
@@ -82,6 +90,14 @@ class ScheduledEventDeleteEvent(ScheduledEventEvent):
     @typing_extensions.override
     def event_id(self) -> snowflakes.Snowflake:
         return self.event.id
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
 
 
 @attrs_extensions.with_copy
@@ -90,7 +106,7 @@ class ScheduledEventDeleteEvent(ScheduledEventEvent):
 class ScheduledEventUpdateEvent(ScheduledEventEvent):
     """A scheduled event was updated."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     event: scheduled_events.ScheduledEvent = attrs.field()
 
     @property
@@ -103,6 +119,14 @@ class ScheduledEventUpdateEvent(ScheduledEventEvent):
     def event_id(self) -> snowflakes.Snowflake:
         return self.event.id
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
 
 @attrs_extensions.with_copy
 @attrs.define(kw_only=True, weakref_slot=False)
@@ -110,11 +134,35 @@ class ScheduledEventUpdateEvent(ScheduledEventEvent):
 class ScheduledEventUserAddEvent(ScheduledEventEvent):
     """A user subscribed to a scheduled event."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    event_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _event_id: snowflakes.Snowflake = attrs.field(alias="event_id")
     user_id: snowflakes.Snowflake = attrs.field()
     guild_id: snowflakes.Snowflake = attrs.field()
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def event_id(self) -> snowflakes.Snowflake:
+        return self._event_id
+
+    @event_id.setter
+    def event_id(self, value: snowflakes.Snowflake) -> None:
+        self._event_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -123,8 +171,32 @@ class ScheduledEventUserAddEvent(ScheduledEventEvent):
 class ScheduledEventUserRemoveEvent(ScheduledEventEvent):
     """A user unsubscribed from a scheduled event."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    event_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _event_id: snowflakes.Snowflake = attrs.field(alias="event_id")
     user_id: snowflakes.Snowflake = attrs.field()
     guild_id: snowflakes.Snowflake = attrs.field()
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def event_id(self) -> snowflakes.Snowflake:
+        return self._event_id
+
+    @event_id.setter
+    def event_id(self, value: snowflakes.Snowflake) -> None:
+        self._event_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value

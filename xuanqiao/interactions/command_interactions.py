@@ -84,7 +84,6 @@ class CommandInteraction(
 ):
     """An application command interaction."""
 
-    app_permissions: permissions_.Permissions = attrs.field(eq=False, hash=False, repr=False)
     options: typing.Sequence[CommandInteractionOption] = attrs.field(eq=False, hash=False, repr=True)
     resolved: base_interactions.ResolvedOptionData | None = attrs.field(eq=False, hash=False, repr=False)
     target_id: snowflakes.Snowflake | None = attrs.field(default=None, eq=False, hash=False, repr=True)
@@ -96,6 +95,14 @@ class CommandInteraction(
     def build_deferred_response(self) -> special_endpoints.InteractionDeferredBuilder:
         """Create a deferred message response builder."""
         return self.app.rest.interaction_deferred_builder(base_interactions.ResponseType.DEFERRED_MESSAGE_CREATE)
+
+    @property
+    def app_permissions(self) -> permissions_.Permissions:
+        return typing.cast("permissions_.Permissions", self._app_permissions)
+
+    @app_permissions.setter
+    def app_permissions(self, value: permissions_.Permissions | None) -> None:
+        self._app_permissions = value
 
 
 @attrs_extensions.with_copy

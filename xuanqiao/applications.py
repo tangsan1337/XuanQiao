@@ -113,7 +113,10 @@ class _StrEnumMeta(enum.EnumMeta):
         cls, value: object = None, names: object = None, *args: object, **kwargs: object
     ) -> _StrEnum | type[enum.Enum]:
         try:
-            result = super().__call__(value, names, *args, **kwargs)  # type: ignore[call-overload]
+            if names is None:
+                result = super().__call__(value, *args, **kwargs)  # type: ignore[call-overload]
+            else:
+                result = super().__call__(value, names, *args, **kwargs)  # type: ignore[call-overload]
         except ValueError:
             if names is not None or args or kwargs:
                 raise
@@ -394,7 +397,7 @@ class Team(snowflakes.Unique):
     app: traits.RESTAware = attrs.field(
         repr=False, eq=False, hash=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
     )
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     name: str = attrs.field(hash=False, eq=False, repr=True)
     icon_hash: str | None = attrs.field(eq=False, hash=False, repr=False)
     members: typing.Mapping[snowflakes.Snowflake, TeamMember] = attrs.field(eq=False, hash=False, repr=False)
@@ -418,6 +421,14 @@ class Team(snowflakes.Unique):
         return routes.CDN_TEAM_ICON.compile_to_file(
             urls.CDN_URL, team_id=self.id, hash=self.icon_hash, size=size, file_format=file_format, lossless=lossless
         )
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
 
 
 @attrs_extensions.with_copy

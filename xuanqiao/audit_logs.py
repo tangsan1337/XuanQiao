@@ -75,7 +75,10 @@ class _AuditLogChangeKeyMeta(enum.EnumMeta):
         cls, value: object = None, names: object = None, *args: object, **kwargs: object
     ) -> AuditLogChangeKey | type[enum.Enum]:
         try:
-            result = super().__call__(value, names, *args, **kwargs)  # type: ignore[call-overload]
+            if names is None:
+                result = super().__call__(value, *args, **kwargs)  # type: ignore[call-overload]
+            else:
+                result = super().__call__(value, names, *args, **kwargs)  # type: ignore[call-overload]
         except ValueError:
             if names is not None or args or kwargs:
                 raise
@@ -287,9 +290,17 @@ class BaseAuditLogEntryInfo:
 class ChannelOverwriteEntryInfo(BaseAuditLogEntryInfo, snowflakes.Unique):
     """Options for channel permission overwrite entries."""
 
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     type: channels.PermissionOverwriteType | int = attrs.field(repr=True)
     role_name: str | None = attrs.field(repr=True)
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
 
 
 @attrs_extensions.with_copy
@@ -404,7 +415,7 @@ class AuditLogEntry(snowflakes.Unique):
     app: traits.RESTAware = attrs.field(
         repr=False, eq=False, hash=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
     )
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     guild_id: snowflakes.Snowflake = attrs.field(eq=False, hash=False, repr=True)
     target_id: snowflakes.Snowflake | None = attrs.field(eq=False, hash=False, repr=True)
     changes: typing.Sequence[AuditLogChange] = attrs.field(eq=False, hash=False, repr=False)
@@ -418,6 +429,14 @@ class AuditLogEntry(snowflakes.Unique):
         if self.user_id is None:
             return None
         return await self.app.rest.fetch_user(self.user_id)
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
 
 
 @attrs_extensions.with_copy

@@ -206,14 +206,14 @@ class ExecutableWebhook(abc.ABC):
 class PartialWebhook(snowflakes.Unique):
     """Base webhook model carrying the common webhook fields."""
 
-    app: traits.RESTAware = attrs.field(
-        repr=False, eq=False, hash=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
+    _app: traits.RESTAware = attrs.field(
+        alias="app", repr=False, eq=False, hash=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
     )
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     type: WebhookType | int = attrs.field(eq=False, hash=False, repr=True)
     name: str = attrs.field(eq=False, hash=False, repr=True)
     avatar_hash: str | None = attrs.field(eq=False, hash=False, repr=False)
-    application_id: snowflakes.Snowflake | None = attrs.field(eq=False, hash=False, repr=False)
+    _application_id: snowflakes.Snowflake | None = attrs.field(alias="application_id", eq=False, hash=False, repr=False)
 
     @typing_extensions.override
     def __str__(self) -> str:
@@ -256,6 +256,30 @@ class PartialWebhook(snowflakes.Unique):
             lossless=lossless,
         )
 
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
+
+    @property
+    def application_id(self) -> snowflakes.Snowflake | None:
+        return self._application_id
+
+    @application_id.setter
+    def application_id(self, value: snowflakes.Snowflake | None) -> None:
+        self._application_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
+
 
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)
 class IncomingWebhook(PartialWebhook, ExecutableWebhook):
@@ -264,7 +288,7 @@ class IncomingWebhook(PartialWebhook, ExecutableWebhook):
     channel_id: snowflakes.Snowflake = attrs.field(eq=False, hash=False, repr=True)
     guild_id: snowflakes.Snowflake = attrs.field(eq=False, hash=False, repr=True)
     author: users_.User | None = attrs.field(eq=False, hash=False, repr=True)
-    token: str | None = attrs.field(eq=False, hash=False, repr=False)
+    _token: str | None = attrs.field(alias="token", eq=False, hash=False, repr=False)
 
     @property
     @typing_extensions.override
@@ -330,6 +354,14 @@ class IncomingWebhook(PartialWebhook, ExecutableWebhook):
         assert isinstance(webhook, IncomingWebhook)
         return webhook
 
+    @property
+    def token(self) -> str | None:
+        return self._token
+
+    @token.setter
+    def token(self, value: str | None) -> None:
+        self._token = value
+
 
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)
 class ChannelFollowerWebhook(PartialWebhook):
@@ -375,4 +407,10 @@ class ChannelFollowerWebhook(PartialWebhook):
 class ApplicationWebhook(PartialWebhook):
     """An application webhook created by the interactions flow."""
 
-    application_id: snowflakes.Snowflake = attrs.field()
+    @property
+    def application_id(self) -> snowflakes.Snowflake:
+        return typing.cast("snowflakes.Snowflake", self._application_id)
+
+    @application_id.setter
+    def application_id(self, value: snowflakes.Snowflake | None) -> None:
+        self._application_id = value

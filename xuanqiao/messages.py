@@ -110,7 +110,10 @@ class _StrEnumMeta(enum.EnumMeta):
         cls, value: object = None, names: object = None, *args: object, **kwargs: object
     ) -> _StrEnum | type[enum.Enum]:
         try:
-            result = super().__call__(value, names, *args, **kwargs)  # type: ignore[call-overload]
+            if names is None:
+                result = super().__call__(value, *args, **kwargs)  # type: ignore[call-overload]
+            else:
+                result = super().__call__(value, names, *args, **kwargs)  # type: ignore[call-overload]
         except ValueError:
             if names is not None or args or kwargs:
                 raise
@@ -237,9 +240,9 @@ class AttachmentFlag(FlagMethods):
 class Attachment(snowflakes.Unique, files.WebResource):
     """A file attached to a message."""
 
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
-    url: str = attrs.field(hash=False, eq=False, repr=True)
-    filename: str = attrs.field(hash=False, eq=False, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
+    _url: str = attrs.field(alias="url", hash=False, eq=False, repr=True)
+    _filename: str = attrs.field(alias="filename", hash=False, eq=False, repr=True)
     title: str | None = attrs.field(hash=False, eq=False, repr=True)
     description: str | None = attrs.field(hash=False, eq=False, repr=True)
     media_type: str | None = attrs.field(hash=False, eq=False, repr=True)
@@ -257,6 +260,30 @@ class Attachment(snowflakes.Unique, files.WebResource):
     @typing_extensions.override
     def __str__(self) -> str:
         return self.filename
+
+    @property
+    def url(self) -> str:
+        return self._url
+
+    @url.setter
+    def url(self, value: str) -> None:
+        self._url = value
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
+
+    @property
+    def filename(self) -> str:
+        return self._filename
+
+    @filename.setter
+    def filename(self, value: str) -> None:
+        self._filename = value
 
 
 @typing.final
@@ -418,16 +445,20 @@ class PartialMessage(snowflakes.Unique):
     app: traits.RESTAware = attrs.field(
         repr=False, eq=False, hash=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
     )
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     channel_id: snowflakes.Snowflake = attrs.field(hash=False, eq=False, repr=True)
     guild_id: snowflakes.Snowflake | None = attrs.field(hash=False, eq=False, repr=True)
-    author: undefined.UndefinedOr[users_.User] = attrs.field(hash=False, eq=False, repr=True)
-    actor: undefined.UndefinedNoneOr[users_.User] = attrs.field(hash=False, eq=False, repr=False)
-    member: undefined.UndefinedNoneOr[guilds.Member] = attrs.field(hash=False, eq=False, repr=False)
-    content: undefined.UndefinedNoneOr[str] = attrs.field(hash=False, eq=False, repr=False)
-    timestamp: undefined.UndefinedOr[datetime.datetime] = attrs.field(hash=False, eq=False, repr=False)
-    edited_timestamp: undefined.UndefinedNoneOr[datetime.datetime] = attrs.field(hash=False, eq=False, repr=False)
-    is_tts: undefined.UndefinedOr[bool] = attrs.field(hash=False, eq=False, repr=False)
+    _author: undefined.UndefinedOr[users_.User] = attrs.field(alias="author", hash=False, eq=False, repr=True)
+    _actor: undefined.UndefinedNoneOr[users_.User] = attrs.field(alias="actor", hash=False, eq=False, repr=False)
+    _member: undefined.UndefinedNoneOr[guilds.Member] = attrs.field(alias="member", hash=False, eq=False, repr=False)
+    _content: undefined.UndefinedNoneOr[str] = attrs.field(alias="content", hash=False, eq=False, repr=False)
+    _timestamp: undefined.UndefinedOr[datetime.datetime] = attrs.field(
+        alias="timestamp", hash=False, eq=False, repr=False
+    )
+    _edited_timestamp: undefined.UndefinedNoneOr[datetime.datetime] = attrs.field(
+        alias="edited_timestamp", hash=False, eq=False, repr=False
+    )
+    _is_tts: undefined.UndefinedOr[bool] = attrs.field(alias="is_tts", hash=False, eq=False, repr=False)
     user_mentions: undefined.UndefinedOr[typing.Mapping[snowflakes.Snowflake, users_.User]] = attrs.field(
         hash=False, eq=False, repr=False
     )
@@ -438,26 +469,44 @@ class PartialMessage(snowflakes.Unique):
         attrs.field(hash=False, eq=False, repr=False)
     )
     mentions_everyone: undefined.UndefinedOr[bool] = attrs.field(hash=False, eq=False, repr=False)
-    attachments: undefined.UndefinedOr[typing.Sequence[Attachment]] = attrs.field(hash=False, eq=False, repr=False)
-    embeds: undefined.UndefinedOr[typing.Sequence[embeds_.Embed]] = attrs.field(hash=False, eq=False, repr=False)
-    poll: undefined.UndefinedNoneOr[polls_.Poll] = attrs.field(hash=False, eq=False, repr=False)
-    reactions: undefined.UndefinedOr[typing.Sequence[Reaction]] = attrs.field(hash=False, eq=False, repr=False)
-    is_pinned: undefined.UndefinedOr[bool] = attrs.field(hash=False, eq=False, repr=False)
-    webhook_id: undefined.UndefinedNoneOr[snowflakes.Snowflake] = attrs.field(hash=False, eq=False, repr=False)
-    type: undefined.UndefinedOr[MessageType | int] = attrs.field(hash=False, eq=False, repr=False)
-    activity: undefined.UndefinedNoneOr[MessageActivity] = attrs.field(hash=False, eq=False, repr=False)
-    application: undefined.UndefinedNoneOr[MessageApplication] = attrs.field(hash=False, eq=False, repr=False)
-    message_reference: undefined.UndefinedNoneOr[MessageReference] = attrs.field(hash=False, eq=False, repr=False)
-    flags: undefined.UndefinedOr[MessageFlag] = attrs.field(hash=False, eq=False, repr=False)
-    stickers: undefined.UndefinedOr[typing.Sequence[stickers_.PartialSticker]] = attrs.field(
-        hash=False, eq=False, repr=False
+    _attachments: undefined.UndefinedOr[typing.Sequence[Attachment]] = attrs.field(
+        alias="attachments", hash=False, eq=False, repr=False
     )
-    nonce: undefined.UndefinedNoneOr[str] = attrs.field(hash=False, eq=False, repr=False)
-    referenced_message: undefined.UndefinedNoneOr[PartialMessage] = attrs.field(hash=False, eq=False, repr=False)
+    _embeds: undefined.UndefinedOr[typing.Sequence[embeds_.Embed]] = attrs.field(
+        alias="embeds", hash=False, eq=False, repr=False
+    )
+    _poll: undefined.UndefinedNoneOr[polls_.Poll] = attrs.field(alias="poll", hash=False, eq=False, repr=False)
+    _reactions: undefined.UndefinedOr[typing.Sequence[Reaction]] = attrs.field(
+        alias="reactions", hash=False, eq=False, repr=False
+    )
+    _is_pinned: undefined.UndefinedOr[bool] = attrs.field(alias="is_pinned", hash=False, eq=False, repr=False)
+    _webhook_id: undefined.UndefinedNoneOr[snowflakes.Snowflake] = attrs.field(
+        alias="webhook_id", hash=False, eq=False, repr=False
+    )
+    _type: undefined.UndefinedOr[MessageType | int] = attrs.field(alias="type", hash=False, eq=False, repr=False)
+    _activity: undefined.UndefinedNoneOr[MessageActivity] = attrs.field(
+        alias="activity", hash=False, eq=False, repr=False
+    )
+    _application: undefined.UndefinedNoneOr[MessageApplication] = attrs.field(
+        alias="application", hash=False, eq=False, repr=False
+    )
+    _message_reference: undefined.UndefinedNoneOr[MessageReference] = attrs.field(
+        alias="message_reference", hash=False, eq=False, repr=False
+    )
+    _flags: undefined.UndefinedOr[MessageFlag] = attrs.field(alias="flags", hash=False, eq=False, repr=False)
+    _stickers: undefined.UndefinedOr[typing.Sequence[stickers_.PartialSticker]] = attrs.field(
+        alias="stickers", hash=False, eq=False, repr=False
+    )
+    _nonce: undefined.UndefinedNoneOr[str] = attrs.field(alias="nonce", hash=False, eq=False, repr=False)
+    _referenced_message: undefined.UndefinedNoneOr[PartialMessage] = attrs.field(
+        alias="referenced_message", hash=False, eq=False, repr=False
+    )
     message_snapshots: typing.Sequence[MessageSnapshot] = attrs.field(hash=False, eq=False, repr=False)
-    application_id: undefined.UndefinedNoneOr[snowflakes.Snowflake] = attrs.field(hash=False, eq=False, repr=False)
-    components: undefined.UndefinedOr[typing.Sequence[component_models.TopLevelComponentTypesT]] = attrs.field(
-        hash=False, eq=False, repr=False
+    _application_id: undefined.UndefinedNoneOr[snowflakes.Snowflake] = attrs.field(
+        alias="application_id", hash=False, eq=False, repr=False
+    )
+    _components: undefined.UndefinedOr[typing.Sequence[component_models.TopLevelComponentTypesT]] = attrs.field(
+        alias="components", hash=False, eq=False, repr=False
     )
     interaction_metadata: base_interactions.PartialInteractionMetadata | None = attrs.field(
         hash=False, eq=False, repr=False
@@ -686,39 +735,394 @@ class PartialMessage(snowflakes.Unique):
                 channel=self.channel_id, message=self.id, emoji=emoji, emoji_id=emoji_id
             )
 
+    @property
+    def webhook_id(self) -> undefined.UndefinedNoneOr[snowflakes.Snowflake]:
+        return self._webhook_id
+
+    @webhook_id.setter
+    def webhook_id(self, value: undefined.UndefinedNoneOr[snowflakes.Snowflake]) -> None:
+        self._webhook_id = value
+
+    @property
+    def type(self) -> undefined.UndefinedOr[MessageType | int]:
+        return self._type
+
+    @type.setter  # noqa: A003
+    def type(self, value: undefined.UndefinedOr[MessageType | int]) -> None:
+        self._type = value
+
+    @property
+    def timestamp(self) -> undefined.UndefinedOr[datetime.datetime]:
+        return self._timestamp
+
+    @timestamp.setter
+    def timestamp(self, value: undefined.UndefinedOr[datetime.datetime]) -> None:
+        self._timestamp = value
+
+    @property
+    def stickers(self) -> undefined.UndefinedOr[typing.Sequence[stickers_.PartialSticker]]:
+        return self._stickers
+
+    @stickers.setter
+    def stickers(self, value: undefined.UndefinedOr[typing.Sequence[stickers_.PartialSticker]]) -> None:
+        self._stickers = value
+
+    @property
+    def referenced_message(self) -> undefined.UndefinedNoneOr[PartialMessage]:
+        return self._referenced_message
+
+    @referenced_message.setter
+    def referenced_message(self, value: undefined.UndefinedNoneOr[PartialMessage]) -> None:
+        self._referenced_message = value
+
+    @property
+    def reactions(self) -> undefined.UndefinedOr[typing.Sequence[Reaction]]:
+        return self._reactions
+
+    @reactions.setter
+    def reactions(self, value: undefined.UndefinedOr[typing.Sequence[Reaction]]) -> None:
+        self._reactions = value
+
+    @property
+    def poll(self) -> undefined.UndefinedNoneOr[polls_.Poll]:
+        return self._poll
+
+    @poll.setter
+    def poll(self, value: undefined.UndefinedNoneOr[polls_.Poll]) -> None:
+        self._poll = value
+
+    @property
+    def nonce(self) -> undefined.UndefinedNoneOr[str]:
+        return self._nonce
+
+    @nonce.setter
+    def nonce(self, value: undefined.UndefinedNoneOr[str]) -> None:
+        self._nonce = value
+
+    @property
+    def message_reference(self) -> undefined.UndefinedNoneOr[MessageReference]:
+        return self._message_reference
+
+    @message_reference.setter
+    def message_reference(self, value: undefined.UndefinedNoneOr[MessageReference]) -> None:
+        self._message_reference = value
+
+    @property
+    def member(self) -> undefined.UndefinedNoneOr[guilds.Member]:
+        return self._member
+
+    @member.setter
+    def member(self, value: undefined.UndefinedNoneOr[guilds.Member]) -> None:
+        self._member = value
+
+    @property
+    def is_tts(self) -> undefined.UndefinedOr[bool]:
+        return self._is_tts
+
+    @is_tts.setter
+    def is_tts(self, value: undefined.UndefinedOr[bool]) -> None:
+        self._is_tts = value
+
+    @property
+    def is_pinned(self) -> undefined.UndefinedOr[bool]:
+        return self._is_pinned
+
+    @is_pinned.setter
+    def is_pinned(self, value: undefined.UndefinedOr[bool]) -> None:
+        self._is_pinned = value
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
+
+    @property
+    def flags(self) -> undefined.UndefinedOr[MessageFlag]:
+        return self._flags
+
+    @flags.setter
+    def flags(self, value: undefined.UndefinedOr[MessageFlag]) -> None:
+        self._flags = value
+
+    @property
+    def embeds(self) -> undefined.UndefinedOr[typing.Sequence[embeds_.Embed]]:
+        return self._embeds
+
+    @embeds.setter
+    def embeds(self, value: undefined.UndefinedOr[typing.Sequence[embeds_.Embed]]) -> None:
+        self._embeds = value
+
+    @property
+    def edited_timestamp(self) -> undefined.UndefinedNoneOr[datetime.datetime]:
+        return self._edited_timestamp
+
+    @edited_timestamp.setter
+    def edited_timestamp(self, value: undefined.UndefinedNoneOr[datetime.datetime]) -> None:
+        self._edited_timestamp = value
+
+    @property
+    def content(self) -> undefined.UndefinedNoneOr[str]:
+        return self._content
+
+    @content.setter
+    def content(self, value: undefined.UndefinedNoneOr[str]) -> None:
+        self._content = value
+
+    @property
+    def components(self) -> undefined.UndefinedOr[typing.Sequence[component_models.TopLevelComponentTypesT]]:
+        return self._components
+
+    @components.setter
+    def components(
+        self, value: undefined.UndefinedOr[typing.Sequence[component_models.TopLevelComponentTypesT]]
+    ) -> None:
+        self._components = value
+
+    @property
+    def author(self) -> undefined.UndefinedOr[users_.User]:
+        return self._author
+
+    @author.setter
+    def author(self, value: undefined.UndefinedOr[users_.User]) -> None:
+        self._author = value
+
+    @property
+    def attachments(self) -> undefined.UndefinedOr[typing.Sequence[Attachment]]:
+        return self._attachments
+
+    @attachments.setter
+    def attachments(self, value: undefined.UndefinedOr[typing.Sequence[Attachment]]) -> None:
+        self._attachments = value
+
+    @property
+    def application_id(self) -> undefined.UndefinedNoneOr[snowflakes.Snowflake]:
+        return self._application_id
+
+    @application_id.setter
+    def application_id(self, value: undefined.UndefinedNoneOr[snowflakes.Snowflake]) -> None:
+        self._application_id = value
+
+    @property
+    def application(self) -> undefined.UndefinedNoneOr[MessageApplication]:
+        return self._application
+
+    @application.setter
+    def application(self, value: undefined.UndefinedNoneOr[MessageApplication]) -> None:
+        self._application = value
+
+    @property
+    def actor(self) -> undefined.UndefinedNoneOr[users_.User]:
+        return self._actor
+
+    @actor.setter
+    def actor(self, value: undefined.UndefinedNoneOr[users_.User]) -> None:
+        self._actor = value
+
+    @property
+    def activity(self) -> undefined.UndefinedNoneOr[MessageActivity]:
+        return self._activity
+
+    @activity.setter
+    def activity(self, value: undefined.UndefinedNoneOr[MessageActivity]) -> None:
+        self._activity = value
+
 
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)
 class Message(PartialMessage):
     """A fully resolved Discord message."""
 
-    author: users_.User = attrs.field(hash=False, eq=False, repr=True)
-    actor: users_.User | None = attrs.field(hash=False, eq=False, repr=False)
-    member: guilds.Member | None = attrs.field(hash=False, eq=False, repr=False)
     channel_type: channels_.ChannelType | int | None = attrs.field(hash=False, eq=False, repr=False)
-    content: str | None = attrs.field(hash=False, eq=False, repr=False)
-    timestamp: datetime.datetime = attrs.field(hash=False, eq=False, repr=False)
-    edited_timestamp: datetime.datetime | None = attrs.field(hash=False, eq=False, repr=False)
-    is_tts: bool = attrs.field(hash=False, eq=False, repr=False)
-    attachments: typing.Sequence[Attachment] = attrs.field(hash=False, eq=False, repr=False)
-    embeds: typing.Sequence[embeds_.Embed] = attrs.field(hash=False, eq=False, repr=False)
-    poll: polls_.Poll | None = attrs.field(hash=False, eq=False, repr=False)
-    reactions: typing.Sequence[Reaction] = attrs.field(hash=False, eq=False, repr=False)
-    is_pinned: bool = attrs.field(hash=False, eq=False, repr=False)
-    webhook_id: snowflakes.Snowflake | None = attrs.field(hash=False, eq=False, repr=False)
-    type: MessageType | int = attrs.field(hash=False, eq=False, repr=False)
-    activity: MessageActivity | None = attrs.field(hash=False, eq=False, repr=False)
-    application: MessageApplication | None = attrs.field(hash=False, eq=False, repr=False)
-    message_reference: MessageReference | None = attrs.field(hash=False, eq=False, repr=False)
-    flags: MessageFlag = attrs.field(hash=False, eq=False, repr=True)
-    stickers: typing.Sequence[stickers_.PartialSticker] = attrs.field(hash=False, eq=False, repr=False)
-    nonce: str | None = attrs.field(hash=False, eq=False, repr=False)
-    referenced_message: PartialMessage | None = attrs.field(hash=False, eq=False, repr=False)
     message_snapshots: typing.Sequence[MessageSnapshot] = attrs.field(hash=False, eq=False, repr=False)
-    application_id: snowflakes.Snowflake | None = attrs.field(hash=False, eq=False, repr=False)
-    components: typing.Sequence[component_models.TopLevelComponentTypesT] = attrs.field(
-        hash=False, eq=False, repr=False
-    )
     thread: channels_.GuildThreadChannel | None = attrs.field(hash=False, eq=False, repr=False)
+
+    @property
+    def author(self) -> users_.User:
+        return typing.cast("users_.User", self._author)
+
+    @author.setter
+    def author(self, value: undefined.UndefinedOr[users_.User]) -> None:
+        self._author = value
+
+    @property
+    def actor(self) -> users_.User | None:
+        return typing.cast("users_.User | None", self._actor)
+
+    @actor.setter
+    def actor(self, value: undefined.UndefinedNoneOr[users_.User]) -> None:
+        self._actor = value
+
+    @property
+    def member(self) -> guilds.Member | None:
+        return typing.cast("guilds.Member | None", self._member)
+
+    @member.setter
+    def member(self, value: undefined.UndefinedNoneOr[guilds.Member]) -> None:
+        self._member = value
+
+    @property
+    def content(self) -> str | None:
+        return typing.cast("str | None", self._content)
+
+    @content.setter
+    def content(self, value: undefined.UndefinedNoneOr[str]) -> None:
+        self._content = value
+
+    @property
+    def timestamp(self) -> datetime.datetime:
+        return typing.cast("datetime.datetime", self._timestamp)
+
+    @timestamp.setter
+    def timestamp(self, value: undefined.UndefinedOr[datetime.datetime]) -> None:
+        self._timestamp = value
+
+    @property
+    def edited_timestamp(self) -> datetime.datetime | None:
+        return typing.cast("datetime.datetime | None", self._edited_timestamp)
+
+    @edited_timestamp.setter
+    def edited_timestamp(self, value: undefined.UndefinedNoneOr[datetime.datetime]) -> None:
+        self._edited_timestamp = value
+
+    @property
+    def is_tts(self) -> bool:
+        return typing.cast("bool", self._is_tts)
+
+    @is_tts.setter
+    def is_tts(self, value: undefined.UndefinedOr[bool]) -> None:
+        self._is_tts = value
+
+    @property
+    def attachments(self) -> typing.Sequence[Attachment]:
+        return typing.cast("typing.Sequence[Attachment]", self._attachments)
+
+    @attachments.setter
+    def attachments(self, value: undefined.UndefinedOr[typing.Sequence[Attachment]]) -> None:
+        self._attachments = value
+
+    @property
+    def embeds(self) -> typing.Sequence[embeds_.Embed]:
+        return typing.cast("typing.Sequence[embeds_.Embed]", self._embeds)
+
+    @embeds.setter
+    def embeds(self, value: undefined.UndefinedOr[typing.Sequence[embeds_.Embed]]) -> None:
+        self._embeds = value
+
+    @property
+    def poll(self) -> polls_.Poll | None:
+        return typing.cast("polls_.Poll | None", self._poll)
+
+    @poll.setter
+    def poll(self, value: undefined.UndefinedNoneOr[polls_.Poll]) -> None:
+        self._poll = value
+
+    @property
+    def reactions(self) -> typing.Sequence[Reaction]:
+        return typing.cast("typing.Sequence[Reaction]", self._reactions)
+
+    @reactions.setter
+    def reactions(self, value: undefined.UndefinedOr[typing.Sequence[Reaction]]) -> None:
+        self._reactions = value
+
+    @property
+    def is_pinned(self) -> bool:
+        return typing.cast("bool", self._is_pinned)
+
+    @is_pinned.setter
+    def is_pinned(self, value: undefined.UndefinedOr[bool]) -> None:
+        self._is_pinned = value
+
+    @property
+    def webhook_id(self) -> snowflakes.Snowflake | None:
+        return typing.cast("snowflakes.Snowflake | None", self._webhook_id)
+
+    @webhook_id.setter
+    def webhook_id(self, value: undefined.UndefinedNoneOr[snowflakes.Snowflake]) -> None:
+        self._webhook_id = value
+
+    @property
+    def type(self) -> MessageType | int:
+        return typing.cast("MessageType | int", self._type)
+
+    @type.setter  # noqa: A003
+    def type(self, value: undefined.UndefinedOr[MessageType | int]) -> None:
+        self._type = value
+
+    @property
+    def activity(self) -> MessageActivity | None:
+        return typing.cast("MessageActivity | None", self._activity)
+
+    @activity.setter
+    def activity(self, value: undefined.UndefinedNoneOr[MessageActivity]) -> None:
+        self._activity = value
+
+    @property
+    def application(self) -> MessageApplication | None:
+        return typing.cast("MessageApplication | None", self._application)
+
+    @application.setter
+    def application(self, value: undefined.UndefinedNoneOr[MessageApplication]) -> None:
+        self._application = value
+
+    @property
+    def message_reference(self) -> MessageReference | None:
+        return typing.cast("MessageReference | None", self._message_reference)
+
+    @message_reference.setter
+    def message_reference(self, value: undefined.UndefinedNoneOr[MessageReference]) -> None:
+        self._message_reference = value
+
+    @property
+    def flags(self) -> MessageFlag:
+        return typing.cast("MessageFlag", self._flags)
+
+    @flags.setter
+    def flags(self, value: undefined.UndefinedOr[MessageFlag]) -> None:
+        self._flags = value
+
+    @property
+    def stickers(self) -> typing.Sequence[stickers_.PartialSticker]:
+        return typing.cast("typing.Sequence[stickers_.PartialSticker]", self._stickers)
+
+    @stickers.setter
+    def stickers(self, value: undefined.UndefinedOr[typing.Sequence[stickers_.PartialSticker]]) -> None:
+        self._stickers = value
+
+    @property
+    def nonce(self) -> str | None:
+        return typing.cast("str | None", self._nonce)
+
+    @nonce.setter
+    def nonce(self, value: undefined.UndefinedNoneOr[str]) -> None:
+        self._nonce = value
+
+    @property
+    def referenced_message(self) -> PartialMessage | None:
+        return typing.cast("PartialMessage | None", self._referenced_message)
+
+    @referenced_message.setter
+    def referenced_message(self, value: undefined.UndefinedNoneOr[PartialMessage]) -> None:
+        self._referenced_message = value
+
+    @property
+    def application_id(self) -> snowflakes.Snowflake | None:
+        return typing.cast("snowflakes.Snowflake | None", self._application_id)
+
+    @application_id.setter
+    def application_id(self, value: undefined.UndefinedNoneOr[snowflakes.Snowflake]) -> None:
+        self._application_id = value
+
+    @property
+    def components(self) -> typing.Sequence[component_models.TopLevelComponentTypesT]:
+        return typing.cast("typing.Sequence[component_models.TopLevelComponentTypesT]", self._components)
+
+    @components.setter
+    def components(
+        self, value: undefined.UndefinedOr[typing.Sequence[component_models.TopLevelComponentTypesT]]
+    ) -> None:
+        self._components = value
 
 
 @typing.final

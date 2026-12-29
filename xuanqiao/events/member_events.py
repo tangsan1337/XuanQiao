@@ -65,7 +65,7 @@ class MemberEvent(shard_events.ShardEvent, abc.ABC):
 class MemberCreateEvent(MemberEvent):
     """A member joined a guild."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     member: guilds.Member = attrs.field()
 
     @property
@@ -77,6 +77,14 @@ class MemberCreateEvent(MemberEvent):
     @typing_extensions.override
     def user(self) -> users.User:
         return self.member.user
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
 
 
 @attrs_extensions.with_copy
@@ -85,7 +93,7 @@ class MemberCreateEvent(MemberEvent):
 class MemberUpdateEvent(MemberEvent):
     """A guild member was updated."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     old_member: guilds.Member | None = attrs.field()
     member: guilds.Member = attrs.field()
 
@@ -99,6 +107,14 @@ class MemberUpdateEvent(MemberEvent):
     def user(self) -> users.User:
         return self.member.user
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
 
 @attrs_extensions.with_copy
 @attrs.define(kw_only=True, weakref_slot=False)
@@ -106,7 +122,31 @@ class MemberUpdateEvent(MemberEvent):
 class MemberDeleteEvent(MemberEvent):
     """A member left or was removed from a guild."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
-    user: users.User = attrs.field()
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
+    _user: users.User = attrs.field(alias="user")
     old_member: guilds.Member | None = attrs.field()
+
+    @property
+    def user(self) -> users.User:
+        return self._user
+
+    @user.setter
+    def user(self, value: users.User) -> None:
+        self._user = value
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value

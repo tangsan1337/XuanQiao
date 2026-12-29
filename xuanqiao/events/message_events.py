@@ -127,8 +127,8 @@ class MessageCreateEvent(MessageEvent, abc.ABC):
 class GuildMessageCreateEvent(MessageCreateEvent):
     """A message was created in a guild channel."""
 
-    message: messages.Message = attrs.field()
-    shard: shard_.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _message: messages.Message = attrs.field(alias="message")
+    _shard: shard_.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
 
     @property
     @typing_extensions.override
@@ -169,6 +169,22 @@ class GuildMessageCreateEvent(MessageCreateEvent):
             return self.app.cache.get_member(self.guild_id, self.message.author.id)
         return None
 
+    @property
+    def shard(self) -> shard_.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: shard_.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def message(self) -> messages.Message:
+        return self._message
+
+    @message.setter
+    def message(self, value: messages.Message) -> None:
+        self._message = value
+
 
 @attrs_extensions.with_copy
 @attrs.define(kw_only=True, weakref_slot=False)
@@ -176,8 +192,24 @@ class GuildMessageCreateEvent(MessageCreateEvent):
 class DMMessageCreateEvent(MessageCreateEvent):
     """A message was created in a direct message."""
 
-    message: messages.Message = attrs.field()
-    shard: shard_.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _message: messages.Message = attrs.field(alias="message")
+    _shard: shard_.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+
+    @property
+    def shard(self) -> shard_.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: shard_.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def message(self) -> messages.Message:
+        return self._message
+
+    @message.setter
+    def message(self, value: messages.Message) -> None:
+        self._message = value
 
 
 @base_events.requires_intents(intents.Intents.DM_MESSAGES, intents.Intents.GUILD_MESSAGES)
@@ -262,8 +294,8 @@ class GuildMessageUpdateEvent(MessageUpdateEvent):
     """A message was updated in a guild channel."""
 
     old_message: messages.PartialMessage | None = attrs.field()
-    message: messages.PartialMessage = attrs.field()
-    shard: shard_.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _message: messages.PartialMessage = attrs.field(alias="message")
+    _shard: shard_.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
 
     @property
     def member(self) -> undefined.UndefinedNoneOr[guilds.Member]:
@@ -300,6 +332,22 @@ class GuildMessageUpdateEvent(MessageUpdateEvent):
             return None
         return self.app.cache.get_guild(self.guild_id)
 
+    @property
+    def shard(self) -> shard_.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: shard_.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def message(self) -> messages.PartialMessage:
+        return self._message
+
+    @message.setter
+    def message(self, value: messages.PartialMessage) -> None:
+        self._message = value
+
 
 @attrs_extensions.with_copy
 @attrs.define(kw_only=True, weakref_slot=False)
@@ -308,8 +356,24 @@ class DMMessageUpdateEvent(MessageUpdateEvent):
     """A message was updated in a direct message."""
 
     old_message: messages.PartialMessage | None = attrs.field()
-    message: messages.PartialMessage = attrs.field()
-    shard: shard_.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _message: messages.PartialMessage = attrs.field(alias="message")
+    _shard: shard_.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+
+    @property
+    def shard(self) -> shard_.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: shard_.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def message(self) -> messages.PartialMessage:
+        return self._message
+
+    @message.setter
+    def message(self, value: messages.PartialMessage) -> None:
+        self._message = value
 
 
 @base_events.requires_intents(intents.Intents.GUILD_MESSAGES, intents.Intents.DM_MESSAGES)
@@ -336,12 +400,12 @@ class MessageDeleteEvent(MessageEvent, abc.ABC):
 class GuildMessageDeleteEvent(MessageDeleteEvent):
     """A message was deleted in a guild channel."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    channel_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
     guild_id: snowflakes.Snowflake = attrs.field()
-    message_id: snowflakes.Snowflake = attrs.field()
-    old_message: messages.Message | None = attrs.field()
-    shard: shard_.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _message_id: snowflakes.Snowflake = attrs.field(alias="message_id")
+    _old_message: messages.Message | None = attrs.field(alias="old_message")
+    _shard: shard_.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
 
     def get_channel(self) -> channels.TextableGuildChannel | None:
         if not isinstance(self.app, traits.CacheAware):
@@ -356,6 +420,46 @@ class GuildMessageDeleteEvent(MessageDeleteEvent):
         if not isinstance(self.app, traits.CacheAware):
             return None
         return self.app.cache.get_guild(self.guild_id)
+
+    @property
+    def shard(self) -> shard_.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: shard_.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def old_message(self) -> messages.Message | None:
+        return self._old_message
+
+    @old_message.setter
+    def old_message(self, value: messages.Message | None) -> None:
+        self._old_message = value
+
+    @property
+    def message_id(self) -> snowflakes.Snowflake:
+        return self._message_id
+
+    @message_id.setter
+    def message_id(self, value: snowflakes.Snowflake) -> None:
+        self._message_id = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -364,11 +468,51 @@ class GuildMessageDeleteEvent(MessageDeleteEvent):
 class DMMessageDeleteEvent(MessageDeleteEvent):
     """A message was deleted in a direct message."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    channel_id: snowflakes.Snowflake = attrs.field()
-    message_id: snowflakes.Snowflake = attrs.field()
-    old_message: messages.Message | None = attrs.field()
-    shard: shard_.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _message_id: snowflakes.Snowflake = attrs.field(alias="message_id")
+    _old_message: messages.Message | None = attrs.field(alias="old_message")
+    _shard: shard_.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+
+    @property
+    def shard(self) -> shard_.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: shard_.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def old_message(self) -> messages.Message | None:
+        return self._old_message
+
+    @old_message.setter
+    def old_message(self, value: messages.Message | None) -> None:
+        self._old_message = value
+
+    @property
+    def message_id(self) -> snowflakes.Snowflake:
+        return self._message_id
+
+    @message_id.setter
+    def message_id(self, value: snowflakes.Snowflake) -> None:
+        self._message_id = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -377,12 +521,12 @@ class DMMessageDeleteEvent(MessageDeleteEvent):
 class GuildBulkMessageDeleteEvent(shard_events.ShardEvent):
     """Multiple messages were bulk-deleted in a guild channel."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     channel_id: snowflakes.Snowflake = attrs.field()
     guild_id: snowflakes.Snowflake = attrs.field()
     message_ids: typing.AbstractSet[snowflakes.Snowflake] = attrs.field()
     old_messages: typing.Mapping[snowflakes.Snowflake, messages.Message] = attrs.field()
-    shard: shard_.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: shard_.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
 
     def get_channel(self) -> channels.TextableGuildChannel | None:
         if not isinstance(self.app, traits.CacheAware):
@@ -397,3 +541,19 @@ class GuildBulkMessageDeleteEvent(shard_events.ShardEvent):
         if not isinstance(self.app, traits.CacheAware):
             return None
         return self.app.cache.get_guild(self.guild_id)
+
+    @property
+    def shard(self) -> shard_.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: shard_.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value

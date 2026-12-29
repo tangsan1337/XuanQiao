@@ -130,8 +130,16 @@ class VanityURL(InviteCode):
     app: traits.RESTAware = attrs.field(
         repr=False, eq=False, hash=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
     )
-    code: str = attrs.field(hash=True, repr=True)
+    _code: str = attrs.field(alias="code", hash=True, repr=True)
     uses: int = attrs.field(eq=False, hash=False, repr=True)
+
+    @property
+    def code(self) -> str:
+        return self._code
+
+    @code.setter
+    def code(self, value: str) -> None:
+        self._code = value
 
 
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)
@@ -234,7 +242,7 @@ class Invite(InviteCode):
     app: traits.RESTAware = attrs.field(
         repr=False, eq=False, hash=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
     )
-    code: str = attrs.field(hash=True, repr=True)
+    _code: str = attrs.field(alias="code", hash=True, repr=True)
     type: InviteType | int = attrs.field(eq=False, hash=False, repr=True)
     guild: InviteGuild | None = attrs.field(eq=False, hash=False, repr=False)
     guild_id: snowflakes.Snowflake | None = attrs.field(eq=False, hash=False, repr=True)
@@ -251,6 +259,14 @@ class Invite(InviteCode):
     approximate_active_member_count: int | None = attrs.field(eq=False, hash=False, repr=False)
     approximate_member_count: int | None = attrs.field(eq=False, hash=False, repr=False)
     expires_at: datetime.datetime | None = attrs.field(eq=False, hash=False, repr=False)
+
+    @property
+    def code(self) -> str:
+        return self._code
+
+    @code.setter
+    def code(self, value: str) -> None:
+        self._code = value
 
 
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)

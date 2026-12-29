@@ -85,7 +85,6 @@ async def _close_resource(name: str, awaitable: typing.Awaitable[object]) -> Non
 class GatewayBot(traits.GatewayBotAware):
     """Discord bot managing gateway shards, cache, REST and voice."""
 
-    shards: typing.Mapping[int, gateway_shard.GatewayShard]
     __slots__: typing.Sequence[str] = (
         "_cache",
         "_capabilities",
@@ -107,7 +106,6 @@ class GatewayBot(traits.GatewayBotAware):
         "_token",
         "_token_id",
         "_voice",
-        "shards",
     )
 
     def __init__(
@@ -177,12 +175,17 @@ class GatewayBot(traits.GatewayBotAware):
             token_type=applications.TokenType.BOT,
         )
         self._shards: dict[int, gateway_shard.GatewayShard] = {}
-        self.shards = types.MappingProxyType(self._shards)
 
     @property
     def token_id(self) -> snowflakes.Snowflake:
         """Bot user ID encoded in the token."""
         return self._token_id
+
+    @property
+    @typing_extensions.override
+    def shards(self) -> typing.Mapping[int, gateway_shard.GatewayShard]:
+        """Running shards keyed by shard ID."""
+        return types.MappingProxyType(self._shards)
 
     @property
     @typing_extensions.override

@@ -97,7 +97,7 @@ class SubscriptionStatus(enum.IntEnum):
 class SKU(snowflakes.Unique):
     """A purchasable or subscription product."""
 
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     """The SKU ID."""
 
     type: SKUType | int = attrs.field(eq=False, hash=False, repr=True)
@@ -115,12 +115,20 @@ class SKU(snowflakes.Unique):
     flags: SKUFlags = attrs.field(eq=False, hash=False, repr=True)
     """Availability flags."""
 
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
+
 
 @attrs.define(kw_only=True, weakref_slot=False)
 class Entitlement(snowflakes.Unique):
     """Access granted to a user or guild for a premium SKU."""
 
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     """The entitlement ID."""
 
     sku_id: snowflakes.Snowflake = attrs.field(eq=False, hash=False, repr=True)
@@ -153,12 +161,20 @@ class Entitlement(snowflakes.Unique):
     subscription_id: snowflakes.Snowflake | None = attrs.field(eq=False, hash=False, repr=False)
     """Associated subscription ID, when applicable."""
 
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
+
 
 @attrs.define(kw_only=True, weakref_slot=False)
 class Subscription(snowflakes.Unique):
     """A user's recurring payment for one or more SKUs."""
 
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     """The subscription ID."""
 
     user_id: snowflakes.Snowflake = attrs.field(eq=False, hash=False, repr=True)
@@ -187,3 +203,11 @@ class Subscription(snowflakes.Unique):
 
     country: str | None = attrs.field(eq=False, hash=False, repr=True)
     """ISO 3166-1 alpha-2 billing country, when available."""
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value

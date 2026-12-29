@@ -36,7 +36,10 @@ class _LocaleMeta(enum.EnumMeta):
         cls, value: object = None, names: object = None, *args: object, **kwargs: object
     ) -> Locale | type[enum.Enum]:
         try:
-            result = super().__call__(value, names, *args, **kwargs)  # type: ignore[call-overload]
+            if names is None:
+                result = super().__call__(value, *args, **kwargs)  # type: ignore[call-overload]
+            else:
+                result = super().__call__(value, names, *args, **kwargs)  # type: ignore[call-overload]
         except ValueError:
             if names is not None or args or kwargs:
                 raise

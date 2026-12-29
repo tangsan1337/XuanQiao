@@ -112,12 +112,20 @@ class InteractionCallbackResponse:
 class InteractionCallback(snowflakes.Unique):
     """Callback status attached to an interaction response."""
 
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     type: InteractionType = attrs.field(hash=True, repr=True)
     activity_instance_id: undefined.UndefinedOr[str] = attrs.field(hash=False, repr=True)
     response_message_id: undefined.UndefinedOr[snowflakes.Snowflake] = attrs.field(hash=False, repr=True)
     response_message_loading: bool = attrs.field(hash=False, repr=True)
     response_message_ephemeral: bool = attrs.field(hash=False, repr=True)
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
 
 
 @attrs.define(unsafe_hash=False, kw_only=True, weakref_slot=False)
@@ -153,13 +161,17 @@ DeferredResponseTypesT = typing.Literal[
 class PartialInteraction(snowflakes.Unique, webhooks.ExecutableWebhook):
     """Fields shared by all interaction models."""
 
-    app: traits.RESTAware = attrs.field(repr=False, eq=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _app: traits.RESTAware = attrs.field(
+        alias="app", repr=False, eq=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
+    )
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     application_id: snowflakes.Snowflake = attrs.field(eq=False, repr=False)
     type: InteractionType = attrs.field(eq=False, repr=True)
-    token: str = attrs.field(eq=False, repr=False)
+    _token: str = attrs.field(alias="token", eq=False, repr=False)
     version: int = attrs.field(eq=False, repr=True)
-    app_permissions: permissions_.Permissions | None = attrs.field(eq=False, hash=False, repr=False)
+    _app_permissions: permissions_.Permissions | None = attrs.field(
+        alias="app_permissions", eq=False, hash=False, repr=False
+    )
     user: users.User = attrs.field(eq=False, hash=False, repr=True)
     member: InteractionMember | None = attrs.field(eq=False, hash=False, repr=True)
     channel: InteractionChannel = attrs.field(eq=False, repr=False)
@@ -194,6 +206,38 @@ class PartialInteraction(snowflakes.Unique, webhooks.ExecutableWebhook):
         if self.guild_id and isinstance(self.app, traits.CacheAware):
             return self.app.cache.get_guild(self.guild_id)
         return None
+
+    @property
+    def token(self) -> str:
+        return self._token
+
+    @token.setter
+    def token(self, value: str) -> None:
+        self._token = value
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
+
+    @property
+    def app_permissions(self) -> permissions_.Permissions | None:
+        return self._app_permissions
+
+    @app_permissions.setter
+    def app_permissions(self, value: permissions_.Permissions | None) -> None:
+        self._app_permissions = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy

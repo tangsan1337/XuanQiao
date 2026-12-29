@@ -137,7 +137,7 @@ class PartialCommand(snowflakes.Unique):
     """Base model for a Discord application command."""
 
     app: traits.RESTAware = attrs.field(eq=False, hash=False, repr=False)
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     type: CommandType = attrs.field(hash=True, repr=True)
     application_id: snowflakes.Snowflake = attrs.field(eq=False, hash=False, repr=True)
     name: str = attrs.field(eq=False, hash=False, repr=True)
@@ -195,6 +195,14 @@ class PartialCommand(snowflakes.Unique):
         return await self.app.rest.set_application_command_permissions(
             application=self.application_id, command=self.id, guild=guild, permissions=permissions
         )
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
 
 
 @attrs_extensions.with_copy

@@ -52,8 +52,24 @@ class StageInstanceEvent(shard_events.ShardEvent, abc.ABC):
 class StageInstanceCreateEvent(StageInstanceEvent):
     """Stage instance was created."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    stage_instance: StageInstance = attrs.field()
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _stage_instance: StageInstance = attrs.field(alias="stage_instance")
+
+    @property
+    def stage_instance(self) -> StageInstance:
+        return self._stage_instance
+
+    @stage_instance.setter
+    def stage_instance(self, value: StageInstance) -> None:
+        self._stage_instance = value
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
 
 
 @attrs_extensions.with_copy
@@ -62,8 +78,24 @@ class StageInstanceCreateEvent(StageInstanceEvent):
 class StageInstanceUpdateEvent(StageInstanceEvent):
     """Stage instance was updated."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    stage_instance: StageInstance = attrs.field()
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _stage_instance: StageInstance = attrs.field(alias="stage_instance")
+
+    @property
+    def stage_instance(self) -> StageInstance:
+        return self._stage_instance
+
+    @stage_instance.setter
+    def stage_instance(self, value: StageInstance) -> None:
+        self._stage_instance = value
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
 
 
 @attrs_extensions.with_copy
@@ -72,5 +104,21 @@ class StageInstanceUpdateEvent(StageInstanceEvent):
 class StageInstanceDeleteEvent(StageInstanceEvent):
     """Stage instance was deleted."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    stage_instance: StageInstance = attrs.field()
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _stage_instance: StageInstance = attrs.field(alias="stage_instance")
+
+    @property
+    def stage_instance(self) -> StageInstance:
+        return self._stage_instance
+
+    @stage_instance.setter
+    def stage_instance(self, value: StageInstance) -> None:
+        self._stage_instance = value
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value

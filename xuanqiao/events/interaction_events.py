@@ -35,13 +35,29 @@ if typing.TYPE_CHECKING:
 class InteractionCreateEvent(shard_events.ShardEvent):
     """An interaction was created."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    interaction: base_interactions.PartialInteraction = attrs.field(repr=True)
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _interaction: base_interactions.PartialInteraction = attrs.field(alias="interaction", repr=True)
 
     @property
     @typing_extensions.override
     def app(self) -> traits.RESTAware:
         return self.interaction.app
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def interaction(self) -> base_interactions.PartialInteraction:
+        return self._interaction
+
+    @interaction.setter
+    def interaction(self, value: base_interactions.PartialInteraction) -> None:
+        self._interaction = value
 
 
 @attrs_extensions.with_copy
@@ -49,7 +65,13 @@ class InteractionCreateEvent(shard_events.ShardEvent):
 class CommandInteractionCreateEvent(InteractionCreateEvent):
     """A command interaction was created."""
 
-    interaction: command_interactions.CommandInteraction = attrs.field(repr=True)
+    @property
+    def interaction(self) -> command_interactions.CommandInteraction:
+        return typing.cast("command_interactions.CommandInteraction", self._interaction)
+
+    @interaction.setter
+    def interaction(self, value: base_interactions.PartialInteraction) -> None:
+        self._interaction = value
 
 
 @attrs_extensions.with_copy
@@ -57,7 +79,13 @@ class CommandInteractionCreateEvent(InteractionCreateEvent):
 class ComponentInteractionCreateEvent(InteractionCreateEvent):
     """A component interaction was created."""
 
-    interaction: component_interactions.ComponentInteraction = attrs.field(repr=True)
+    @property
+    def interaction(self) -> component_interactions.ComponentInteraction:
+        return typing.cast("component_interactions.ComponentInteraction", self._interaction)
+
+    @interaction.setter
+    def interaction(self, value: base_interactions.PartialInteraction) -> None:
+        self._interaction = value
 
 
 @attrs_extensions.with_copy
@@ -65,7 +93,13 @@ class ComponentInteractionCreateEvent(InteractionCreateEvent):
 class AutocompleteInteractionCreateEvent(InteractionCreateEvent):
     """An autocomplete interaction was created."""
 
-    interaction: command_interactions.AutocompleteInteraction = attrs.field(repr=True)
+    @property
+    def interaction(self) -> command_interactions.AutocompleteInteraction:
+        return typing.cast("command_interactions.AutocompleteInteraction", self._interaction)
+
+    @interaction.setter
+    def interaction(self, value: base_interactions.PartialInteraction) -> None:
+        self._interaction = value
 
 
 @attrs_extensions.with_copy
@@ -73,4 +107,10 @@ class AutocompleteInteractionCreateEvent(InteractionCreateEvent):
 class ModalInteractionCreateEvent(InteractionCreateEvent):
     """A modal submit interaction was created."""
 
-    interaction: modal_interactions.ModalInteraction = attrs.field(repr=True)
+    @property
+    def interaction(self) -> modal_interactions.ModalInteraction:
+        return typing.cast("modal_interactions.ModalInteraction", self._interaction)
+
+    @interaction.setter
+    def interaction(self, value: base_interactions.PartialInteraction) -> None:
+        self._interaction = value

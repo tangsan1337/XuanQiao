@@ -256,7 +256,7 @@ class _UserFields:
 @attrs_extensions.with_copy
 @attrs.define(kw_only=True, weakref_slot=False)
 class _GatewayGuildDefinition(entity_factory.GatewayGuildDefinition):
-    id: snowflakes.Snowflake = attrs.field()
+    _id: snowflakes.Snowflake = attrs.field(alias="id")
     _payload: data_binding.JSONObject = attrs.field(alias="payload")
     _entity_factory: EntityFactoryImpl = attrs.field(alias="entity_factory")
     _user_id: snowflakes.Snowflake = attrs.field(alias="user_id")
@@ -447,6 +447,14 @@ class _GatewayGuildDefinition(entity_factory.GatewayGuildDefinition):
                 )
                 self._voice_states[voice_state.user_id] = voice_state
         return self._voice_states
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
 
 
 class EntityFactoryImpl(entity_factory.EntityFactory):

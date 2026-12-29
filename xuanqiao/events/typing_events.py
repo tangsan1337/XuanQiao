@@ -78,9 +78,9 @@ class TypingEvent(shard_events.ShardEvent, abc.ABC):
 class GuildTypingEvent(TypingEvent):
     """A guild member started typing."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    channel_id: snowflakes.Snowflake = attrs.field()
-    timestamp: datetime.datetime = attrs.field(repr=False)
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _timestamp: datetime.datetime = attrs.field(alias="timestamp", repr=False)
     guild_id: snowflakes.Snowflake = attrs.field()
     member: guilds.Member = attrs.field(repr=False)
 
@@ -130,6 +130,30 @@ class GuildTypingEvent(TypingEvent):
             return None
         return self.app.cache.get_available_guild(self.guild_id) or self.app.cache.get_unavailable_guild(self.guild_id)
 
+    @property
+    def timestamp(self) -> datetime.datetime:
+        return self._timestamp
+
+    @timestamp.setter
+    def timestamp(self, value: datetime.datetime) -> None:
+        self._timestamp = value
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
 
 @base_events.requires_intents(intents.Intents.DM_MESSAGES)
 @attrs_extensions.with_copy
@@ -137,14 +161,54 @@ class GuildTypingEvent(TypingEvent):
 class DMTypingEvent(TypingEvent):
     """A user started typing in a DM."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    channel_id: snowflakes.Snowflake = attrs.field()
-    user_id: snowflakes.Snowflake = attrs.field(repr=True)
-    timestamp: datetime.datetime = attrs.field(repr=False)
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _user_id: snowflakes.Snowflake = attrs.field(alias="user_id", repr=True)
+    _timestamp: datetime.datetime = attrs.field(alias="timestamp", repr=False)
 
     @typing_extensions.override
     async def fetch_channel(self) -> channels.DMChannel:
         channel = await super().fetch_channel()
         assert isinstance(channel, channels.DMChannel), f"expected DMChannel from API, got {channel}"
         return channel
+
+    @property
+    def user_id(self) -> snowflakes.Snowflake:
+        return self._user_id
+
+    @user_id.setter
+    def user_id(self, value: snowflakes.Snowflake) -> None:
+        self._user_id = value
+
+    @property
+    def timestamp(self) -> datetime.datetime:
+        return self._timestamp
+
+    @timestamp.setter
+    def timestamp(self, value: datetime.datetime) -> None:
+        self._timestamp = value
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value

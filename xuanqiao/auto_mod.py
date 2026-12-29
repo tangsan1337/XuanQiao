@@ -184,7 +184,7 @@ class AutoModRule(snowflakes.Unique):
     app: traits.RESTAware = attrs.field(
         repr=False, eq=False, hash=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
     )
-    id: snowflakes.Snowflake = attrs.field(eq=True, hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", eq=True, hash=True, repr=True)
     guild_id: snowflakes.Snowflake = attrs.field(eq=False, hash=False, repr=True)
     name: str = attrs.field(eq=False, hash=False, repr=True)
     creator_id: snowflakes.Snowflake = attrs.field(eq=False, hash=False, repr=True)
@@ -194,3 +194,11 @@ class AutoModRule(snowflakes.Unique):
     is_enabled: bool = attrs.field(eq=False, hash=False, repr=False)
     exempt_role_ids: typing.Sequence[snowflakes.Snowflake] = attrs.field(eq=False, hash=False, repr=False)
     exempt_channel_ids: typing.Sequence[snowflakes.Snowflake] = attrs.field(eq=False, hash=False, repr=False)
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value

@@ -82,7 +82,7 @@ class VoiceEvent(shard_events.ShardEvent, abc.ABC):
 class VoiceStateUpdateEvent(VoiceEvent):
     """A guild voice state was updated."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     old_state: voices.VoiceState | None = attrs.field(repr=True)
     state: voices.VoiceState = attrs.field(repr=True)
 
@@ -96,15 +96,23 @@ class VoiceStateUpdateEvent(VoiceEvent):
     def guild_id(self) -> snowflakes.Snowflake:
         return self.state.guild_id
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
 
 @attrs_extensions.with_copy
 @attrs.define(kw_only=True, weakref_slot=False)
 class VoiceServerUpdateEvent(VoiceEvent):
     """Voice server connection details changed."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field(repr=True)
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id", repr=True)
     token: str = attrs.field(repr=False)
     raw_endpoint: str | None = attrs.field(repr=True)
 
@@ -115,6 +123,30 @@ class VoiceServerUpdateEvent(VoiceEvent):
             return None
         return f"wss://{self.raw_endpoint}"
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
+
 
 @base_events.requires_intents(intents.Intents.GUILDS)
 @attrs_extensions.with_copy
@@ -122,11 +154,35 @@ class VoiceServerUpdateEvent(VoiceEvent):
 class VoiceChannelStartTimeUpdateEvent(VoiceEvent):
     """Voice channel start time changed."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field(repr=True)
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id", repr=True)
     channel_id: snowflakes.Snowflake = attrs.field(repr=True)
     voice_start_time: datetime.datetime | None = attrs.field(repr=True)
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @base_events.requires_intents(intents.Intents.GUILDS)
@@ -135,11 +191,35 @@ class VoiceChannelStartTimeUpdateEvent(VoiceEvent):
 class VoiceChannelStatusUpdateEvent(VoiceEvent):
     """Voice channel status changed."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field(repr=True)
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id", repr=True)
     channel_id: snowflakes.Snowflake = attrs.field(repr=True)
     status: str | None = attrs.field(repr=True)
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @base_events.requires_intents(intents.Intents.GUILD_VOICE_STATES)
@@ -148,9 +228,9 @@ class VoiceChannelStatusUpdateEvent(VoiceEvent):
 class VoiceChannelEffectSendEvent(VoiceEvent):
     """A voice channel effect was sent."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field(repr=True)
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id", repr=True)
     channel_id: snowflakes.Snowflake = attrs.field(repr=True)
     user_id: snowflakes.Snowflake = attrs.field(repr=True)
     emoji: emojis_.Emoji | None = attrs.field(repr=True)
@@ -158,3 +238,27 @@ class VoiceChannelEffectSendEvent(VoiceEvent):
     animation_id: int = attrs.field(repr=True)
     sound_id: snowflakes.Snowflake | None = attrs.field(repr=True)
     sound_volume: float | None = attrs.field(repr=True)
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value

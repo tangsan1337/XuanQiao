@@ -36,25 +36,21 @@ _LOGGER: typing.Final[logging.Logger] = logging.getLogger("xuanqiao.voice.manage
 class VoiceComponentImpl(voice.VoiceComponent):
     """Manages voice connections for a gateway bot."""
 
-    __slots__: typing.Sequence[str] = (
-        "_app",
-        "_connections",
-        "_is_alive",
-        "_is_closing",
-        "_voice_listener",
-        "connections",
-    )
+    __slots__: typing.Sequence[str] = ("_app", "_connections", "_is_alive", "_is_closing", "_voice_listener")
 
     _connections: dict[snowflakes.Snowflake, voice.VoiceConnection]
-    connections: typing.Mapping[snowflakes.Snowflake, voice.VoiceConnection]
 
     def __init__(self, app: traits.GatewayBotAware) -> None:
         self._app = app
         self._connections = {}
-        self.connections = types.MappingProxyType(self._connections)
         self._is_alive = False
         self._is_closing = False
         self._voice_listener = False
+
+    @property
+    @typing_extensions.override
+    def connections(self) -> typing.Mapping[snowflakes.Snowflake, voice.VoiceConnection]:
+        return types.MappingProxyType(self._connections)
 
     @property
     @typing_extensions.override

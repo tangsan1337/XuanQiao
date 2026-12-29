@@ -123,7 +123,10 @@ class _StrEnumMeta(enum.EnumMeta):
         cls, value: object = None, names: object = None, *args: object, **kwargs: object
     ) -> _StrEnum | type[enum.Enum]:
         try:
-            result = super().__call__(value, names, *args, **kwargs)  # type: ignore[call-overload]
+            if names is None:
+                result = super().__call__(value, *args, **kwargs)  # type: ignore[call-overload]
+            else:
+                result = super().__call__(value, names, *args, **kwargs)  # type: ignore[call-overload]
         except ValueError:
             if names is not None or args or kwargs:
                 raise
@@ -682,7 +685,7 @@ class PartialRole(snowflakes.Unique):
     app: traits.RESTAware = attrs.field(
         repr=False, eq=False, hash=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
     )
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     name: str = attrs.field(eq=False, hash=False, repr=True)
 
     @property
@@ -693,6 +696,14 @@ class PartialRole(snowflakes.Unique):
     @typing_extensions.override
     def __str__(self) -> str:
         return self.name
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
 
 
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)
@@ -785,7 +796,7 @@ class IntegrationAccount:
 class PartialApplication(snowflakes.Unique):
     """Partial application data embedded in guild responses."""
 
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     name: str = attrs.field(eq=False, hash=False, repr=True)
     description: str | None = attrs.field(eq=False, hash=False, repr=False)
     icon_hash: str | None = attrs.field(eq=False, hash=False, repr=False)
@@ -813,6 +824,14 @@ class PartialApplication(snowflakes.Unique):
             lossless=lossless,
         )
 
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
+
 
 @attrs_extensions.with_copy
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)
@@ -828,13 +847,21 @@ class PartialIntegration(snowflakes.Unique):
     """Partial integration data embedded in audit logs."""
 
     account: IntegrationAccount = attrs.field(eq=False, hash=False, repr=False)
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     name: str = attrs.field(eq=False, hash=False, repr=True)
     type: IntegrationType | str = attrs.field(eq=False, hash=False, repr=True)
 
     @typing_extensions.override
     def __str__(self) -> str:
         return self.name
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
 
 
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)
@@ -892,12 +919,20 @@ class GuildOnboarding:
 class GuildOnboardingPromptOption(snowflakes.Unique):
     """Selectable option on an onboarding prompt."""
 
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     channel_ids: typing.Sequence[snowflakes.Snowflake] = attrs.field(hash=False, repr=True)
     role_ids: typing.Sequence[snowflakes.Snowflake] = attrs.field(hash=False, repr=True)
     title: str = attrs.field(hash=False, repr=True)
     description: str | None = attrs.field(hash=False, repr=True)
     emoji: emojis_.Emoji = attrs.field(hash=False, repr=False)
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
 
 
 @attrs_extensions.with_copy
@@ -905,13 +940,21 @@ class GuildOnboardingPromptOption(snowflakes.Unique):
 class GuildOnboardingPrompt(snowflakes.Unique):
     """Question displayed during guild onboarding."""
 
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     type: GuildOnboardingPromptType = attrs.field(hash=False, repr=True)
     options: typing.Sequence[GuildOnboardingPromptOption] = attrs.field(hash=False, repr=True)
     title: str = attrs.field(hash=False, repr=True)
     single_select: bool = attrs.field(hash=False, repr=True)
     required: bool = attrs.field(hash=False, repr=True)
     in_onboarding: bool = attrs.field(hash=False, repr=True)
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
 
 
 @attrs_extensions.with_copy
@@ -940,7 +983,7 @@ class PartialGuild(snowflakes.Unique):
     app: traits.RESTAware = attrs.field(
         repr=False, eq=False, hash=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
     )
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     icon_hash: str | None = attrs.field(eq=False, hash=False, repr=False)
     name: str = attrs.field(eq=False, hash=False, repr=True)
 
@@ -1302,6 +1345,14 @@ class PartialGuild(snowflakes.Unique):
     async def fetch_roles(self) -> typing.Sequence[Role]:
         """Fetch all roles of this guild."""
         return await self.app.rest.fetch_roles(self.id)
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
 
 
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)

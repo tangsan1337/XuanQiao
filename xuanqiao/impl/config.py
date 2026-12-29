@@ -66,8 +66,8 @@ class ProxySettings(config.ProxySettings):
 
     auth: str | None = attrs.field(default=None)
     headers: data_binding.Headers | None = attrs.field(default=None)
-    url: str | None = attrs.field(default=None)
-    trust_env: bool = attrs.field(default=False, validator=attrs.validators.instance_of(bool))
+    _url: str | None = attrs.field(alias="url", default=None)
+    _trust_env: bool = attrs.field(alias="trust_env", default=False, validator=attrs.validators.instance_of(bool))
 
     @property
     def all_headers(self) -> data_binding.Headers | None:
@@ -79,6 +79,22 @@ class ProxySettings(config.ProxySettings):
         if self.auth is None:
             return self.headers
         return {**self.headers, _PROXY_AUTHENTICATION_HEADER: self.auth}
+
+    @property
+    def url(self) -> str | None:
+        return self._url
+
+    @url.setter
+    def url(self, value: str | None) -> None:
+        self._url = value
+
+    @property
+    def trust_env(self) -> bool:
+        return self._trust_env
+
+    @trust_env.setter
+    def trust_env(self, value: bool) -> None:
+        self._trust_env = value
 
 
 def _validate_timeout_value(name: str, value: object) -> None:
@@ -119,7 +135,7 @@ class HTTPSettings(config.HTTPSettings):
 
     enable_cleanup_closed: bool = attrs.field(default=False, validator=attrs.validators.instance_of(bool))
     force_close_transports: bool = attrs.field(default=False, validator=attrs.validators.instance_of(bool))
-    max_redirects: int | None = attrs.field(default=10, validator=_validate_max_redirects)
+    _max_redirects: int | None = attrs.field(alias="max_redirects", default=10, validator=_validate_max_redirects)
     connection_limit: int = attrs.field(default=16)
 
     ssl: ssl_.SSLContext = attrs.field(
@@ -130,6 +146,14 @@ class HTTPSettings(config.HTTPSettings):
     timeouts: HTTPTimeoutSettings = attrs.field(
         factory=HTTPTimeoutSettings, validator=attrs.validators.instance_of(HTTPTimeoutSettings)
     )
+
+    @property
+    def max_redirects(self) -> int | None:
+        return self._max_redirects
+
+    @max_redirects.setter
+    def max_redirects(self, value: int | None) -> None:
+        self._max_redirects = value
 
 
 CacheComponents = config.CacheComponents
@@ -145,4 +169,12 @@ class CacheSettings(config.CacheSettings):
     )
     max_messages: int = attrs.field(default=300)
     max_dm_channel_ids: int = attrs.field(default=50)
-    only_my_member: bool = attrs.field(default=False)
+    _only_my_member: bool = attrs.field(alias="only_my_member", default=False)
+
+    @property
+    def only_my_member(self) -> bool:
+        return self._only_my_member
+
+    @only_my_member.setter
+    def only_my_member(self, value: bool) -> None:
+        self._only_my_member = value

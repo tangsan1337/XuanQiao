@@ -123,8 +123,8 @@ class UnicodeEmoji(str, Emoji):
 class CustomEmoji(snowflakes.Unique, Emoji):  # noqa: PLW1641 - custom equality
     """A custom guild or application emoji identified by its snowflake."""
 
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
-    name: str = attrs.field(eq=False, hash=False, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
+    _name: str = attrs.field(alias="name", eq=False, hash=False, repr=True)
     is_animated: bool = attrs.field(eq=False, hash=False, repr=True)
 
     def __str__(self) -> str:
@@ -164,6 +164,22 @@ class CustomEmoji(snowflakes.Unique, Emoji):  # noqa: PLW1641 - custom equality
 
         msg = "Expected an emoji mention"
         raise ValueError(msg)
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    @name.setter
+    def name(self, value: str) -> None:
+        self._name = value
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
 
 
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)

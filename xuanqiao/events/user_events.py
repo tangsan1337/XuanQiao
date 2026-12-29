@@ -26,7 +26,7 @@ if typing.TYPE_CHECKING:
 class OwnUserUpdateEvent(shard_events.ShardEvent):
     """The current user's profile was updated."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     old_user: users.OwnUser | None = attrs.field()
     user: users.OwnUser = attrs.field()
 
@@ -34,3 +34,11 @@ class OwnUserUpdateEvent(shard_events.ShardEvent):
     @typing_extensions.override
     def app(self) -> traits.RESTAware:
         return self.user.app
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value

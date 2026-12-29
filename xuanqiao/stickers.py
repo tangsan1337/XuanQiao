@@ -76,7 +76,7 @@ class StickerFormatType(_StickerIntEnum):
 class StickerPack(snowflakes.Unique):
     """A sticker pack containing standard stickers."""
 
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     name: str = attrs.field(eq=False, hash=False, repr=False)
     description: str = attrs.field(eq=False, hash=False, repr=False)
     cover_sticker_id: snowflakes.Snowflake | None = attrs.field(eq=False, hash=False, repr=False)
@@ -99,13 +99,21 @@ class StickerPack(snowflakes.Unique):
             urls.CDN_URL, hash=self.banner_asset_id, size=size, file_format=file_format, lossless=lossless
         )
 
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
+
 
 @attrs_extensions.with_copy
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)
 class PartialSticker(snowflakes.Unique):
     """Partial sticker information attached to a message."""
 
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     name: str = attrs.field(eq=False, hash=False, repr=False)
     format_type: StickerFormatType | int = attrs.field(eq=False, hash=False, repr=True)
 
@@ -159,6 +167,14 @@ class PartialSticker(snowflakes.Unique):
             size=size,
             lossless=lossless,
         )
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
 
 
 @attrs_extensions.with_copy

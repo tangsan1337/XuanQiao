@@ -48,7 +48,7 @@ class RoleEvent(shard_events.ShardEvent, abc.ABC):
 class RoleCreateEvent(RoleEvent):
     """Role was created."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     role: guilds.Role = attrs.field()
 
     @property
@@ -65,6 +65,14 @@ class RoleCreateEvent(RoleEvent):
     @typing_extensions.override
     def role_id(self) -> snowflakes.Snowflake:
         return self.role.id
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
 
 
 @attrs_extensions.with_copy
@@ -73,7 +81,7 @@ class RoleCreateEvent(RoleEvent):
 class RoleUpdateEvent(RoleEvent):
     """Role was updated."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     old_role: guilds.Role | None = attrs.field()
     role: guilds.Role = attrs.field()
 
@@ -92,6 +100,14 @@ class RoleUpdateEvent(RoleEvent):
     def role_id(self) -> snowflakes.Snowflake:
         return self.role.id
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
 
 @attrs_extensions.with_copy
 @attrs.define(kw_only=True, weakref_slot=False)
@@ -99,8 +115,40 @@ class RoleUpdateEvent(RoleEvent):
 class RoleDeleteEvent(RoleEvent):
     """Role was deleted."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
-    role_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
+    _role_id: snowflakes.Snowflake = attrs.field(alias="role_id")
     old_role: guilds.Role | None = attrs.field()
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def role_id(self) -> snowflakes.Snowflake:
+        return self._role_id
+
+    @role_id.setter
+    def role_id(self, value: snowflakes.Snowflake) -> None:
+        self._role_id = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value

@@ -471,21 +471,27 @@ class User(PartialUser, abc.ABC):
 class PartialUserImpl(PartialUser):
     """Concrete partial user whose fields may be undefined."""
 
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
-    app: traits.RESTAware = attrs.field(
-        repr=False, eq=False, hash=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
+    _app: traits.RESTAware = attrs.field(
+        alias="app", repr=False, eq=False, hash=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
     )
-    discriminator: undefined.UndefinedOr[str] = attrs.field(eq=False, hash=False, repr=True)
-    username: undefined.UndefinedOr[str] = attrs.field(eq=False, hash=False, repr=True)
-    global_name: undefined.UndefinedNoneOr[str] = attrs.field(eq=False, hash=False, repr=True)
-    avatar_decoration: undefined.UndefinedNoneOr[AvatarDecoration] = attrs.field(eq=False, hash=False, repr=False)
-    avatar_hash: undefined.UndefinedNoneOr[str] = attrs.field(eq=False, hash=False, repr=False)
-    banner_hash: undefined.UndefinedNoneOr[str] = attrs.field(eq=False, hash=False, repr=False)
-    accent_color: undefined.UndefinedNoneOr[colors.Color] = attrs.field(eq=False, hash=False, repr=False)
-    is_bot: undefined.UndefinedOr[bool] = attrs.field(eq=False, hash=False, repr=True)
-    is_system: undefined.UndefinedOr[bool] = attrs.field(eq=False, hash=False, repr=True)
-    flags: undefined.UndefinedOr[UserFlag] = attrs.field(eq=False, hash=False, repr=True)
-    primary_guild: undefined.UndefinedNoneOr[PrimaryGuild] = attrs.field(eq=False, hash=False, repr=True)
+    _discriminator: undefined.UndefinedOr[str] = attrs.field(alias="discriminator", eq=False, hash=False, repr=True)
+    _username: undefined.UndefinedOr[str] = attrs.field(alias="username", eq=False, hash=False, repr=True)
+    _global_name: undefined.UndefinedNoneOr[str] = attrs.field(alias="global_name", eq=False, hash=False, repr=True)
+    _avatar_decoration: undefined.UndefinedNoneOr[AvatarDecoration] = attrs.field(
+        alias="avatar_decoration", eq=False, hash=False, repr=False
+    )
+    _avatar_hash: undefined.UndefinedNoneOr[str] = attrs.field(alias="avatar_hash", eq=False, hash=False, repr=False)
+    _banner_hash: undefined.UndefinedNoneOr[str] = attrs.field(alias="banner_hash", eq=False, hash=False, repr=False)
+    _accent_color: undefined.UndefinedNoneOr[colors.Color] = attrs.field(
+        alias="accent_color", eq=False, hash=False, repr=False
+    )
+    _is_bot: undefined.UndefinedOr[bool] = attrs.field(alias="is_bot", eq=False, hash=False, repr=True)
+    _is_system: undefined.UndefinedOr[bool] = attrs.field(alias="is_system", eq=False, hash=False, repr=True)
+    _flags: undefined.UndefinedOr[UserFlag] = attrs.field(alias="flags", eq=False, hash=False, repr=True)
+    _primary_guild: undefined.UndefinedNoneOr[PrimaryGuild] = attrs.field(
+        alias="primary_guild", eq=False, hash=False, repr=True
+    )
 
     @property
     @typing_extensions.override
@@ -503,22 +509,202 @@ class PartialUserImpl(PartialUser):
             return username
         return f"{username}#{discriminator}"
 
+    @property
+    def username(self) -> undefined.UndefinedOr[str]:
+        return self._username
+
+    @username.setter
+    def username(self, value: undefined.UndefinedOr[str]) -> None:
+        self._username = value
+
+    @property
+    def primary_guild(self) -> undefined.UndefinedNoneOr[PrimaryGuild]:
+        return self._primary_guild
+
+    @primary_guild.setter
+    def primary_guild(self, value: undefined.UndefinedNoneOr[PrimaryGuild]) -> None:
+        self._primary_guild = value
+
+    @property
+    def is_system(self) -> undefined.UndefinedOr[bool]:
+        return self._is_system
+
+    @is_system.setter
+    def is_system(self, value: undefined.UndefinedOr[bool]) -> None:
+        self._is_system = value
+
+    @property
+    def is_bot(self) -> undefined.UndefinedOr[bool]:
+        return self._is_bot
+
+    @is_bot.setter
+    def is_bot(self, value: undefined.UndefinedOr[bool]) -> None:
+        self._is_bot = value
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
+
+    @property
+    def global_name(self) -> undefined.UndefinedNoneOr[str]:
+        return self._global_name
+
+    @global_name.setter
+    def global_name(self, value: undefined.UndefinedNoneOr[str]) -> None:
+        self._global_name = value
+
+    @property
+    def flags(self) -> undefined.UndefinedOr[UserFlag]:
+        return self._flags
+
+    @flags.setter
+    def flags(self, value: undefined.UndefinedOr[UserFlag]) -> None:
+        self._flags = value
+
+    @property
+    def discriminator(self) -> undefined.UndefinedOr[str]:
+        return self._discriminator
+
+    @discriminator.setter
+    def discriminator(self, value: undefined.UndefinedOr[str]) -> None:
+        self._discriminator = value
+
+    @property
+    def banner_hash(self) -> undefined.UndefinedNoneOr[str]:
+        return self._banner_hash
+
+    @banner_hash.setter
+    def banner_hash(self, value: undefined.UndefinedNoneOr[str]) -> None:
+        self._banner_hash = value
+
+    @property
+    def avatar_hash(self) -> undefined.UndefinedNoneOr[str]:
+        return self._avatar_hash
+
+    @avatar_hash.setter
+    def avatar_hash(self, value: undefined.UndefinedNoneOr[str]) -> None:
+        self._avatar_hash = value
+
+    @property
+    def avatar_decoration(self) -> undefined.UndefinedNoneOr[AvatarDecoration]:
+        return self._avatar_decoration
+
+    @avatar_decoration.setter
+    def avatar_decoration(self, value: undefined.UndefinedNoneOr[AvatarDecoration]) -> None:
+        self._avatar_decoration = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
+
+    @property
+    def accent_color(self) -> undefined.UndefinedNoneOr[colors.Color]:
+        return self._accent_color
+
+    @accent_color.setter
+    def accent_color(self, value: undefined.UndefinedNoneOr[colors.Color]) -> None:
+        self._accent_color = value
+
 
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)
 class UserImpl(PartialUserImpl, User):
     """Concrete implementation of a fully resolved user."""
 
-    discriminator: str = attrs.field(eq=False, hash=False, repr=True)
-    username: str = attrs.field(eq=False, hash=False, repr=True)
-    global_name: str | None = attrs.field(eq=False, hash=False, repr=True)
-    avatar_decoration: AvatarDecoration | None = attrs.field(eq=False, hash=False, repr=False)
-    avatar_hash: str | None = attrs.field(eq=False, hash=False, repr=False)
-    banner_hash: str | None = attrs.field(eq=False, hash=False, repr=False)
-    accent_color: colors.Color | None = attrs.field(eq=False, hash=False, repr=False)
-    is_bot: bool = attrs.field(eq=False, hash=False, repr=True)
-    is_system: bool = attrs.field(eq=False, hash=False, repr=True)
-    flags: UserFlag = attrs.field(eq=False, hash=False, repr=True)
-    primary_guild: PrimaryGuild | None = attrs.field(eq=False, hash=False, repr=True)
+    @property
+    def discriminator(self) -> str:
+        return typing.cast("str", self._discriminator)
+
+    @discriminator.setter
+    def discriminator(self, value: undefined.UndefinedOr[str]) -> None:
+        self._discriminator = value
+
+    @property
+    def username(self) -> str:
+        return typing.cast("str", self._username)
+
+    @username.setter
+    def username(self, value: undefined.UndefinedOr[str]) -> None:
+        self._username = value
+
+    @property
+    def global_name(self) -> str | None:
+        return typing.cast("str | None", self._global_name)
+
+    @global_name.setter
+    def global_name(self, value: undefined.UndefinedNoneOr[str]) -> None:
+        self._global_name = value
+
+    @property
+    def avatar_decoration(self) -> AvatarDecoration | None:
+        return typing.cast("AvatarDecoration | None", self._avatar_decoration)
+
+    @avatar_decoration.setter
+    def avatar_decoration(self, value: undefined.UndefinedNoneOr[AvatarDecoration]) -> None:
+        self._avatar_decoration = value
+
+    @property
+    def avatar_hash(self) -> str | None:
+        return typing.cast("str | None", self._avatar_hash)
+
+    @avatar_hash.setter
+    def avatar_hash(self, value: undefined.UndefinedNoneOr[str]) -> None:
+        self._avatar_hash = value
+
+    @property
+    def banner_hash(self) -> str | None:
+        return typing.cast("str | None", self._banner_hash)
+
+    @banner_hash.setter
+    def banner_hash(self, value: undefined.UndefinedNoneOr[str]) -> None:
+        self._banner_hash = value
+
+    @property
+    def accent_color(self) -> colors.Color | None:
+        return typing.cast("colors.Color | None", self._accent_color)
+
+    @accent_color.setter
+    def accent_color(self, value: undefined.UndefinedNoneOr[colors.Color]) -> None:
+        self._accent_color = value
+
+    @property
+    def is_bot(self) -> bool:
+        return typing.cast("bool", self._is_bot)
+
+    @is_bot.setter
+    def is_bot(self, value: undefined.UndefinedOr[bool]) -> None:
+        self._is_bot = value
+
+    @property
+    def is_system(self) -> bool:
+        return typing.cast("bool", self._is_system)
+
+    @is_system.setter
+    def is_system(self, value: undefined.UndefinedOr[bool]) -> None:
+        self._is_system = value
+
+    @property
+    def flags(self) -> UserFlag:
+        return typing.cast("UserFlag", self._flags)
+
+    @flags.setter
+    def flags(self, value: undefined.UndefinedOr[UserFlag]) -> None:
+        self._flags = value
+
+    @property
+    def primary_guild(self) -> PrimaryGuild | None:
+        return typing.cast("PrimaryGuild | None", self._primary_guild)
+
+    @primary_guild.setter
+    def primary_guild(self, value: undefined.UndefinedNoneOr[PrimaryGuild]) -> None:
+        self._primary_guild = value
 
 
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)

@@ -101,7 +101,7 @@ class GuildVisibilityEvent(GuildEvent, abc.ABC):
 class GuildAvailableEvent(GuildVisibilityEvent):
     """A guild became available."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     guild: guilds.GatewayGuild = attrs.field()
     emojis: typing.Mapping[snowflakes.Snowflake, emojis_.KnownCustomEmoji] = attrs.field(repr=False)
     stickers: typing.Mapping[snowflakes.Snowflake, stickers_.GuildSticker] = attrs.field(repr=False)
@@ -122,6 +122,14 @@ class GuildAvailableEvent(GuildVisibilityEvent):
     @typing_extensions.override
     def guild_id(self) -> snowflakes.Snowflake:
         return self.guild.id
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
 
 
 @attrs_extensions.with_copy
@@ -130,7 +138,7 @@ class GuildAvailableEvent(GuildVisibilityEvent):
 class GuildJoinEvent(GuildVisibilityEvent):
     """The bot joined a guild."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     guild: guilds.GatewayGuild = attrs.field()
     emojis: typing.Mapping[snowflakes.Snowflake, emojis_.KnownCustomEmoji] = attrs.field(repr=False)
     stickers: typing.Mapping[snowflakes.Snowflake, stickers_.GuildSticker] = attrs.field(repr=False)
@@ -152,6 +160,14 @@ class GuildJoinEvent(GuildVisibilityEvent):
     def guild_id(self) -> snowflakes.Snowflake:
         return self.guild.id
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
 
 @attrs_extensions.with_copy
 @attrs.define(kw_only=True, weakref_slot=False)
@@ -159,15 +175,39 @@ class GuildJoinEvent(GuildVisibilityEvent):
 class GuildLeaveEvent(GuildVisibilityEvent):
     """The bot left a guild."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
     old_guild: guilds.GatewayGuild | None = attrs.field()
 
     if typing.TYPE_CHECKING:
 
         @typing_extensions.override
         async def fetch_guild(self) -> typing.NoReturn: ...
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -176,9 +216,33 @@ class GuildLeaveEvent(GuildVisibilityEvent):
 class GuildUnavailableEvent(GuildVisibilityEvent):
     """A guild became unavailable."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -187,7 +251,7 @@ class GuildUnavailableEvent(GuildVisibilityEvent):
 class GuildUpdateEvent(GuildEvent):
     """A guild was updated."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     old_guild: guilds.GatewayGuild | None = attrs.field()
     guild: guilds.GatewayGuild = attrs.field()
     emojis: typing.Mapping[snowflakes.Snowflake, emojis_.KnownCustomEmoji] = attrs.field(repr=False)
@@ -203,6 +267,14 @@ class GuildUpdateEvent(GuildEvent):
     @typing_extensions.override
     def guild_id(self) -> snowflakes.Snowflake:
         return self.guild.id
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
 
 
 @base_events.requires_intents(intents.Intents.GUILD_MODERATION)
@@ -237,13 +309,37 @@ class BanEvent(GuildEvent, abc.ABC):
 class BanCreateEvent(BanEvent):
     """A user was banned."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
-    user: users.User = attrs.field()
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
+    _user: users.User = attrs.field(alias="user")
 
     async def fetch_ban(self) -> guilds.GuildBan:
         """Fetch the ban entry."""
         return await self.app.rest.fetch_ban(self.guild_id, self.user)
+
+    @property
+    def user(self) -> users.User:
+        return self._user
+
+    @user.setter
+    def user(self, value: users.User) -> None:
+        self._user = value
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
 
 
 @attrs_extensions.with_copy
@@ -252,9 +348,33 @@ class BanCreateEvent(BanEvent):
 class BanDeleteEvent(BanEvent):
     """A user was unbanned."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
-    user: users.User = attrs.field()
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
+    _user: users.User = attrs.field(alias="user")
+
+    @property
+    def user(self) -> users.User:
+        return self._user
+
+    @user.setter
+    def user(self, value: users.User) -> None:
+        self._user = value
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
 
 
 @attrs_extensions.with_copy
@@ -263,15 +383,39 @@ class BanDeleteEvent(BanEvent):
 class EmojisUpdateEvent(GuildEvent):
     """Guild emojis were updated."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
     old_emojis: typing.Sequence[emojis_.KnownCustomEmoji] | None = attrs.field()
     emojis: typing.Sequence[emojis_.KnownCustomEmoji] = attrs.field()
 
     async def fetch_emojis(self) -> typing.Sequence[emojis_.KnownCustomEmoji]:
         """Fetch all emojis of the guild."""
         return await self.app.rest.fetch_guild_emojis(self.guild_id)
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -280,15 +424,39 @@ class EmojisUpdateEvent(GuildEvent):
 class StickersUpdateEvent(GuildEvent):
     """Guild stickers were updated."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
     old_stickers: typing.Sequence[stickers_.GuildSticker] | None = attrs.field()
     stickers: typing.Sequence[stickers_.GuildSticker] = attrs.field()
 
     async def fetch_stickers(self) -> typing.Sequence[stickers_.GuildSticker]:
         """Fetch all stickers of the guild."""
         return await self.app.rest.fetch_guild_stickers(self.guild_id)
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -297,10 +465,34 @@ class StickersUpdateEvent(GuildEvent):
 class GuildSoundboardSoundCreateEvent(GuildEvent):
     """A guild soundboard sound was created."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
     sound: soundboard_.SoundboardSound = attrs.field()
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -309,10 +501,34 @@ class GuildSoundboardSoundCreateEvent(GuildEvent):
 class GuildSoundboardSoundUpdateEvent(GuildEvent):
     """A guild soundboard sound was updated."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
     sound: soundboard_.SoundboardSound = attrs.field()
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -321,10 +537,34 @@ class GuildSoundboardSoundUpdateEvent(GuildEvent):
 class GuildSoundboardSoundDeleteEvent(GuildEvent):
     """A guild soundboard sound was deleted."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
     sound_id: snowflakes.Snowflake = attrs.field()
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -333,10 +573,34 @@ class GuildSoundboardSoundDeleteEvent(GuildEvent):
 class GuildSoundboardSoundsUpdateEvent(GuildEvent):
     """All guild soundboard sounds were updated."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
     sounds: typing.Sequence[soundboard_.SoundboardSound] = attrs.field()
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -344,10 +608,26 @@ class GuildSoundboardSoundsUpdateEvent(GuildEvent):
 class SoundboardSoundsEvent(shard_events.ShardEvent):
     """Default soundboard sounds were received."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     guild_id: snowflakes.Snowflake = attrs.field()
     sounds: typing.Sequence[soundboard_.SoundboardSound] = attrs.field()
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @base_events.requires_intents(intents.Intents.GUILD_INTEGRATIONS)
@@ -377,8 +657,8 @@ class IntegrationEvent(GuildEvent, abc.ABC):
 class IntegrationCreateEvent(IntegrationEvent):
     """A guild integration was created."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     integration: guilds.Integration = attrs.field()
 
     @property
@@ -395,6 +675,22 @@ class IntegrationCreateEvent(IntegrationEvent):
     @typing_extensions.override
     def id(self) -> snowflakes.Snowflake:
         return self.integration.id
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -403,11 +699,51 @@ class IntegrationCreateEvent(IntegrationEvent):
 class IntegrationDeleteEvent(IntegrationEvent):
     """A guild integration was deleted."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    application_id: snowflakes.Snowflake | None = attrs.field()
-    guild_id: snowflakes.Snowflake = attrs.field()
-    id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _application_id: snowflakes.Snowflake | None = attrs.field(alias="application_id")
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
+    _id: snowflakes.Snowflake = attrs.field(alias="id")
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def application_id(self) -> snowflakes.Snowflake | None:
+        return self._application_id
+
+    @application_id.setter
+    def application_id(self, value: snowflakes.Snowflake | None) -> None:
+        self._application_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -416,8 +752,8 @@ class IntegrationDeleteEvent(IntegrationEvent):
 class IntegrationUpdateEvent(IntegrationEvent):
     """A guild integration was updated."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     integration: guilds.Integration = attrs.field()
 
     @property
@@ -435,6 +771,22 @@ class IntegrationUpdateEvent(IntegrationEvent):
     def id(self) -> snowflakes.Snowflake:
         return self.integration.id
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
+
 
 @attrs_extensions.with_copy
 @attrs.define(kw_only=True, weakref_slot=False)
@@ -442,7 +794,7 @@ class IntegrationUpdateEvent(IntegrationEvent):
 class PresenceUpdateEvent(shard_events.ShardEvent):
     """A guild member presence was updated."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     old_presence: presences_.MemberPresence | None = attrs.field()
     presence: presences_.MemberPresence = attrs.field()
     user: users.PartialUser | None = attrs.field()
@@ -472,6 +824,14 @@ class PresenceUpdateEvent(shard_events.ShardEvent):
         """Fetch the user whose presence changed."""
         return await self.app.rest.fetch_user(self.user_id)
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
 
 @attrs_extensions.with_copy
 @attrs.define(kw_only=True, weakref_slot=False)
@@ -479,7 +839,7 @@ class PresenceUpdateEvent(shard_events.ShardEvent):
 class AuditLogEntryCreateEvent(GuildEvent):
     """An audit log entry was created."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     entry: audit_logs.AuditLogEntry = attrs.field()
 
     @property
@@ -491,3 +851,11 @@ class AuditLogEntryCreateEvent(GuildEvent):
     @typing_extensions.override
     def guild_id(self) -> snowflakes.Snowflake:
         return self.entry.guild_id
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value

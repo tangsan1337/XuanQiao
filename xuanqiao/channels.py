@@ -205,7 +205,7 @@ class PartialChannel(snowflakes.Unique):
     app: traits.RESTAware = attrs.field(
         repr=False, eq=False, hash=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
     )
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     name: str | None = attrs.field(eq=False, hash=False, repr=True)
     type: ChannelType | int = attrs.field(eq=False, hash=False, repr=True)
 
@@ -221,6 +221,14 @@ class PartialChannel(snowflakes.Unique):
     async def delete(self) -> PartialChannel:
         """Delete this guild channel or close this private channel."""
         return await self.app.rest.delete_channel(self.id)
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
 
 
 class TextableChannel(PartialChannel):
@@ -384,7 +392,7 @@ class GuildChannel(PartialChannel):
 
     guild_id: snowflakes.Snowflake = attrs.field(eq=False, hash=False, repr=True)
     application_id: snowflakes.Snowflake | None = attrs.field(eq=False, hash=False, repr=False)
-    parent_id: snowflakes.Snowflake | None = attrs.field(eq=False, hash=False, repr=True)
+    _parent_id: snowflakes.Snowflake | None = attrs.field(alias="parent_id", eq=False, hash=False, repr=True)
 
     @property
     def shard_id(self) -> int | None:
@@ -450,6 +458,14 @@ class GuildChannel(PartialChannel):
             reason=reason,
         )
 
+    @property
+    def parent_id(self) -> snowflakes.Snowflake | None:
+        return self._parent_id
+
+    @parent_id.setter
+    def parent_id(self, value: snowflakes.Snowflake | None) -> None:
+        self._parent_id = value
+
 
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)
 class PermissibleGuildChannel(GuildChannel):
@@ -499,7 +515,13 @@ class TextableGuildChannel(GuildChannel, TextableChannel):
 class GuildCategory(PermissibleGuildChannel):
     """Guild channel category."""
 
-    parent_id: None = attrs.field(eq=False, hash=False, repr=True)
+    @property
+    def parent_id(self) -> None:
+        return None
+
+    @parent_id.setter
+    def parent_id(self, value: snowflakes.Snowflake | None) -> None:
+        self._parent_id = value
 
 
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)
@@ -641,7 +663,6 @@ class GuildThreadChannel(TextableGuildChannel):
     approximate_member_count: int = attrs.field(eq=False, hash=False, repr=True)
     member: ThreadMember | None = attrs.field(eq=False, hash=False, repr=True)
     owner_id: snowflakes.Snowflake = attrs.field(eq=False, hash=False, repr=True)
-    parent_id: snowflakes.Snowflake = attrs.field(eq=False, hash=False, repr=True)
     metadata: ThreadMetadata = attrs.field(eq=False, hash=False, repr=False)
 
     @property
@@ -668,6 +689,14 @@ class GuildThreadChannel(TextableGuildChannel):
     def thread_created_at(self) -> datetime.datetime | None:
         """When the thread was created, if known."""
         return self.metadata.created_at
+
+    @property
+    def parent_id(self) -> snowflakes.Snowflake:
+        return typing.cast("snowflakes.Snowflake", self._parent_id)
+
+    @parent_id.setter
+    def parent_id(self, value: snowflakes.Snowflake | None) -> None:
+        self._parent_id = value
 
 
 class GuildNewsThread(GuildThreadChannel):

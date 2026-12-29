@@ -34,14 +34,14 @@ class StageInstancePrivacyLevel(enum.IntEnum):
 class StageInstance(snowflakes.Unique):
     """An active stage channel instance."""
 
-    id: snowflakes.Snowflake
+    _id: snowflakes.Snowflake
 
     __slots__: typing.Sequence[str] = (
+        "_id",
         "app",
         "channel_id",
         "discoverable_disabled",
         "guild_id",
-        "id",
         "privacy_level",
         "scheduled_event_id",
         "topic",
@@ -59,7 +59,7 @@ class StageInstance(snowflakes.Unique):
         discoverable_disabled: bool,
         scheduled_event_id: snowflakes.SnowflakeishOr[scheduled_events.ScheduledEvent] | None,
     ) -> None:
-        object.__setattr__(self, "id", id)
+        self._id = id
         self.app = app
         self.channel_id = channel_id
         self.guild_id = guild_id
@@ -67,6 +67,11 @@ class StageInstance(snowflakes.Unique):
         self.privacy_level = privacy_level
         self.discoverable_disabled = discoverable_disabled
         self.scheduled_event_id = scheduled_event_id
+
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        """Unique snowflake identifier of this stage instance."""
+        return self._id
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, StageInstance) or other.__class__ is not self.__class__:

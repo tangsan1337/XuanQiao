@@ -120,7 +120,7 @@ class DMChannelEvent(ChannelEvent, abc.ABC):
 class GuildChannelCreateEvent(GuildChannelEvent):
     """A guild channel was created."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     channel: channels.PermissibleGuildChannel = attrs.field(repr=True)
 
     @property
@@ -138,6 +138,14 @@ class GuildChannelCreateEvent(GuildChannelEvent):
     def guild_id(self) -> snowflakes.Snowflake:
         return self.channel.guild_id
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
 
 @base_events.requires_intents(intents.Intents.GUILDS)
 @attrs_extensions.with_copy
@@ -145,7 +153,7 @@ class GuildChannelCreateEvent(GuildChannelEvent):
 class GuildChannelUpdateEvent(GuildChannelEvent):
     """A guild channel was updated."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     old_channel: channels.PermissibleGuildChannel | None = attrs.field(repr=True)
     channel: channels.PermissibleGuildChannel = attrs.field(repr=True)
 
@@ -164,6 +172,14 @@ class GuildChannelUpdateEvent(GuildChannelEvent):
     def guild_id(self) -> snowflakes.Snowflake:
         return self.channel.guild_id
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
 
 @base_events.requires_intents(intents.Intents.GUILDS)
 @attrs_extensions.with_copy
@@ -171,7 +187,7 @@ class GuildChannelUpdateEvent(GuildChannelEvent):
 class GuildChannelDeleteEvent(GuildChannelEvent):
     """A guild channel was deleted."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     channel: channels.PermissibleGuildChannel = attrs.field(repr=True)
 
     @property
@@ -193,6 +209,14 @@ class GuildChannelDeleteEvent(GuildChannelEvent):
 
         @typing_extensions.override
         async def fetch_channel(self) -> typing.NoReturn: ...
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
 
 
 @base_events.requires_intents(intents.Intents.DM_MESSAGES, intents.Intents.GUILDS)
@@ -222,11 +246,11 @@ class PinsUpdateEvent(ChannelEvent, abc.ABC):
 class GuildPinsUpdateEvent(PinsUpdateEvent, GuildChannelEvent):
     """Pins were updated in a guild channel."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    channel_id: snowflakes.Snowflake = attrs.field()
-    guild_id: snowflakes.Snowflake = attrs.field()
-    last_pin_timestamp: datetime.datetime | None = attrs.field(repr=True)
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
+    _last_pin_timestamp: datetime.datetime | None = attrs.field(alias="last_pin_timestamp", repr=True)
 
     @typing_extensions.override
     def get_channel(self) -> channels.PermissibleGuildChannel | None:
@@ -240,6 +264,46 @@ class GuildPinsUpdateEvent(PinsUpdateEvent, GuildChannelEvent):
         assert isinstance(channel, channels.TextableGuildChannel)
         return channel
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def last_pin_timestamp(self) -> datetime.datetime | None:
+        return self._last_pin_timestamp
+
+    @last_pin_timestamp.setter
+    def last_pin_timestamp(self, value: datetime.datetime | None) -> None:
+        self._last_pin_timestamp = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
+
 
 @base_events.requires_intents(intents.Intents.DM_MESSAGES)
 @attrs_extensions.with_copy
@@ -247,16 +311,48 @@ class GuildPinsUpdateEvent(PinsUpdateEvent, GuildChannelEvent):
 class DMPinsUpdateEvent(PinsUpdateEvent, DMChannelEvent):
     """Pins were updated in a direct message."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    channel_id: snowflakes.Snowflake = attrs.field()
-    last_pin_timestamp: datetime.datetime | None = attrs.field(repr=True)
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _last_pin_timestamp: datetime.datetime | None = attrs.field(alias="last_pin_timestamp", repr=True)
 
     @typing_extensions.override
     async def fetch_channel(self) -> channels.DMChannel:
         channel = await self.app.rest.fetch_channel(self.channel_id)
         assert isinstance(channel, channels.DMChannel)
         return channel
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def last_pin_timestamp(self) -> datetime.datetime | None:
+        return self._last_pin_timestamp
+
+    @last_pin_timestamp.setter
+    def last_pin_timestamp(self, value: datetime.datetime | None) -> None:
+        self._last_pin_timestamp = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @base_events.requires_intents(intents.Intents.GUILD_INVITES)
@@ -281,7 +377,7 @@ class InviteEvent(GuildChannelEvent, abc.ABC):
 class InviteCreateEvent(InviteEvent):
     """An invite was created."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     invite: invites.InviteWithMetadata = attrs.field()
 
     @property
@@ -306,6 +402,14 @@ class InviteCreateEvent(InviteEvent):
     def code(self) -> str:
         return self.invite.code
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
 
 @base_events.requires_intents(intents.Intents.GUILD_INVITES)
 @attrs_extensions.with_copy
@@ -313,17 +417,57 @@ class InviteCreateEvent(InviteEvent):
 class InviteDeleteEvent(InviteEvent):
     """An invite was deleted."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    channel_id: snowflakes.Snowflake = attrs.field()
-    guild_id: snowflakes.Snowflake = attrs.field()
-    code: str = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
+    _code: str = attrs.field(alias="code")
     old_invite: invites.InviteWithMetadata | None = attrs.field()
 
     if typing.TYPE_CHECKING:
 
         @typing_extensions.override
         async def fetch_invite(self) -> typing.NoReturn: ...
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def code(self) -> str:
+        return self._code
+
+    @code.setter
+    def code(self, value: str) -> None:
+        self._code = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @base_events.requires_intents(intents.Intents.GUILD_WEBHOOKS)
@@ -332,16 +476,48 @@ class InviteDeleteEvent(InviteEvent):
 class WebhookUpdateEvent(GuildChannelEvent):
     """Webhooks were updated in a channel."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    channel_id: snowflakes.Snowflake = attrs.field()
-    guild_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
 
     async def fetch_channel_webhooks(self) -> typing.Sequence[webhooks.PartialWebhook]:
         return await self.app.rest.fetch_channel_webhooks(self.channel_id)
 
     async def fetch_guild_webhooks(self) -> typing.Sequence[webhooks.PartialWebhook]:
         return await self.app.rest.fetch_guild_webhooks(self.guild_id)
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @base_events.requires_intents(intents.Intents.GUILDS, intents.Intents.GUILDS | intents.Intents.GUILD_MEMBERS)
@@ -372,7 +548,7 @@ class GuildThreadEvent(shard_events.ShardEvent, abc.ABC):
 class GuildThreadAccessEvent(GuildThreadEvent):
     """The bot gained access to a thread."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     thread: channels.GuildThreadChannel = attrs.field()
 
     @property
@@ -389,6 +565,14 @@ class GuildThreadAccessEvent(GuildThreadEvent):
     @typing_extensions.override
     def thread_id(self) -> snowflakes.Snowflake:
         return self.thread.id
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
 
 
 @base_events.requires_intents(intents.Intents.GUILDS)
@@ -397,7 +581,7 @@ class GuildThreadAccessEvent(GuildThreadEvent):
 class GuildThreadCreateEvent(GuildThreadEvent):
     """A guild thread was created."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     thread: channels.GuildThreadChannel = attrs.field()
 
     @property
@@ -415,6 +599,14 @@ class GuildThreadCreateEvent(GuildThreadEvent):
     def thread_id(self) -> snowflakes.Snowflake:
         return self.thread.id
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
 
 @base_events.requires_intents(intents.Intents.GUILDS)
 @attrs_extensions.with_copy
@@ -422,7 +614,7 @@ class GuildThreadCreateEvent(GuildThreadEvent):
 class GuildThreadUpdateEvent(GuildThreadEvent):
     """A guild thread was updated."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     old_thread: channels.GuildThreadChannel | None = attrs.field(repr=True)
     thread: channels.GuildThreadChannel = attrs.field()
 
@@ -441,6 +633,14 @@ class GuildThreadUpdateEvent(GuildThreadEvent):
     def thread_id(self) -> snowflakes.Snowflake:
         return self.thread.id
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
 
 @base_events.requires_intents(intents.Intents.GUILDS)
 @attrs_extensions.with_copy
@@ -448,12 +648,44 @@ class GuildThreadUpdateEvent(GuildThreadEvent):
 class GuildThreadDeleteEvent(GuildThreadEvent):
     """A guild thread was deleted."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    thread_id: snowflakes.Snowflake = attrs.field()
-    guild_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _thread_id: snowflakes.Snowflake = attrs.field(alias="thread_id")
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
     parent_id: snowflakes.Snowflake = attrs.field()
     type: channels.ChannelType = attrs.field()
+
+    @property
+    def thread_id(self) -> snowflakes.Snowflake:
+        return self._thread_id
+
+    @thread_id.setter
+    def thread_id(self, value: snowflakes.Snowflake) -> None:
+        self._thread_id = value
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @base_events.requires_intents(intents.Intents.GUILDS)
@@ -462,15 +694,47 @@ class GuildThreadDeleteEvent(GuildThreadEvent):
 class ThreadMembersUpdateEvent(GuildThreadEvent):
     """Thread members were added or removed."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    thread_id: snowflakes.Snowflake = attrs.field()
-    guild_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _thread_id: snowflakes.Snowflake = attrs.field(alias="thread_id")
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
     approximate_member_count: int = attrs.field(eq=False, hash=False, repr=True)
     added_members: typing.Mapping[snowflakes.Snowflake, channels.ThreadMember] = attrs.field()
     removed_member_ids: typing.Sequence[snowflakes.Snowflake] = attrs.field()
     guild_members: typing.Mapping[snowflakes.Snowflake, guilds.Member] = attrs.field()
     guild_presences: typing.Mapping[snowflakes.Snowflake, presences.MemberPresence] = attrs.field()
+
+    @property
+    def thread_id(self) -> snowflakes.Snowflake:
+        return self._thread_id
+
+    @thread_id.setter
+    def thread_id(self, value: snowflakes.Snowflake) -> None:
+        self._thread_id = value
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @base_events.requires_intents(intents.Intents.GUILDS)
@@ -479,15 +743,39 @@ class ThreadMembersUpdateEvent(GuildThreadEvent):
 class ThreadMemberUpdateEvent(GuildThreadEvent):
     """The current user's thread member object was updated."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
     member: channels.ThreadMember = attrs.field()
 
     @property
     @typing_extensions.override
     def thread_id(self) -> snowflakes.Snowflake:
         return self.member.thread_id
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @base_events.requires_intents(intents.Intents.GUILDS)
@@ -496,8 +784,24 @@ class ThreadMemberUpdateEvent(GuildThreadEvent):
 class ThreadListSyncEvent(shard_events.ShardEvent):
     """Threads were synced after access to channels was gained."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     guild_id: snowflakes.Snowflake = attrs.field()
     channel_ids: typing.Sequence[snowflakes.Snowflake] | None = attrs.field()
     threads: typing.Mapping[snowflakes.Snowflake, channels.GuildThreadChannel] = attrs.field()
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value

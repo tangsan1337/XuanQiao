@@ -2241,7 +2241,7 @@ class TextSelectMenuBuilder(SelectMenuBuilder, special_endpoints.TextSelectMenuB
 
     _options: list[special_endpoints.SelectOptionBuilder] = attrs.field()
     _parent: _ParentT_co | None = attrs.field()
-    _type: typing.Literal[component_models.ComponentType.TEXT_SELECT_MENU] = attrs.field()
+    _type: component_models.ComponentType | int = attrs.field()
     if not typing.TYPE_CHECKING:
         __copy__ = None
         __deepcopy__ = None
@@ -2348,7 +2348,7 @@ class ChannelSelectMenuBuilder(SelectMenuBuilder, special_endpoints.ChannelSelec
     _channel_types: typing.Sequence[channels.ChannelType] = attrs.field(
         alias="channel_types", factory=typing.cast("typing.Callable[[], list[channels.ChannelType]]", list)
     )
-    _type: typing.Literal[component_models.ComponentType.CHANNEL_SELECT_MENU] = attrs.field(
+    _type: component_models.ComponentType | int = attrs.field(
         default=component_models.ComponentType.CHANNEL_SELECT_MENU, init=False
     )
 

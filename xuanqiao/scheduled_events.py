@@ -160,12 +160,12 @@ class ScheduledEvent(snowflakes.Unique):
     app: traits.RESTAware = attrs.field(
         repr=False, eq=False, hash=False, metadata={attrs_extensions.SKIP_DEEP_COPY: True}
     )
-    id: snowflakes.Snowflake = attrs.field(hash=True, repr=True)
+    _id: snowflakes.Snowflake = attrs.field(alias="id", hash=True, repr=True)
     guild_id: snowflakes.Snowflake = attrs.field(hash=False, repr=True)
     name: str = attrs.field(hash=False, repr=True)
     description: str | None = attrs.field(hash=False, repr=False)
     start_time: datetime.datetime = attrs.field(hash=False, repr=False)
-    end_time: datetime.datetime | None = attrs.field(hash=False, repr=False)
+    _end_time: datetime.datetime | None = attrs.field(alias="end_time", hash=False, repr=False)
     privacy_level: EventPrivacyLevel = attrs.field(hash=False, repr=False)
     status: ScheduledEventStatus = attrs.field(hash=False, repr=True)
     entity_type: ScheduledEventType = attrs.field(hash=False, repr=True)
@@ -194,6 +194,22 @@ class ScheduledEvent(snowflakes.Unique):
             lossless=lossless,
         )
 
+    @property
+    def id(self) -> snowflakes.Snowflake:
+        return self._id
+
+    @id.setter  # noqa: A003
+    def id(self, value: snowflakes.Snowflake) -> None:
+        self._id = value
+
+    @property
+    def end_time(self) -> datetime.datetime | None:
+        return self._end_time
+
+    @end_time.setter
+    def end_time(self, value: datetime.datetime | None) -> None:
+        self._end_time = value
+
 
 @attrs_extensions.with_copy
 @attrs.define(unsafe_hash=True, kw_only=True, weakref_slot=False)
@@ -201,7 +217,14 @@ class ScheduledExternalEvent(ScheduledEvent):
     """Scheduled event taking place outside Discord."""
 
     location: str = attrs.field(hash=False, repr=False)
-    end_time: datetime.datetime = attrs.field(hash=False, repr=False)
+
+    @property
+    def end_time(self) -> datetime.datetime:
+        return typing.cast("datetime.datetime", self._end_time)
+
+    @end_time.setter
+    def end_time(self, value: datetime.datetime | None) -> None:
+        self._end_time = value
 
 
 @attrs_extensions.with_copy

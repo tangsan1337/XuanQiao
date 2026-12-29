@@ -191,15 +191,15 @@ class ReactionDeleteEmojiEvent(ReactionEvent, abc.ABC):
 class GuildReactionAddEvent(GuildReactionEvent, ReactionAddEvent):
     """A reaction was added in a guild."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     member: guilds.Member = attrs.field()
-    channel_id: snowflakes.Snowflake = attrs.field()
-    message_id: snowflakes.Snowflake = attrs.field()
-    emoji_name: str | emojis.UnicodeEmoji | None = attrs.field()
-    emoji_id: snowflakes.Snowflake | None = attrs.field()
-    is_animated: bool = attrs.field()
-    is_burst: bool = attrs.field()
-    burst_colors: typing.Sequence[colors.Color] = attrs.field()
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _message_id: snowflakes.Snowflake = attrs.field(alias="message_id")
+    _emoji_name: str | emojis.UnicodeEmoji | None = attrs.field(alias="emoji_name")
+    _emoji_id: snowflakes.Snowflake | None = attrs.field(alias="emoji_id")
+    _is_animated: bool = attrs.field(alias="is_animated")
+    _is_burst: bool = attrs.field(alias="is_burst")
+    _burst_colors: typing.Sequence[colors.Color] = attrs.field(alias="burst_colors")
 
     @property
     @typing_extensions.override
@@ -216,6 +216,70 @@ class GuildReactionAddEvent(GuildReactionEvent, ReactionAddEvent):
     def user_id(self) -> snowflakes.Snowflake:
         return self.member.user.id
 
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def message_id(self) -> snowflakes.Snowflake:
+        return self._message_id
+
+    @message_id.setter
+    def message_id(self, value: snowflakes.Snowflake) -> None:
+        self._message_id = value
+
+    @property
+    def is_burst(self) -> bool:
+        return self._is_burst
+
+    @is_burst.setter
+    def is_burst(self, value: bool) -> None:
+        self._is_burst = value
+
+    @property
+    def is_animated(self) -> bool:
+        return self._is_animated
+
+    @is_animated.setter
+    def is_animated(self, value: bool) -> None:
+        self._is_animated = value
+
+    @property
+    def emoji_name(self) -> str | emojis.UnicodeEmoji | None:
+        return self._emoji_name
+
+    @emoji_name.setter
+    def emoji_name(self, value: str | emojis.UnicodeEmoji | None) -> None:
+        self._emoji_name = value
+
+    @property
+    def emoji_id(self) -> snowflakes.Snowflake | None:
+        return self._emoji_id
+
+    @emoji_id.setter
+    def emoji_id(self, value: snowflakes.Snowflake | None) -> None:
+        self._emoji_id = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def burst_colors(self) -> typing.Sequence[colors.Color]:
+        return self._burst_colors
+
+    @burst_colors.setter
+    def burst_colors(self, value: typing.Sequence[colors.Color]) -> None:
+        self._burst_colors = value
+
 
 @attrs_extensions.with_copy
 @attrs.define(kw_only=True, weakref_slot=False)
@@ -223,15 +287,87 @@ class GuildReactionAddEvent(GuildReactionEvent, ReactionAddEvent):
 class GuildReactionDeleteEvent(GuildReactionEvent, ReactionDeleteEvent):
     """A reaction was removed in a guild."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    user_id: snowflakes.Snowflake = attrs.field()
-    guild_id: snowflakes.Snowflake = attrs.field()
-    channel_id: snowflakes.Snowflake = attrs.field()
-    message_id: snowflakes.Snowflake = attrs.field()
-    emoji_name: str | emojis.UnicodeEmoji | None = attrs.field()
-    emoji_id: snowflakes.Snowflake | None = attrs.field()
-    is_burst: bool = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _user_id: snowflakes.Snowflake = attrs.field(alias="user_id")
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _message_id: snowflakes.Snowflake = attrs.field(alias="message_id")
+    _emoji_name: str | emojis.UnicodeEmoji | None = attrs.field(alias="emoji_name")
+    _emoji_id: snowflakes.Snowflake | None = attrs.field(alias="emoji_id")
+    _is_burst: bool = attrs.field(alias="is_burst")
+
+    @property
+    def user_id(self) -> snowflakes.Snowflake:
+        return self._user_id
+
+    @user_id.setter
+    def user_id(self, value: snowflakes.Snowflake) -> None:
+        self._user_id = value
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def message_id(self) -> snowflakes.Snowflake:
+        return self._message_id
+
+    @message_id.setter
+    def message_id(self, value: snowflakes.Snowflake) -> None:
+        self._message_id = value
+
+    @property
+    def is_burst(self) -> bool:
+        return self._is_burst
+
+    @is_burst.setter
+    def is_burst(self, value: bool) -> None:
+        self._is_burst = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def emoji_name(self) -> str | emojis.UnicodeEmoji | None:
+        return self._emoji_name
+
+    @emoji_name.setter
+    def emoji_name(self, value: str | emojis.UnicodeEmoji | None) -> None:
+        self._emoji_name = value
+
+    @property
+    def emoji_id(self) -> snowflakes.Snowflake | None:
+        return self._emoji_id
+
+    @emoji_id.setter
+    def emoji_id(self, value: snowflakes.Snowflake | None) -> None:
+        self._emoji_id = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -240,13 +376,69 @@ class GuildReactionDeleteEvent(GuildReactionEvent, ReactionDeleteEvent):
 class GuildReactionDeleteEmojiEvent(GuildReactionEvent, ReactionDeleteEmojiEvent):
     """All reactions for one emoji were removed in a guild."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
-    channel_id: snowflakes.Snowflake = attrs.field()
-    message_id: snowflakes.Snowflake = attrs.field()
-    emoji_name: str | emojis.UnicodeEmoji | None = attrs.field()
-    emoji_id: snowflakes.Snowflake | None = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _message_id: snowflakes.Snowflake = attrs.field(alias="message_id")
+    _emoji_name: str | emojis.UnicodeEmoji | None = attrs.field(alias="emoji_name")
+    _emoji_id: snowflakes.Snowflake | None = attrs.field(alias="emoji_id")
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def message_id(self) -> snowflakes.Snowflake:
+        return self._message_id
+
+    @message_id.setter
+    def message_id(self, value: snowflakes.Snowflake) -> None:
+        self._message_id = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def emoji_name(self) -> str | emojis.UnicodeEmoji | None:
+        return self._emoji_name
+
+    @emoji_name.setter
+    def emoji_name(self, value: str | emojis.UnicodeEmoji | None) -> None:
+        self._emoji_name = value
+
+    @property
+    def emoji_id(self) -> snowflakes.Snowflake | None:
+        return self._emoji_id
+
+    @emoji_id.setter
+    def emoji_id(self, value: snowflakes.Snowflake | None) -> None:
+        self._emoji_id = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -255,11 +447,51 @@ class GuildReactionDeleteEmojiEvent(GuildReactionEvent, ReactionDeleteEmojiEvent
 class GuildReactionDeleteAllEvent(GuildReactionEvent, ReactionDeleteAllEvent):
     """All reactions were removed from a guild message."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    guild_id: snowflakes.Snowflake = attrs.field()
-    channel_id: snowflakes.Snowflake = attrs.field()
-    message_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _guild_id: snowflakes.Snowflake = attrs.field(alias="guild_id")
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _message_id: snowflakes.Snowflake = attrs.field(alias="message_id")
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def message_id(self) -> snowflakes.Snowflake:
+        return self._message_id
+
+    @message_id.setter
+    def message_id(self, value: snowflakes.Snowflake) -> None:
+        self._message_id = value
+
+    @property
+    def guild_id(self) -> snowflakes.Snowflake:
+        return self._guild_id
+
+    @guild_id.setter
+    def guild_id(self, value: snowflakes.Snowflake) -> None:
+        self._guild_id = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -268,16 +500,96 @@ class GuildReactionDeleteAllEvent(GuildReactionEvent, ReactionDeleteAllEvent):
 class DMReactionAddEvent(DMReactionEvent, ReactionAddEvent):
     """A reaction was added in a direct message."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    user_id: snowflakes.Snowflake = attrs.field()
-    channel_id: snowflakes.Snowflake = attrs.field()
-    message_id: snowflakes.Snowflake = attrs.field()
-    emoji_name: str | emojis.UnicodeEmoji | None = attrs.field()
-    emoji_id: snowflakes.Snowflake | None = attrs.field()
-    is_animated: bool = attrs.field()
-    is_burst: bool = attrs.field()
-    burst_colors: typing.Sequence[colors.Color] = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _user_id: snowflakes.Snowflake = attrs.field(alias="user_id")
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _message_id: snowflakes.Snowflake = attrs.field(alias="message_id")
+    _emoji_name: str | emojis.UnicodeEmoji | None = attrs.field(alias="emoji_name")
+    _emoji_id: snowflakes.Snowflake | None = attrs.field(alias="emoji_id")
+    _is_animated: bool = attrs.field(alias="is_animated")
+    _is_burst: bool = attrs.field(alias="is_burst")
+    _burst_colors: typing.Sequence[colors.Color] = attrs.field(alias="burst_colors")
+
+    @property
+    def user_id(self) -> snowflakes.Snowflake:
+        return self._user_id
+
+    @user_id.setter
+    def user_id(self, value: snowflakes.Snowflake) -> None:
+        self._user_id = value
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def message_id(self) -> snowflakes.Snowflake:
+        return self._message_id
+
+    @message_id.setter
+    def message_id(self, value: snowflakes.Snowflake) -> None:
+        self._message_id = value
+
+    @property
+    def is_burst(self) -> bool:
+        return self._is_burst
+
+    @is_burst.setter
+    def is_burst(self, value: bool) -> None:
+        self._is_burst = value
+
+    @property
+    def is_animated(self) -> bool:
+        return self._is_animated
+
+    @is_animated.setter
+    def is_animated(self, value: bool) -> None:
+        self._is_animated = value
+
+    @property
+    def emoji_name(self) -> str | emojis.UnicodeEmoji | None:
+        return self._emoji_name
+
+    @emoji_name.setter
+    def emoji_name(self, value: str | emojis.UnicodeEmoji | None) -> None:
+        self._emoji_name = value
+
+    @property
+    def emoji_id(self) -> snowflakes.Snowflake | None:
+        return self._emoji_id
+
+    @emoji_id.setter
+    def emoji_id(self, value: snowflakes.Snowflake | None) -> None:
+        self._emoji_id = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def burst_colors(self) -> typing.Sequence[colors.Color]:
+        return self._burst_colors
+
+    @burst_colors.setter
+    def burst_colors(self, value: typing.Sequence[colors.Color]) -> None:
+        self._burst_colors = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -286,14 +598,78 @@ class DMReactionAddEvent(DMReactionEvent, ReactionAddEvent):
 class DMReactionDeleteEvent(DMReactionEvent, ReactionDeleteEvent):
     """A reaction was removed in a direct message."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    user_id: snowflakes.Snowflake = attrs.field()
-    channel_id: snowflakes.Snowflake = attrs.field()
-    message_id: snowflakes.Snowflake = attrs.field()
-    emoji_name: str | emojis.UnicodeEmoji | None = attrs.field()
-    emoji_id: snowflakes.Snowflake | None = attrs.field()
-    is_burst: bool = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _user_id: snowflakes.Snowflake = attrs.field(alias="user_id")
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _message_id: snowflakes.Snowflake = attrs.field(alias="message_id")
+    _emoji_name: str | emojis.UnicodeEmoji | None = attrs.field(alias="emoji_name")
+    _emoji_id: snowflakes.Snowflake | None = attrs.field(alias="emoji_id")
+    _is_burst: bool = attrs.field(alias="is_burst")
+
+    @property
+    def user_id(self) -> snowflakes.Snowflake:
+        return self._user_id
+
+    @user_id.setter
+    def user_id(self, value: snowflakes.Snowflake) -> None:
+        self._user_id = value
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def message_id(self) -> snowflakes.Snowflake:
+        return self._message_id
+
+    @message_id.setter
+    def message_id(self, value: snowflakes.Snowflake) -> None:
+        self._message_id = value
+
+    @property
+    def is_burst(self) -> bool:
+        return self._is_burst
+
+    @is_burst.setter
+    def is_burst(self, value: bool) -> None:
+        self._is_burst = value
+
+    @property
+    def emoji_name(self) -> str | emojis.UnicodeEmoji | None:
+        return self._emoji_name
+
+    @emoji_name.setter
+    def emoji_name(self, value: str | emojis.UnicodeEmoji | None) -> None:
+        self._emoji_name = value
+
+    @property
+    def emoji_id(self) -> snowflakes.Snowflake | None:
+        return self._emoji_id
+
+    @emoji_id.setter
+    def emoji_id(self, value: snowflakes.Snowflake | None) -> None:
+        self._emoji_id = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -302,12 +678,60 @@ class DMReactionDeleteEvent(DMReactionEvent, ReactionDeleteEvent):
 class DMReactionDeleteEmojiEvent(DMReactionEvent, ReactionDeleteEmojiEvent):
     """All reactions for one emoji were removed in a direct message."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    channel_id: snowflakes.Snowflake = attrs.field()
-    message_id: snowflakes.Snowflake = attrs.field()
-    emoji_name: str | emojis.UnicodeEmoji | None = attrs.field()
-    emoji_id: snowflakes.Snowflake | None = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _message_id: snowflakes.Snowflake = attrs.field(alias="message_id")
+    _emoji_name: str | emojis.UnicodeEmoji | None = attrs.field(alias="emoji_name")
+    _emoji_id: snowflakes.Snowflake | None = attrs.field(alias="emoji_id")
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def message_id(self) -> snowflakes.Snowflake:
+        return self._message_id
+
+    @message_id.setter
+    def message_id(self, value: snowflakes.Snowflake) -> None:
+        self._message_id = value
+
+    @property
+    def emoji_name(self) -> str | emojis.UnicodeEmoji | None:
+        return self._emoji_name
+
+    @emoji_name.setter
+    def emoji_name(self, value: str | emojis.UnicodeEmoji | None) -> None:
+        self._emoji_name = value
+
+    @property
+    def emoji_id(self) -> snowflakes.Snowflake | None:
+        return self._emoji_id
+
+    @emoji_id.setter
+    def emoji_id(self, value: snowflakes.Snowflake | None) -> None:
+        self._emoji_id = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
 
 
 @attrs_extensions.with_copy
@@ -316,7 +740,39 @@ class DMReactionDeleteEmojiEvent(DMReactionEvent, ReactionDeleteEmojiEvent):
 class DMReactionDeleteAllEvent(DMReactionEvent, ReactionDeleteAllEvent):
     """All reactions were removed from a direct message."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    channel_id: snowflakes.Snowflake = attrs.field()
-    message_id: snowflakes.Snowflake = attrs.field()
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _channel_id: snowflakes.Snowflake = attrs.field(alias="channel_id")
+    _message_id: snowflakes.Snowflake = attrs.field(alias="message_id")
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def message_id(self) -> snowflakes.Snowflake:
+        return self._message_id
+
+    @message_id.setter
+    def message_id(self, value: snowflakes.Snowflake) -> None:
+        self._message_id = value
+
+    @property
+    def channel_id(self) -> snowflakes.Snowflake:
+        return self._channel_id
+
+    @channel_id.setter
+    def channel_id(self, value: snowflakes.Snowflake) -> None:
+        self._channel_id = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value

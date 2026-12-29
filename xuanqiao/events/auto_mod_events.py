@@ -44,13 +44,21 @@ class AutoModEvent(shard_events.ShardEvent, abc.ABC):
 class AutoModRuleCreateEvent(AutoModEvent):
     """An AutoMod rule was created."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     rule: auto_mod.AutoModRule = attrs.field()
 
     @property
     @typing_extensions.override
     def app(self) -> traits.RESTAware:
         return self.rule.app
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
 
 
 @base_events.requires_intents(intents.Intents.AUTO_MODERATION_CONFIGURATION)
@@ -59,13 +67,21 @@ class AutoModRuleCreateEvent(AutoModEvent):
 class AutoModRuleUpdateEvent(AutoModEvent):
     """An AutoMod rule was updated."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     rule: auto_mod.AutoModRule = attrs.field()
 
     @property
     @typing_extensions.override
     def app(self) -> traits.RESTAware:
         return self.rule.app
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
 
 
 @base_events.requires_intents(intents.Intents.AUTO_MODERATION_CONFIGURATION)
@@ -74,13 +90,21 @@ class AutoModRuleUpdateEvent(AutoModEvent):
 class AutoModRuleDeleteEvent(AutoModEvent):
     """An AutoMod rule was deleted."""
 
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     rule: auto_mod.AutoModRule = attrs.field()
 
     @property
     @typing_extensions.override
     def app(self) -> traits.RESTAware:
         return self.rule.app
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
 
 
 @base_events.requires_intents(intents.Intents.AUTO_MODERATION_EXECUTION)
@@ -89,8 +113,8 @@ class AutoModRuleDeleteEvent(AutoModEvent):
 class AutoModActionExecutionEvent(AutoModEvent):
     """An AutoMod action was executed."""
 
-    app: traits.RESTAware = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    shard: gateway_shard.GatewayShard = attrs.field(metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _app: traits.RESTAware = attrs.field(alias="app", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
+    _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     guild_id: snowflakes.Snowflake = attrs.field(repr=True)
     action: auto_mod.PartialAutoModAction = attrs.field(repr=False)
     rule_id: snowflakes.Snowflake = attrs.field()
@@ -102,3 +126,19 @@ class AutoModActionExecutionEvent(AutoModEvent):
     content: str | None = attrs.field(repr=False)
     matched_keyword: str | None = attrs.field(repr=False)
     matched_content: str | None = attrs.field(repr=False)
+
+    @property
+    def shard(self) -> gateway_shard.GatewayShard:
+        return self._shard
+
+    @shard.setter
+    def shard(self, value: gateway_shard.GatewayShard) -> None:
+        self._shard = value
+
+    @property
+    def app(self) -> traits.RESTAware:
+        return self._app
+
+    @app.setter
+    def app(self, value: traits.RESTAware) -> None:
+        self._app = value
