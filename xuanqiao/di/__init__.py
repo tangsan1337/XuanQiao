@@ -23,8 +23,9 @@ __all__: list[str] = [
     "inject",
     "local",
 ]
-from . import abc
-from . import local
+from xuanqiao.di import abc
+from xuanqiao.di import local
+
 from .client import Client
 from .client import inject
 from .context import BasicContext  # pyright: ignore[reportDeprecated]

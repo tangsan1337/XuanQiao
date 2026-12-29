@@ -25,14 +25,14 @@ from xuanqiao.internal import routes
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import channels
-    from xuanqiao import colors
-    from xuanqiao import embeds as embeds_
-    from xuanqiao import files
-    from xuanqiao import guilds
-    from xuanqiao import locales
-    from xuanqiao import messages
-    from xuanqiao.api import special_endpoints
+    from xuanqiao._typing_facade import channels
+    from xuanqiao._typing_facade import colors
+    from xuanqiao._typing_facade import embeds_
+    from xuanqiao._typing_facade import files
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import locales
+    from xuanqiao._typing_facade import messages
+    from xuanqiao._typing_facade import special_endpoints
 
 
 @typing.final

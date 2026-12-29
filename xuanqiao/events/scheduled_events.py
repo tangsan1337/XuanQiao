@@ -26,10 +26,10 @@ from xuanqiao.events import shard_events
 from xuanqiao.internal import attrs_extensions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import scheduled_events
-    from xuanqiao import snowflakes
-    from xuanqiao import traits
-    from xuanqiao.api import shard as gateway_shard
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import scheduled_event_models
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import traits
 
 
 @base_events.requires_intents(intents.Intents.GUILD_SCHEDULED_EVENTS)
@@ -51,7 +51,7 @@ class ScheduledEventCreateEvent(ScheduledEventEvent):
     """A scheduled event was created."""
 
     _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    event: scheduled_events.ScheduledEvent = attrs.field()
+    event: scheduled_event_models.ScheduledEvent = attrs.field()
 
     @property
     @typing_extensions.override
@@ -79,7 +79,7 @@ class ScheduledEventDeleteEvent(ScheduledEventEvent):
     """A scheduled event was deleted."""
 
     _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    event: scheduled_events.ScheduledEvent = attrs.field()
+    event: scheduled_event_models.ScheduledEvent = attrs.field()
 
     @property
     @typing_extensions.override
@@ -107,7 +107,7 @@ class ScheduledEventUpdateEvent(ScheduledEventEvent):
     """A scheduled event was updated."""
 
     _shard: gateway_shard.GatewayShard = attrs.field(alias="shard", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
-    event: scheduled_events.ScheduledEvent = attrs.field()
+    event: scheduled_event_models.ScheduledEvent = attrs.field()
 
     @property
     @typing_extensions.override

@@ -78,24 +78,24 @@ if typing.TYPE_CHECKING:
     import types
     from typing import Self
 
-    from xuanqiao import applications
-    from xuanqiao import auto_mod
-    from xuanqiao import channels
-    from xuanqiao import colors
-    from xuanqiao import commands
-    from xuanqiao import embeds as embeds_
-    from xuanqiao import emojis
-    from xuanqiao import files
-    from xuanqiao import guilds
-    from xuanqiao import locales
-    from xuanqiao import messages
-    from xuanqiao import permissions as permissions_
-    from xuanqiao import snowflakes
-    from xuanqiao import users
-    from xuanqiao.api import entity_factory as entity_factory_
-    from xuanqiao.api import rest as rest_api
-    from xuanqiao.interactions import base_interactions
-    from xuanqiao.internal import data_binding
+    from xuanqiao._typing_facade import applications
+    from xuanqiao._typing_facade import auto_mod
+    from xuanqiao._typing_facade import base_interactions
+    from xuanqiao._typing_facade import channels
+    from xuanqiao._typing_facade import colors
+    from xuanqiao._typing_facade import commands
+    from xuanqiao._typing_facade import data_binding
+    from xuanqiao._typing_facade import embeds_
+    from xuanqiao._typing_facade import emojis
+    from xuanqiao._typing_facade import entity_factory_
+    from xuanqiao._typing_facade import files
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import locales
+    from xuanqiao._typing_facade import messages
+    from xuanqiao._typing_facade import permissions_
+    from xuanqiao._typing_facade import rest_api
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import users
 _ParentT_co = typing.TypeVar("_ParentT_co", covariant=True)
 
 

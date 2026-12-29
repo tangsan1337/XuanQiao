@@ -41,12 +41,12 @@ from xuanqiao.internal import ux
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import channels
-    from xuanqiao import guilds
-    from xuanqiao import users as users_
-    from xuanqiao.api import event_factory as event_factory_
-    from xuanqiao.api import event_manager as event_manager_
-    from xuanqiao.impl import config
+    from xuanqiao._typing_facade import channels
+    from xuanqiao._typing_facade import config_impl
+    from xuanqiao._typing_facade import event_factory_
+    from xuanqiao._typing_facade import event_manager_
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import users_
 
     class _ZstdDecompressor(typing.Protocol):
         def decompress(self, data: bytes, max_length: int = ...) -> bytes: ...
@@ -199,9 +199,9 @@ class _GatewayTransport(abc.ABC):
     async def connect(
         cls,
         *,
-        http_settings: config.HTTPSettings,
+        http_settings: config_impl.HTTPSettings,
         logger: logging.Logger,
-        proxy_settings: config.ProxySettings,
+        proxy_settings: config_impl.ProxySettings,
         log_filterer: typing.Callable[[bytes], bytes],
         dumps: data_binding.JSONEncoder,
         loads: data_binding.JSONDecoder,
@@ -437,8 +437,8 @@ class GatewayShardImpl(shard.GatewayShard):
         large_threshold: int = 250,
         shard_id: int = 0,
         shard_count: int = 1,
-        http_settings: config.HTTPSettings,
-        proxy_settings: config.ProxySettings,
+        http_settings: config_impl.HTTPSettings,
+        proxy_settings: config_impl.ProxySettings,
         data_format: str = shard.GatewayDataFormat.JSON,
         event_manager: event_manager_.EventManager,
         event_factory: event_factory_.EventFactory,

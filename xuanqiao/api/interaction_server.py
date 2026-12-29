@@ -10,12 +10,12 @@ import abc
 import typing
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import files as files_
-    from xuanqiao.api import special_endpoints
-    from xuanqiao.interactions import base_interactions
-    from xuanqiao.interactions import command_interactions
-    from xuanqiao.interactions import component_interactions
-    from xuanqiao.interactions import modal_interactions
+    from xuanqiao._typing_facade import base_interactions
+    from xuanqiao._typing_facade import command_interactions
+    from xuanqiao._typing_facade import component_interactions
+    from xuanqiao._typing_facade import files_
+    from xuanqiao._typing_facade import modal_interactions
+    from xuanqiao._typing_facade import special_endpoints
 
     _InteractionT_co = typing.TypeVar("_InteractionT_co", bound=base_interactions.PartialInteraction, covariant=True)
     _ResponseT_co = typing.TypeVar("_ResponseT_co", bound=special_endpoints.InteractionResponseBuilder, covariant=True)

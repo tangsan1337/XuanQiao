@@ -41,6 +41,7 @@ __all__: typing.Sequence[str] = (
 )
 
 import enum
+import importlib
 import typing
 
 import attrs
@@ -52,7 +53,6 @@ from xuanqiao import snowflakes
 from xuanqiao import traits
 from xuanqiao import undefined
 from xuanqiao import urls
-from xuanqiao import webhooks
 from xuanqiao.intents import FlagMethods
 from xuanqiao.internal import attrs_extensions
 from xuanqiao.internal import routes
@@ -60,16 +60,17 @@ from xuanqiao.internal import routes
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import embeds as embeds_
-    from xuanqiao import files
-    from xuanqiao import guilds
-    from xuanqiao import iterators
-    from xuanqiao import messages as messages_
-    from xuanqiao import stickers as stickers_
-    from xuanqiao import users
-    from xuanqiao import voices
-    from xuanqiao.api import special_endpoints
-    from xuanqiao.internal import time
+    from xuanqiao._typing_facade import embeds_
+    from xuanqiao._typing_facade import files
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import iterators
+    from xuanqiao._typing_facade import messages_
+    from xuanqiao._typing_facade import special_endpoints
+    from xuanqiao._typing_facade import stickers_
+    from xuanqiao._typing_facade import time
+    from xuanqiao._typing_facade import users
+    from xuanqiao._typing_facade import voices
+    from xuanqiao._typing_facade import webhooks
 
 
 class _IntEnum(enum.IntEnum):
@@ -157,8 +158,10 @@ class ChannelFollow:
     async def fetch_webhook(self) -> webhooks.ChannelFollowerWebhook:
         """Fetch the follower webhook attached to this relationship."""
         webhook = await self.app.rest.fetch_webhook(self.webhook_id)
-        assert isinstance(webhook, webhooks.ChannelFollowerWebhook)
-        return webhook
+        webhooks_module = importlib.import_module("xuanqiao.webhooks")
+        follower_type = webhooks_module.ChannelFollowerWebhook
+        assert isinstance(webhook, follower_type)
+        return typing.cast("webhooks.ChannelFollowerWebhook", webhook)
 
     def get_channel(self) -> GuildNewsChannel | GuildTextChannel | None:
         """Return the followed channel from cache, if available."""

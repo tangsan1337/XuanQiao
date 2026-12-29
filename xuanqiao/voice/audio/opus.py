@@ -27,7 +27,7 @@ import os
 import sys
 import typing
 
-from xuanqiao.voice import errors
+import xuanqiao.voice.errors as voice_errors
 
 SAMPLE_RATE: int = 48_000
 CHANNELS: int = 2
@@ -115,7 +115,7 @@ def _library() -> ctypes.CDLL:
         _load_attempted = True
     if _library_instance is None:
         msg = "libopus could not be loaded. Install libopus or set XUANQIAO_OPUS_PATH to the shared library path."
-        raise errors.AudioCodecError(msg)
+        raise voice_errors.AudioCodecError(msg)
     return _library_instance
 
 
@@ -123,7 +123,7 @@ def opus_available() -> bool:
     """Whether libopus can be loaded."""
     try:
         _library()
-    except errors.AudioCodecError:
+    except voice_errors.AudioCodecError:
         return False
     return True
 
@@ -146,7 +146,7 @@ class OpusEncoder:
         handle = self._lib.opus_encoder_create(SAMPLE_RATE, CHANNELS, _OPUS_APPLICATION_AUDIO, ctypes.byref(error))
         if not handle or error.value != _OPUS_OK:
             msg = f"failed to create an Opus encoder: {_opus_error(self._lib, error.value)}"
-            raise errors.AudioCodecError(msg)
+            raise voice_errors.AudioCodecError(msg)
         self._handle: ctypes.c_void_p = handle
 
         self._ctl(_OPUS_SET_BITRATE, bitrate)
@@ -159,19 +159,19 @@ class OpusEncoder:
         result = self._lib.opus_encoder_ctl(self._handle, request, ctypes.c_int(value))
         if result < 0:
             msg = f"Opus encoder control {request} failed: {_opus_error(self._lib, result)}"
-            raise errors.AudioCodecError(msg)
+            raise voice_errors.AudioCodecError(msg)
 
     def encode(self, pcm: bytes) -> bytes:
         """Encode one 20 ms PCM frame (48 kHz, stereo, signed 16-bit LE)."""
         if len(pcm) != PCM_FRAME_SIZE:
             msg = f"expected {PCM_FRAME_SIZE} bytes of PCM, got {len(pcm)}"
-            raise errors.AudioCodecError(msg)
+            raise voice_errors.AudioCodecError(msg)
         source = (ctypes.c_uint8 * len(pcm)).from_buffer_copy(pcm)
         output = (ctypes.c_uint8 * _MAX_PACKET_SIZE)()
         written = self._lib.opus_encode(self._handle, source, FRAME_SIZE, output, _MAX_PACKET_SIZE)
         if written < 0:
             msg = f"Opus encoding failed: {_opus_error(self._lib, written)}"
-            raise errors.AudioCodecError(msg)
+            raise voice_errors.AudioCodecError(msg)
         return bytes(output[:written])
 
     def close(self) -> None:
@@ -199,7 +199,7 @@ class OpusDecoder:
         handle = self._lib.opus_decoder_create(SAMPLE_RATE, CHANNELS, ctypes.byref(error))
         if not handle or error.value != _OPUS_OK:
             msg = f"failed to create an Opus decoder: {_opus_error(self._lib, error.value)}"
-            raise errors.AudioCodecError(msg)
+            raise voice_errors.AudioCodecError(msg)
         self._handle: ctypes.c_void_p = handle
 
     def decode(self, packet: bytes, *, fec: bool = False) -> bytes:
@@ -209,7 +209,7 @@ class OpusDecoder:
         written = self._lib.opus_decode(self._handle, source, len(packet), output, FRAME_SIZE, int(fec))
         if written < 0:
             msg = f"Opus decoding failed: {_opus_error(self._lib, written)}"
-            raise errors.AudioCodecError(msg)
+            raise voice_errors.AudioCodecError(msg)
         return bytes(output[: written * CHANNELS * 2])
 
     def decode_loss(self) -> bytes:
@@ -218,7 +218,7 @@ class OpusDecoder:
         written = self._lib.opus_decode(self._handle, None, 0, output, FRAME_SIZE, 1)
         if written < 0:
             msg = f"Opus packet loss concealment failed: {_opus_error(self._lib, written)}"
-            raise errors.AudioCodecError(msg)
+            raise voice_errors.AudioCodecError(msg)
         return bytes(output[: written * CHANNELS * 2])
 
     def close(self) -> None:

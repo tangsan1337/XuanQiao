@@ -24,7 +24,7 @@ import typing
 import attrs
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import snowflakes
+    from xuanqiao._typing_facade import snowflakes
 
 
 @typing.final

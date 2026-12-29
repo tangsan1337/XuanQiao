@@ -24,7 +24,7 @@ import struct
 import time
 import typing
 
-from xuanqiao.voice import errors
+import xuanqiao.voice.errors as voice_errors
 
 _LOGGER: typing.Final[logging.Logger] = logging.getLogger("xuanqiao.voice.udp")
 
@@ -166,13 +166,13 @@ class VoiceUDP:
             remaining = deadline - asyncio.get_running_loop().time()
             if remaining <= 0:
                 msg = "timed out waiting for the UDP IP discovery response"
-                raise errors.IPDiscoveryError(msg)
+                raise voice_errors.IPDiscoveryError(msg)
 
             try:
                 data = await asyncio.wait_for(self._queue.get(), remaining)
             except TimeoutError:
                 msg = "timed out waiting for the UDP IP discovery response"
-                raise errors.IPDiscoveryError(msg) from None
+                raise voice_errors.IPDiscoveryError(msg) from None
 
             if len(data) != _DISCOVERY_PACKET_SIZE:
                 continue
@@ -185,13 +185,13 @@ class VoiceUDP:
             terminator = address_bytes.find(b"\x00")
             if terminator < 0:
                 msg = "IP discovery response did not contain a null-terminated address"
-                raise errors.IPDiscoveryError(msg)
+                raise voice_errors.IPDiscoveryError(msg)
 
             try:
                 address = address_bytes[:terminator].decode("ascii")
             except UnicodeDecodeError as exc:
                 msg = "IP discovery response contained a non-ASCII address"
-                raise errors.IPDiscoveryError(msg) from exc
+                raise voice_errors.IPDiscoveryError(msg) from exc
 
             port = struct.unpack_from(">H", data, 72)[0]
             return address, port
@@ -200,14 +200,14 @@ class VoiceUDP:
         """Send a datagram to the voice server."""
         if self._closed or self._transport is None:
             msg = "cannot send on a closed voice UDP socket"
-            raise errors.VoiceConnectionError(msg)
+            raise voice_errors.VoiceConnectionError(msg)
         self._transport.sendto(data)
 
     async def receive(self) -> bytes:
         """Wait for and return the next non-keepalive datagram."""
         if self._closed and self._queue.empty():
             msg = "voice UDP socket is closed"
-            raise errors.VoiceConnectionError(msg)
+            raise voice_errors.VoiceConnectionError(msg)
         return await self._queue.get()
 
     def packets(self) -> typing.AsyncIterator[bytes]:

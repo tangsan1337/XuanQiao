@@ -29,11 +29,11 @@ from xuanqiao import undefined
 from xuanqiao.internal import attrs_extensions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import applications
-    from xuanqiao import channels
-    from xuanqiao import guilds
-    from xuanqiao import locales
-    from xuanqiao import traits
+    from xuanqiao._typing_facade import applications
+    from xuanqiao._typing_facade import channels
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import locales
+    from xuanqiao._typing_facade import traits
 
 
 class _CommandIntEnum(enum.IntEnum):

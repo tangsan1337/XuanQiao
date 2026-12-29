@@ -22,8 +22,8 @@ import typing
 
 import typing_extensions
 
-from . import abc
-from . import client as di_client
+import xuanqiao.di.abc as di_abc
+import xuanqiao.di.client as di_client
 
 if typing.TYPE_CHECKING:
     from collections import abc as collections
@@ -33,9 +33,9 @@ if typing.TYPE_CHECKING:
     _T = typing.TypeVar("_T")
     _CoroT = collections.Coroutine[typing.Any, typing.Any, _T]
 _CLIENT_CVAR_NAME: typing.Final[str] = "xuanqiao_di_injector"
-_injector = contextvars.ContextVar[abc.Client](_CLIENT_CVAR_NAME)
+_injector = contextvars.ContextVar[di_abc.Client](_CLIENT_CVAR_NAME)
 _CONTEXT_CVAR_NAME: typing.Final[str] = "xuanqiao_di_context"
-_context = contextvars.ContextVar[abc.Context](_CONTEXT_CVAR_NAME)
+_context = contextvars.ContextVar[di_abc.Context](_CONTEXT_CVAR_NAME)
 
 
 class _NoValueEnum(enum.Enum):
@@ -46,7 +46,7 @@ _NO_VALUE: typing.Literal[_NoValueEnum.VALUE] = _NoValueEnum.VALUE
 _NoValue = typing.Literal[_NoValueEnum.VALUE]
 
 
-def initialize(client: abc.Client | None = None, /) -> abc.Client:
+def initialize(client: di_abc.Client | None = None, /) -> di_abc.Client:
     """Link or initialise an injection client for the current scope.
 
     This uses [contextvars][] to store the client and therefore will not be
@@ -63,7 +63,7 @@ def initialize(client: abc.Client | None = None, /) -> abc.Client:
 
     Returns
     -------
-    di.abc.Client
+    di.di_abc.Client
         The created di client.
 
     Raises
@@ -84,7 +84,7 @@ initialise = initialize
 
 
 @contextlib.contextmanager
-def scope_client(client: abc.Client | None = None, /) -> collections.Generator[abc.Client, None, None]:
+def scope_client(client: di_abc.Client | None = None, /) -> collections.Generator[di_abc.Client, None, None]:
     """Set the DI client for the scope within a context manager.
 
     This uses [contextvars][] to store the client and therefore will not be
@@ -121,7 +121,7 @@ def scope_client(client: abc.Client | None = None, /) -> collections.Generator[a
 
     Returns
     -------
-    contextlib.AbstractContextManager[di.abc.Client]
+    contextlib.AbstractContextManager[di.di_abc.Client]
         Context manager which returns the scoped client.
     """
     client = client or di_client.Client()
@@ -131,7 +131,7 @@ def scope_client(client: abc.Client | None = None, /) -> collections.Generator[a
 
 
 @contextlib.contextmanager
-def scope_context(context: abc.Context | None = None, /) -> collections.Generator[abc.Context, None, None]:
+def scope_context(context: di_abc.Context | None = None, /) -> collections.Generator[di_abc.Context, None, None]:
     """Set the DI context for the scope within a context manager.
 
     This uses [contextvars][] to store the context and therefore will not be
@@ -158,7 +158,7 @@ def scope_context(context: abc.Context | None = None, /) -> collections.Generato
 
     Returns
     -------
-    contextlib.AbstractContextManager[di.abc.Context]
+    contextlib.AbstractContextManager[di.di_abc.Context]
         Context manager which returns the scoped Context.
 
     Raises
@@ -175,14 +175,14 @@ def scope_context(context: abc.Context | None = None, /) -> collections.Generato
 
 
 @typing.overload
-def get_client() -> abc.Client: ...
+def get_client() -> di_abc.Client: ...
 
 
 @typing.overload
-def get_client(*, default: _DefaultT) -> abc.Client | _DefaultT: ...
+def get_client(*, default: _DefaultT) -> di_abc.Client | _DefaultT: ...
 
 
-def get_client(*, default: _DefaultT | _NoValue = _NO_VALUE) -> abc.Client | _DefaultT:
+def get_client(*, default: _DefaultT | _NoValue = _NO_VALUE) -> di_abc.Client | _DefaultT:
     """Get the local client for the current scope.
 
     Parameters
@@ -194,7 +194,7 @@ def get_client(*, default: _DefaultT | _NoValue = _NO_VALUE) -> abc.Client | _De
 
     Returns
     -------
-    di.abc.Client | _DefaultT
+    di.di_abc.Client | _DefaultT
         The client for the local scope, or the default value if no client
         is set for the current scope.
 
@@ -219,16 +219,16 @@ def get_client(*, default: _DefaultT | _NoValue = _NO_VALUE) -> abc.Client | _De
 
 @typing.overload
 @typing_extensions.deprecated("Use get_client or get_context")
-def get() -> abc.Client: ...
+def get() -> di_abc.Client: ...
 
 
 @typing.overload
 @typing_extensions.deprecated("Use get_client or get_context")
-def get(*, default: _DefaultT) -> abc.Client | _DefaultT: ...
+def get(*, default: _DefaultT) -> di_abc.Client | _DefaultT: ...
 
 
 @typing_extensions.deprecated("Use get_client or get_context")
-def get(*, default: _DefaultT | _NoValue = _NO_VALUE) -> abc.Client | _DefaultT:
+def get(*, default: _DefaultT | _NoValue = _NO_VALUE) -> di_abc.Client | _DefaultT:
     """Return the client for the current scope (deprecated alias)."""
     if default is _NO_VALUE:
         return get_client()
@@ -236,14 +236,14 @@ def get(*, default: _DefaultT | _NoValue = _NO_VALUE) -> abc.Client | _DefaultT:
 
 
 @typing.overload
-def get_context(*, from_client: bool = True) -> abc.Context: ...
+def get_context(*, from_client: bool = True) -> di_abc.Context: ...
 
 
 @typing.overload
-def get_context(*, default: _DefaultT, from_client: bool = True) -> abc.Context | _DefaultT: ...
+def get_context(*, default: _DefaultT, from_client: bool = True) -> di_abc.Context | _DefaultT: ...
 
 
-def get_context(*, default: _DefaultT | _NoValue = _NO_VALUE, from_client: bool = True) -> abc.Context | _DefaultT:
+def get_context(*, default: _DefaultT | _NoValue = _NO_VALUE, from_client: bool = True) -> di_abc.Context | _DefaultT:
     """Get the local context for the current scope.
 
     Parameters
@@ -258,7 +258,7 @@ def get_context(*, default: _DefaultT | _NoValue = _NO_VALUE, from_client: bool 
 
     Returns
     -------
-    di.abc.Context | _DefaultT
+    di.di_abc.Context | _DefaultT
         The context for the local scope, or the default value if no context is
         set for the current context.
 
@@ -316,7 +316,7 @@ async def call_with_async_di(
 ) -> _T: ...
 
 
-async def call_with_async_di(callback: abc.CallbackSig[_T], *args: typing.Any, **kwargs: typing.Any) -> _T:
+async def call_with_async_di(callback: di_abc.CallbackSig[_T], *args: typing.Any, **kwargs: typing.Any) -> _T:
     """Use the local context/client to call a callback with async DI.
 
     Parameters

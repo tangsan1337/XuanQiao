@@ -33,10 +33,10 @@ if typing.TYPE_CHECKING:
     import socket as socket_
     import ssl
 
-    from xuanqiao.api import entity_factory as entity_factory_api
-    from xuanqiao.api import rest as rest_api
-    from xuanqiao.api import special_endpoints
-    from xuanqiao.interactions import base_interactions
+    from xuanqiao._typing_facade import base_interactions
+    from xuanqiao._typing_facade import entity_factory_api
+    from xuanqiao._typing_facade import rest_api
+    from xuanqiao._typing_facade import special_endpoints
 
     _InteractionT_co = typing.TypeVar("_InteractionT_co", bound=base_interactions.PartialInteraction, covariant=True)
     _MessageResponseBuilderT = (

@@ -25,10 +25,10 @@ from xuanqiao.events import shard_events
 from xuanqiao.internal import attrs_extensions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import auto_mod
-    from xuanqiao import snowflakes
-    from xuanqiao import traits
-    from xuanqiao.api import shard as gateway_shard
+    from xuanqiao._typing_facade import auto_mod
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import traits
 
 
 @base_events.requires_intents(intents.Intents.AUTO_MODERATION_CONFIGURATION, intents.Intents.AUTO_MODERATION_EXECUTION)

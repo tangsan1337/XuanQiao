@@ -65,15 +65,15 @@ from xuanqiao.internal import time
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import colors as colors_
-    from xuanqiao import colours as colours_
-    from xuanqiao import emojis as emojis_
-    from xuanqiao import files
-    from xuanqiao import locales
-    from xuanqiao import permissions as permissions_
-    from xuanqiao import presences as presences_
-    from xuanqiao import soundboard as soundboard_
-    from xuanqiao import voices as voices_
+    from xuanqiao._typing_facade import colors_
+    from xuanqiao._typing_facade import colours_
+    from xuanqiao._typing_facade import emojis_
+    from xuanqiao._typing_facade import files
+    from xuanqiao._typing_facade import locales
+    from xuanqiao._typing_facade import permissions_
+    from xuanqiao._typing_facade import presences_
+    from xuanqiao._typing_facade import soundboard_
+    from xuanqiao._typing_facade import voices_
 
 
 class _IntEnum(enum.IntEnum):

@@ -12,36 +12,36 @@ import typing
 from xuanqiao import undefined
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import application_identity as application_identity_models
-    from xuanqiao import applications as application_models
-    from xuanqiao import audit_logs as audit_log_models
-    from xuanqiao import auto_mod as auto_mod_models
-    from xuanqiao import channels as channel_models
-    from xuanqiao import commands
-    from xuanqiao import embeds as embed_models
-    from xuanqiao import emojis as emoji_models
-    from xuanqiao import files
-    from xuanqiao import guilds as guild_models
-    from xuanqiao import invites as invite_models
-    from xuanqiao import messages as message_models
-    from xuanqiao import monetization as entitlement_models
-    from xuanqiao import polls as poll_models
-    from xuanqiao import presences as presence_models
-    from xuanqiao import scheduled_events as scheduled_events_models
-    from xuanqiao import sessions as gateway_models
-    from xuanqiao import snowflakes
-    from xuanqiao import soundboard as soundboard_models
-    from xuanqiao import stage_instances
-    from xuanqiao import stickers as sticker_models
-    from xuanqiao import templates as template_models
-    from xuanqiao import users as user_models
-    from xuanqiao import voices as voice_models
-    from xuanqiao import webhooks as webhook_models
-    from xuanqiao.interactions import base_interactions
-    from xuanqiao.interactions import command_interactions
-    from xuanqiao.interactions import component_interactions
-    from xuanqiao.interactions import modal_interactions
-    from xuanqiao.internal import data_binding
+    from xuanqiao._typing_facade import application_identity_models
+    from xuanqiao._typing_facade import application_models
+    from xuanqiao._typing_facade import audit_log_models
+    from xuanqiao._typing_facade import auto_mod_models
+    from xuanqiao._typing_facade import base_interactions
+    from xuanqiao._typing_facade import channel_models
+    from xuanqiao._typing_facade import command_interactions
+    from xuanqiao._typing_facade import commands
+    from xuanqiao._typing_facade import component_interactions
+    from xuanqiao._typing_facade import data_binding
+    from xuanqiao._typing_facade import embed_models
+    from xuanqiao._typing_facade import emoji_models
+    from xuanqiao._typing_facade import entitlement_models
+    from xuanqiao._typing_facade import files
+    from xuanqiao._typing_facade import gateway_models
+    from xuanqiao._typing_facade import guild_models
+    from xuanqiao._typing_facade import invite_models
+    from xuanqiao._typing_facade import message_models
+    from xuanqiao._typing_facade import modal_interactions
+    from xuanqiao._typing_facade import poll_models
+    from xuanqiao._typing_facade import presence_models
+    from xuanqiao._typing_facade import scheduled_events_models
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import soundboard_models
+    from xuanqiao._typing_facade import stage_instances
+    from xuanqiao._typing_facade import sticker_models
+    from xuanqiao._typing_facade import template_models
+    from xuanqiao._typing_facade import user_models
+    from xuanqiao._typing_facade import voice_models
+    from xuanqiao._typing_facade import webhook_models
 
 
 class GatewayGuildDefinition(abc.ABC):

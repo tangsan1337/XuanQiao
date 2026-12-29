@@ -13,7 +13,7 @@ import inspect
 import logging
 import typing
 
-from xuanqiao.voice import errors
+import xuanqiao.voice.errors as voice_errors
 from xuanqiao.voice.audio.opus import OpusDecoder
 
 _LOGGER: typing.Final[logging.Logger] = logging.getLogger("xuanqiao.voice.audio.receiver")
@@ -61,14 +61,14 @@ class AudioReceiver:
         if decoder is None:
             try:
                 decoder = OpusDecoder()
-            except errors.AudioCodecError:
+            except voice_errors.AudioCodecError:
                 _LOGGER.exception("cannot receive voice audio: libopus is unavailable")
                 return
             self._decoders[user_id] = decoder
 
         try:
             pcm = decoder.decode(opus_frame)
-        except errors.AudioCodecError:
+        except voice_errors.AudioCodecError:
             _LOGGER.debug("dropping an invalid Opus frame from user %s", user_id)
             return
 

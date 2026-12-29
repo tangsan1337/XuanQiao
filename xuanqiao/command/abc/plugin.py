@@ -34,7 +34,7 @@ from xuanqiao.command.internal.types import PostHookT
 from xuanqiao.command.internal.types import SlashCommandLike
 
 if t.TYPE_CHECKING:
-    from xuanqiao.command.abc.command import CommandBase
+    from xuanqiao._typing_facade import CommandBase
 __all__ = ("PluginBase",)
 P = t.ParamSpec("P")
 T = t.TypeVar("T")

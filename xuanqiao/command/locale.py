@@ -13,9 +13,9 @@ import attr
 
 if t.TYPE_CHECKING:
     import xuanqiao
-    from xuanqiao.command.abc.command import CommandProto
-    from xuanqiao.command.abc.option import OptionBase
-    from xuanqiao.command.context.base import Context
+    from xuanqiao._typing_facade import CommandProto
+    from xuanqiao._typing_facade import Context
+    from xuanqiao._typing_facade import OptionBase
 __all__ = (
     "CommandLocaleRequest",
     "CustomLocaleRequest",

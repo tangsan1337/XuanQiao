@@ -16,7 +16,7 @@ import typing as t
 from pathlib import Path
 
 if t.TYPE_CHECKING:
-    from xuanqiao.command.abc.client import Client
+    from xuanqiao._typing_facade import Client
 __all__ = ("HotReloadHandle", "enable_hot_reload")
 logger = logging.getLogger(__name__)
 _IGNORED_PARTS: t.Final[frozenset[str]] = frozenset(

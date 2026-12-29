@@ -24,9 +24,9 @@ from xuanqiao.events import shard_events
 from xuanqiao.internal import attrs_extensions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import traits
-    from xuanqiao.api import shard as gateway_shard
-    from xuanqiao.stage_instances import StageInstance
+    from xuanqiao._typing_facade import StageInstance
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import traits
 
 
 @base_events.requires_intents(intents.Intents.GUILDS)

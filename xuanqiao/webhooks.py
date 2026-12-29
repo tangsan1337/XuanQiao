@@ -29,14 +29,14 @@ from xuanqiao.internal import attrs_extensions
 from xuanqiao.internal import routes
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import embeds as embeds_
-    from xuanqiao import files
-    from xuanqiao import files as files_
-    from xuanqiao import guilds as guilds_
-    from xuanqiao import messages as messages_
-    from xuanqiao import traits
-    from xuanqiao import users as users_
-    from xuanqiao.api import special_endpoints
+    from xuanqiao._typing_facade import embeds_
+    from xuanqiao._typing_facade import files
+    from xuanqiao._typing_facade import files_
+    from xuanqiao._typing_facade import guilds_
+    from xuanqiao._typing_facade import messages_
+    from xuanqiao._typing_facade import special_endpoints
+    from xuanqiao._typing_facade import traits
+    from xuanqiao._typing_facade import users_
 
 
 class _IntEnum(enum.IntEnum):

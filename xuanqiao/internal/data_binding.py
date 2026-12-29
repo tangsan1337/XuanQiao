@@ -28,13 +28,14 @@ import aiohttp
 import multidict
 
 from xuanqiao import errors
-from xuanqiao import files
 from xuanqiao import snowflakes
 from xuanqiao import undefined
 
 if typing.TYPE_CHECKING:
     import concurrent.futures
     import contextlib
+
+    from xuanqiao._typing_facade import files
 
     T_co = typing.TypeVar("T_co", covariant=True)
     T = typing.TypeVar("T")

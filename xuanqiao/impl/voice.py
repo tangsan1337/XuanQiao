@@ -23,10 +23,10 @@ from xuanqiao.events import voice_events
 from xuanqiao.internal import ux
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import channels
-    from xuanqiao import guilds
-    from xuanqiao import traits
-    from xuanqiao.voice.dave import DaveConfig
+    from xuanqiao._typing_facade import DaveConfig
+    from xuanqiao._typing_facade import channels
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import traits
 
     _VoiceConnectionT = typing.TypeVar("_VoiceConnectionT", bound="voice.VoiceConnection")
 

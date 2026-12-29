@@ -13,15 +13,15 @@ import typing
 if typing.TYPE_CHECKING:
     from typing import Self
 
-    from xuanqiao import channels
-    from xuanqiao import guilds
-    from xuanqiao import snowflakes
-    from xuanqiao.events import voice_events
-    from xuanqiao.voice.audio import AudioCallbackT
-    from xuanqiao.voice.audio import AudioSink
-    from xuanqiao.voice.audio import AudioSource
-    from xuanqiao.voice.dave import DaveBackend
-    from xuanqiao.voice.dave import DaveConfig
+    from xuanqiao._typing_facade import AudioCallbackT
+    from xuanqiao._typing_facade import AudioSink
+    from xuanqiao._typing_facade import AudioSource
+    from xuanqiao._typing_facade import DaveBackend
+    from xuanqiao._typing_facade import DaveConfig
+    from xuanqiao._typing_facade import channels
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import voice_events
 
     _VoiceConnectionT = typing.TypeVar("_VoiceConnectionT", bound="VoiceConnection")
 

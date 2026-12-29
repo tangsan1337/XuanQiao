@@ -17,8 +17,8 @@ from xuanqiao.internal import routes
 if typing.TYPE_CHECKING:
     from typing import Self
 
-    from xuanqiao import files
-    from xuanqiao import users
+    from xuanqiao._typing_facade import files
+    from xuanqiao._typing_facade import users
 
 
 class SoundboardSound(snowflakes.Unique):

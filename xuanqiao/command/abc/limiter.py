@@ -11,8 +11,8 @@ import typing as t
 from xuanqiao.command.internal.types import ClientT
 
 if t.TYPE_CHECKING:
-    from xuanqiao.command.abc.hookable import HookResult
-    from xuanqiao.command.context.base import Context
+    from xuanqiao._typing_facade import Context
+    from xuanqiao._typing_facade import HookResult
 
 
 @t.runtime_checkable

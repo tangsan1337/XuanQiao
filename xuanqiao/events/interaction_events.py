@@ -22,12 +22,12 @@ from xuanqiao.events import shard_events
 from xuanqiao.internal import attrs_extensions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import traits
-    from xuanqiao.api import shard as gateway_shard
-    from xuanqiao.interactions import base_interactions
-    from xuanqiao.interactions import command_interactions
-    from xuanqiao.interactions import component_interactions
-    from xuanqiao.interactions import modal_interactions
+    from xuanqiao._typing_facade import base_interactions
+    from xuanqiao._typing_facade import command_interactions
+    from xuanqiao._typing_facade import component_interactions
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import modal_interactions
+    from xuanqiao._typing_facade import traits
 
 
 @attrs_extensions.with_copy

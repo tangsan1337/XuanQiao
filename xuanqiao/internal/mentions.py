@@ -11,11 +11,11 @@ import collections.abc
 import typing
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import guilds
-    from xuanqiao import snowflakes
-    from xuanqiao import undefined
-    from xuanqiao import users
-    from xuanqiao.internal import data_binding
+    from xuanqiao._typing_facade import data_binding
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import undefined
+    from xuanqiao._typing_facade import users
 
 
 def generate_allowed_mentions(

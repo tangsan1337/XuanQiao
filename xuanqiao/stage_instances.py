@@ -16,8 +16,8 @@ from xuanqiao import snowflakes
 if typing.TYPE_CHECKING:
     from typing import Self
 
-    from xuanqiao import scheduled_events
-    from xuanqiao import traits
+    from xuanqiao._typing_facade import scheduled_event_models
+    from xuanqiao._typing_facade import traits
 
 
 @typing.final
@@ -57,7 +57,7 @@ class StageInstance(snowflakes.Unique):
         topic: str,
         privacy_level: StageInstancePrivacyLevel,
         discoverable_disabled: bool,
-        scheduled_event_id: snowflakes.SnowflakeishOr[scheduled_events.ScheduledEvent] | None,
+        scheduled_event_id: snowflakes.SnowflakeishOr[scheduled_event_models.ScheduledEvent] | None,
     ) -> None:
         self._id = id
         self.app = app

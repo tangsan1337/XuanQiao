@@ -26,8 +26,8 @@ import threading
 import time
 import typing
 
-from xuanqiao.voice import errors
-from xuanqiao.voice.dave import backend as backend_module
+import xuanqiao.voice.dave.backend as backend_module
+import xuanqiao.voice.errors as voice_errors
 
 _LOGGER: typing.Final[logging.Logger] = logging.getLogger("xuanqiao.voice.dave.libdave")
 
@@ -133,7 +133,7 @@ class LibdaveBackend:
         session = self._lib.daveSessionCreate(None, None, self._failure_callback, None)
         if not session:
             msg = "libdave failed to create a DAVE session"
-            raise errors.DaveError(msg)
+            raise voice_errors.DaveError(msg)
         self._session: ctypes.c_void_p = session
 
         self._lib.daveSessionInit(self._session, protocol_version, channel_id, str(user_id).encode())
@@ -247,7 +247,7 @@ class LibdaveBackend:
         result = self._lib.daveSessionProcessCommit(self._session, _bytes_buffer(commit), len(commit))
         if not result:
             msg = "libdave failed to process the MLS commit"
-            raise errors.DaveError(msg)
+            raise voice_errors.DaveError(msg)
         try:
             failed = bool(self._lib.daveCommitResultIsFailed(result))
             ignored = bool(self._lib.daveCommitResultIsIgnored(result))
@@ -256,7 +256,7 @@ class LibdaveBackend:
             self._lib.daveCommitResultDestroy(result)
         if failed:
             msg = "libdave reported that the MLS commit is invalid"
-            raise errors.DaveError(msg)
+            raise voice_errors.DaveError(msg)
         if ignored:
             return False
         self._ready = True
@@ -271,7 +271,7 @@ class LibdaveBackend:
         result = self._lib.daveSessionProcessWelcome(self._session, _bytes_buffer(welcome), len(welcome))
         if not result:
             msg = "libdave failed to process the MLS welcome"
-            raise errors.DaveError(msg)
+            raise voice_errors.DaveError(msg)
         try:
             roster = self._read_roster(self._lib.daveWelcomeResultGetRosterMemberIds, result)
         finally:
@@ -320,7 +320,7 @@ class LibdaveBackend:
     def encrypt_opus(self, frame: bytes) -> bytes:
         if self._closed:
             msg = "DAVE session is closed"
-            raise errors.DaveError(msg)
+            raise voice_errors.DaveError(msg)
         self._maybe_disable_passthrough()
         capacity = int(self._lib.daveEncryptorGetMaxCiphertextByteSize(self._encryptor, _MEDIA_TYPE_AUDIO, len(frame)))
         buffer = ctypes.create_string_buffer(max(capacity, len(frame) + 64))
@@ -339,13 +339,13 @@ class LibdaveBackend:
         )
         if code != _ENCRYPTOR_SUCCESS:
             msg = f"libdave failed to encrypt an Opus frame (code {code})"
-            raise errors.DaveError(msg)
+            raise voice_errors.DaveError(msg)
         return buffer.raw[: written.value]
 
     def decrypt(self, user_id: int, frame: bytes) -> bytes:
         if self._closed:
             msg = "DAVE session is closed"
-            raise errors.DaveError(msg)
+            raise voice_errors.DaveError(msg)
         self._maybe_disable_passthrough()
         decryptor = self._get_decryptor(user_id)
         capacity = int(self._lib.daveDecryptorGetMaxPlaintextByteSize(decryptor, _MEDIA_TYPE_AUDIO, len(frame)))
@@ -364,7 +364,7 @@ class LibdaveBackend:
         )
         if code != _DECRYPTOR_SUCCESS:
             msg = f"libdave failed to decrypt a frame from user {user_id} (code {code})"
-            raise errors.DaveError(msg)
+            raise voice_errors.DaveError(msg)
         return buffer.raw[: written.value]
 
     def can_passthrough(self, user_id: int) -> bool:  # noqa: ARG002
@@ -420,7 +420,7 @@ class LibdaveBackend:
             decryptor = self._lib.daveDecryptorCreate()
             if not decryptor:
                 msg = "libdave failed to create a media decryptor"
-                raise errors.DaveError(msg)
+                raise voice_errors.DaveError(msg)
             self._decryptors[user_id] = decryptor
             if self._passthrough:
                 self._lib.daveDecryptorTransitionToPassthroughMode(decryptor, True)
@@ -433,7 +433,7 @@ class LibdaveBackend:
         encryptor = self._lib.daveEncryptorCreate()
         if not encryptor:
             msg = "libdave failed to create a media encryptor"
-            raise errors.DaveError(msg)
+            raise voice_errors.DaveError(msg)
         if self._ssrc:
             self._lib.daveEncryptorAssignSsrcToCodec(encryptor, self._ssrc, _CODEC_OPUS)
         self._lib.daveEncryptorSetPassthroughMode(encryptor, True)

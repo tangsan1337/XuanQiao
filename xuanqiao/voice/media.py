@@ -18,13 +18,13 @@ import logging
 import time
 import typing
 
-from xuanqiao.voice import encryption as encryption_module
-from xuanqiao.voice import errors
-from xuanqiao.voice import rtp
-from xuanqiao.voice import udp
+import xuanqiao.voice.encryption as encryption_module
+import xuanqiao.voice.errors as voice_errors
+import xuanqiao.voice.rtp as voice_rtp
+import xuanqiao.voice.udp as udp_module
 
 if typing.TYPE_CHECKING:
-    from xuanqiao.voice.dave import DaveBackend
+    from xuanqiao._typing_facade import DaveBackend
 
 _LOGGER: typing.Final[logging.Logger] = logging.getLogger("xuanqiao.voice.media")
 
@@ -61,7 +61,7 @@ class VoiceMedia:
         self._ssrc = ssrc
         self._seq = 0
         self._timestamp = 0
-        self._udp: udp.VoiceUDP | None = None
+        self._udp: udp_module.VoiceUDP | None = None
         self._encryption: encryption_module.TransportEncryption | None = None
         self._ssrc_to_user: dict[int, int] = {}
         self._user_to_ssrc: dict[int, int] = {}
@@ -79,7 +79,7 @@ class VoiceMedia:
         return self._ssrc
 
     @property
-    def udp(self) -> udp.VoiceUDP | None:
+    def udp(self) -> udp_module.VoiceUDP | None:
         return self._udp
 
     @property
@@ -96,7 +96,7 @@ class VoiceMedia:
 
     async def open(self, host: str, port: int, *, timeout: float = 5.0) -> tuple[str, int]:
         """Open the UDP socket and perform IP discovery."""
-        self._udp = await udp.VoiceUDP.create(host, port)
+        self._udp = await udp_module.VoiceUDP.create(host, port)
         self._udp.start_keepalive()
         try:
             return await self._udp.discover_ip(self._ssrc, timeout=timeout)
@@ -141,13 +141,13 @@ class VoiceMedia:
         """Encrypt and send one Opus frame as an RTP datagram."""
         if self._closed or self._udp is None or self._encryption is None:
             msg = "voice media plane is not ready"
-            raise errors.VoiceStateError(msg)
+            raise voice_errors.VoiceStateError(msg)
 
         frame = self._protect_frame(opus_frame)
         if frame is None:
             return
 
-        packet = rtp.RTPPacket(sequence=self._seq, timestamp=self._timestamp, ssrc=self._ssrc, payload=frame)
+        packet = voice_rtp.RTPPacket(sequence=self._seq, timestamp=self._timestamp, ssrc=self._ssrc, payload=frame)
         datagram = self._encryption.encrypt(packet)
         await self._udp.send(datagram)
 
@@ -199,9 +199,9 @@ class VoiceMedia:
         try:
             async for datagram in udp_socket.packets():
                 try:
-                    packet = rtp.parse_rtp(datagram)
+                    packet = voice_rtp.parse_rtp(datagram)
                     body = encryption.decrypt(packet)
-                except errors.VoiceConnectionError as exc:
+                except voice_errors.VoiceConnectionError as exc:
                     if on_error is not None:
                         on_error(exc)
                     continue

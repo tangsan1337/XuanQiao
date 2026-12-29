@@ -44,11 +44,11 @@ import typing
 if typing.TYPE_CHECKING:
     from typing import Self
 
-    from xuanqiao import intents as intents_
-    from xuanqiao import messages
-    from xuanqiao import snowflakes
-    from xuanqiao.internal import data_binding
-    from xuanqiao.internal import routes
+    from xuanqiao._typing_facade import data_binding
+    from xuanqiao._typing_facade import intents_
+    from xuanqiao._typing_facade import messages
+    from xuanqiao._typing_facade import routes
+    from xuanqiao._typing_facade import snowflakes
 
 
 class _CopyableException:

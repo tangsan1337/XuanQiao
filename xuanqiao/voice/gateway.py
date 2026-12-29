@@ -33,14 +33,14 @@ import typing
 
 import aiohttp
 
+import xuanqiao.voice.errors as voice_errors
 from xuanqiao import snowflakes
-from xuanqiao.voice import errors
-from xuanqiao.voice.dave import DaveConfig
-from xuanqiao.voice.dave import create_backend
+from xuanqiao.voice.dave.backend import DaveConfig
+from xuanqiao.voice.dave.backend import create_backend
 
 if typing.TYPE_CHECKING:
-    from xuanqiao.internal import data_binding
-    from xuanqiao.voice.dave import DaveBackend
+    from xuanqiao._typing_facade import DaveBackend
+    from xuanqiao._typing_facade import data_binding
 
 _LOGGER: typing.Final[logging.Logger] = logging.getLogger("xuanqiao.voice.gateway")
 
@@ -315,7 +315,7 @@ class VoiceGateway:
         """
         if not self.can_resume:
             msg = "voice session cannot be resumed"
-            raise errors.VoiceStateError(msg)
+            raise voice_errors.VoiceStateError(msg)
 
         # A rejected resume closes the socket, which would otherwise be treated
         # as a fatal gateway failure before the caller can fall back.
@@ -414,7 +414,7 @@ class VoiceGateway:
             raise self._fatal_error
         if self._closed_event.is_set():
             msg = f"voice gateway closed before {stage}"
-            raise errors.VoiceGatewayClosedError(self._close_code, msg)
+            raise voice_errors.VoiceGatewayClosedError(self._close_code, msg)
         msg = f"timed out waiting for the voice gateway {stage}"
         raise TimeoutError(msg)
 
@@ -484,14 +484,14 @@ class VoiceGateway:
         ws = self._ws
         if ws is None or ws.closed:
             msg = "voice gateway is not connected"
-            raise errors.VoiceStateError(msg)
+            raise voice_errors.VoiceStateError(msg)
         await ws.send_str(json.dumps(payload, separators=(",", ":")))
 
     async def send_binary(self, op: int, payload: bytes) -> None:
         ws = self._ws
         if ws is None or ws.closed:
             msg = "voice gateway is not connected"
-            raise errors.VoiceStateError(msg)
+            raise voice_errors.VoiceStateError(msg)
         await ws.send_bytes(bytes((op,)) + payload)
 
     async def _send_identify(self) -> None:
@@ -533,10 +533,10 @@ class VoiceGateway:
                     self._close_code = self._ws.close_code
                     break
                 elif message.type is aiohttp.WSMsgType.ERROR:
-                    raise errors.VoiceGatewayClosedError(self._ws.close_code, str(self._ws.exception()))  # noqa: TRY301
+                    raise voice_errors.VoiceGatewayClosedError(self._ws.close_code, str(self._ws.exception()))  # noqa: TRY301
         except asyncio.CancelledError:
             raise
-        except errors.VoiceGatewayClosedError:
+        except voice_errors.VoiceGatewayClosedError:
             raise
         except Exception as exc:  # surfaced to the connection owner
             self._fatal_error = exc
@@ -699,7 +699,7 @@ class VoiceGateway:
                 return
             proposals = payload[1:]
             try:
-                from xuanqiao.voice.dave import ProposalsOperation
+                from xuanqiao.voice.dave.backend import ProposalsOperation
 
                 result = self._dave.process_proposals(
                     ProposalsOperation.APPEND if operation == 0 else ProposalsOperation.REVOKE,
@@ -760,7 +760,7 @@ class VoiceGateway:
 
         if not self._enable_dave:
             msg = "Discord requires DAVE but this voice connection disabled it"
-            self._fatal_error = errors.DaveUnavailableError(msg)
+            self._fatal_error = voice_errors.DaveUnavailableError(msg)
             with contextlib.suppress(Exception):
                 await self.close(4017, "DAVE required")
             return
@@ -904,7 +904,7 @@ class VoiceGateway:
 
     async def _fail_dave(self, exc: BaseException) -> None:
         msg = f"DAVE is required but could not be initialised: {exc}"
-        self._fatal_error = errors.DaveUnavailableError(msg)
+        self._fatal_error = voice_errors.DaveUnavailableError(msg)
         _LOGGER.error(msg)
         with contextlib.suppress(Exception):
             await self.close(4017, "DAVE required")
@@ -940,7 +940,7 @@ class VoiceGateway:
                     return
                 self._missed_acks += 1
                 if self._missed_acks > 2:
-                    raise errors.VoiceGatewayClosedError(4000, "voice heartbeat was not acknowledged")  # noqa: TRY301
+                    raise voice_errors.VoiceGatewayClosedError(4000, "voice heartbeat was not acknowledged")  # noqa: TRY301
                 self._heartbeat_sent_at = time.monotonic()
                 await self.send_json(
                     {"op": int(VoiceOp.HEARTBEAT), "d": {"t": int(time.time() * 1000), "seq_ack": self._seq}}

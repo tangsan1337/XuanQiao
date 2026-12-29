@@ -54,9 +54,9 @@ from xuanqiao.command.locale import OptionLocaleRequest
 if t.TYPE_CHECKING:
     import typing_extensions as te
 
-    from xuanqiao.command.abc.command import CommandBase
-    from xuanqiao.command.abc.concurrency_limiting import ConcurrencyLimiterProto
-    from xuanqiao.command.command import SlashCommandLike
+    from xuanqiao._typing_facade import CommandBase
+    from xuanqiao._typing_facade import ConcurrencyLimiterProto
+    from xuanqiao._typing_facade import SlashCommandLike
 __all__ = ("Client",)
 T = t.TypeVar("T")
 DefaultT = t.TypeVar("DefaultT")

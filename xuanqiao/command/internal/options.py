@@ -12,8 +12,8 @@ from xuanqiao.command.abc.option import ConverterOption
 from xuanqiao.command.abc.option import OptionType
 
 if t.TYPE_CHECKING:
-    from xuanqiao.command.abc.option import CommandOptionBase
-    from xuanqiao.command.internal.types import ClientT
+    from xuanqiao._typing_facade import ClientT
+    from xuanqiao._typing_facade import CommandOptionBase
 OPTIONTYPE_TO_TYPE: dict[OptionType, type[t.Any]] = {
     OptionType.STRING: str,
     OptionType.INTEGER: int,

@@ -20,8 +20,8 @@ from xuanqiao.internal import attrs_extensions
 from xuanqiao.internal import routes
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import traits
-    from xuanqiao import users
+    from xuanqiao._typing_facade import traits
+    from xuanqiao._typing_facade import users
 
 _TWEMOJI_PNG_BASE_URL: typing.Final[str] = "https://raw.githubusercontent.com/discord/twemoji/master/assets/72x72/"
 _CUSTOM_EMOJI_REGEX: typing.Final[typing.Pattern[str]] = re.compile(r"<(?P<flags>[^:]*):(?P<name>[^:]*):(?P<id>\d+)>")

@@ -11,17 +11,17 @@ import abc
 import typing
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import channels
-    from xuanqiao import emojis
-    from xuanqiao import guilds
-    from xuanqiao import invites
-    from xuanqiao import messages
-    from xuanqiao import presences
-    from xuanqiao import snowflakes
-    from xuanqiao import stickers
-    from xuanqiao import users
-    from xuanqiao import voices
-    from xuanqiao.api import config
+    from xuanqiao._typing_facade import channels
+    from xuanqiao._typing_facade import config
+    from xuanqiao._typing_facade import emojis
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import invites
+    from xuanqiao._typing_facade import messages
+    from xuanqiao._typing_facade import presences
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import stickers
+    from xuanqiao._typing_facade import users
+    from xuanqiao._typing_facade import voices
 _KeyT = typing.TypeVar("_KeyT", bound=typing.Hashable)
 _ValueT = typing.TypeVar("_ValueT")
 

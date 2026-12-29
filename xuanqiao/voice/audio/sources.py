@@ -21,7 +21,7 @@ import shutil
 import typing
 import wave
 
-from xuanqiao.voice import errors
+import xuanqiao.voice.errors as voice_errors
 from xuanqiao.voice.audio.opus import CHANNELS
 from xuanqiao.voice.audio.opus import FRAME_SIZE
 from xuanqiao.voice.audio.opus import PCM_FRAME_SIZE
@@ -98,15 +98,15 @@ class WavFileSource(AudioSource):
         if handle.getframerate() != SAMPLE_RATE:
             handle.close()
             msg = f"WAV sample rate must be {SAMPLE_RATE} Hz, got {handle.getframerate()}"
-            raise errors.AudioCodecError(msg)
+            raise voice_errors.AudioCodecError(msg)
         if handle.getsampwidth() != 2:
             handle.close()
             msg = "only 16-bit PCM WAV files are supported"
-            raise errors.AudioCodecError(msg)
+            raise voice_errors.AudioCodecError(msg)
         if handle.getnchannels() not in {1, CHANNELS}:
             handle.close()
             msg = "only mono or stereo WAV files are supported"
-            raise errors.AudioCodecError(msg)
+            raise voice_errors.AudioCodecError(msg)
         return handle
 
     async def _iterate(self) -> typing.AsyncIterator[bytes]:
@@ -152,7 +152,7 @@ class FFmpegSource(AudioSource):
     def __init__(self, path: str | pathlib.Path, *, executable: str = "ffmpeg") -> None:
         if shutil.which(executable) is None:
             msg = f"{executable!r} was not found on PATH"
-            raise errors.AudioCodecError(msg)
+            raise voice_errors.AudioCodecError(msg)
         self._path = pathlib.Path(path)
         self._process: asyncio.subprocess.Process | None = None
         self._closed = False

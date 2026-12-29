@@ -68,18 +68,18 @@ if typing.TYPE_CHECKING:
     import types
     from typing import Self
 
-    from xuanqiao import application_identity
-    from xuanqiao import audit_logs
-    from xuanqiao import auto_mod
-    from xuanqiao import invites
-    from xuanqiao import sessions
-    from xuanqiao import soundboard
-    from xuanqiao import stickers as stickers_
-    from xuanqiao import templates
-    from xuanqiao import voices
-    from xuanqiao import webhooks
-    from xuanqiao.api import cache as cache_api
-    from xuanqiao.api import entity_factory as entity_factory_
+    from xuanqiao._typing_facade import application_identity
+    from xuanqiao._typing_facade import audit_logs
+    from xuanqiao._typing_facade import auto_mod
+    from xuanqiao._typing_facade import cache_api
+    from xuanqiao._typing_facade import entity_factory_
+    from xuanqiao._typing_facade import invites
+    from xuanqiao._typing_facade import sessions
+    from xuanqiao._typing_facade import soundboard
+    from xuanqiao._typing_facade import stickers_
+    from xuanqiao._typing_facade import templates
+    from xuanqiao._typing_facade import voices
+    from xuanqiao._typing_facade import webhooks
 _LOGGER: typing.Final[logging.Logger] = logging.getLogger("xuanqiao.rest")
 _APPLICATION_JSON: typing.Final[str] = "application/json"
 _AUTHORIZATION_HEADER: typing.Final[str] = sys.intern("Authorization")

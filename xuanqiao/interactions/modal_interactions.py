@@ -15,10 +15,10 @@ from xuanqiao.interactions import base_interactions
 from xuanqiao.internal import attrs_extensions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import components as components_
-    from xuanqiao import messages
-    from xuanqiao import snowflakes
-    from xuanqiao.api import special_endpoints
+    from xuanqiao._typing_facade import components_
+    from xuanqiao._typing_facade import messages
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import special_endpoints
 
 ModalResponseTypesT = typing.Literal[
     base_interactions.ResponseType.MESSAGE_CREATE,

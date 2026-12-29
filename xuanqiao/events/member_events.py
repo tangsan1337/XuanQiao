@@ -20,10 +20,10 @@ from xuanqiao.events import shard_events
 from xuanqiao.internal import attrs_extensions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import guilds
-    from xuanqiao import snowflakes
-    from xuanqiao import users
-    from xuanqiao.api import shard as gateway_shard
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import users
 
 
 @base_events.requires_intents(intents.Intents.GUILD_MEMBERS)

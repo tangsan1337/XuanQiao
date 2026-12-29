@@ -26,8 +26,8 @@ from xuanqiao.internal import attrs_extensions
 from xuanqiao.internal import routes
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import files
-    from xuanqiao import users
+    from xuanqiao._typing_facade import files
+    from xuanqiao._typing_facade import users
 
 
 class _StickerIntEnum(enum.IntEnum):

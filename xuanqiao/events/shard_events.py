@@ -33,13 +33,13 @@ from xuanqiao.internal import collections
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import applications
-    from xuanqiao import guilds
-    from xuanqiao import presences as presences_
-    from xuanqiao import snowflakes
-    from xuanqiao import traits
-    from xuanqiao import users
-    from xuanqiao.api import shard as gateway_shard
+    from xuanqiao._typing_facade import applications
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import presences_
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import traits
+    from xuanqiao._typing_facade import users
 
     _SliceType = slice[int | None, int | None, int | None]
 else:

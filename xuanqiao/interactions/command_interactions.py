@@ -27,9 +27,9 @@ from xuanqiao.interactions import base_interactions
 from xuanqiao.internal import attrs_extensions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import permissions as permissions_
-    from xuanqiao import users as users_
-    from xuanqiao.api import special_endpoints
+    from xuanqiao._typing_facade import permissions_
+    from xuanqiao._typing_facade import special_endpoints
+    from xuanqiao._typing_facade import users_
 
 COMMAND_RESPONSE_TYPES: typing.Final[typing.AbstractSet[CommandResponseTypesT]] = frozenset(
     [base_interactions.ResponseType.MESSAGE_CREATE, base_interactions.ResponseType.DEFERRED_MESSAGE_CREATE]

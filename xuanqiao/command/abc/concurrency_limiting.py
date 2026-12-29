@@ -14,7 +14,7 @@ from xuanqiao.command.internal.types import HasConcurrencyLimiterT
 if t.TYPE_CHECKING:
     import typing_extensions as te
 
-    from xuanqiao.command.context.base import Context
+    from xuanqiao._typing_facade import Context
 KeyT = t.TypeVar("KeyT", contravariant=True)
 
 

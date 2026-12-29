@@ -17,35 +17,35 @@ from xuanqiao import traits
 from xuanqiao import undefined
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import application_identity
-    from xuanqiao import applications
-    from xuanqiao import audit_logs
-    from xuanqiao import auto_mod
-    from xuanqiao import channels as channels_
-    from xuanqiao import colors
-    from xuanqiao import commands
-    from xuanqiao import embeds as embeds_
-    from xuanqiao import emojis
-    from xuanqiao import files
-    from xuanqiao import guilds
-    from xuanqiao import invites
-    from xuanqiao import iterators
-    from xuanqiao import locales
-    from xuanqiao import messages as messages_
-    from xuanqiao import monetization
-    from xuanqiao import sessions
-    from xuanqiao import snowflakes
-    from xuanqiao import soundboard
-    from xuanqiao import stage_instances
-    from xuanqiao import stickers as stickers_
-    from xuanqiao import templates
-    from xuanqiao import users as users_
-    from xuanqiao import voices
-    from xuanqiao import webhooks
-    from xuanqiao.api import entity_factory as entity_factory_
-    from xuanqiao.api import special_endpoints
-    from xuanqiao.interactions import base_interactions
-    from xuanqiao.internal import time
+    from xuanqiao._typing_facade import application_identity
+    from xuanqiao._typing_facade import applications
+    from xuanqiao._typing_facade import audit_logs
+    from xuanqiao._typing_facade import auto_mod
+    from xuanqiao._typing_facade import base_interactions
+    from xuanqiao._typing_facade import channels_
+    from xuanqiao._typing_facade import colors
+    from xuanqiao._typing_facade import commands
+    from xuanqiao._typing_facade import embeds_
+    from xuanqiao._typing_facade import emojis
+    from xuanqiao._typing_facade import entity_factory_
+    from xuanqiao._typing_facade import files
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import invites
+    from xuanqiao._typing_facade import iterators
+    from xuanqiao._typing_facade import locales
+    from xuanqiao._typing_facade import messages_
+    from xuanqiao._typing_facade import monetization
+    from xuanqiao._typing_facade import sessions
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import soundboard
+    from xuanqiao._typing_facade import special_endpoints
+    from xuanqiao._typing_facade import stage_instances
+    from xuanqiao._typing_facade import stickers_
+    from xuanqiao._typing_facade import templates
+    from xuanqiao._typing_facade import time
+    from xuanqiao._typing_facade import users_
+    from xuanqiao._typing_facade import voices
+    from xuanqiao._typing_facade import webhooks
 
 
 class TokenStrategy(abc.ABC):

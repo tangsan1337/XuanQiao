@@ -59,11 +59,11 @@ from xuanqiao.internal import routes
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import colors
-    from xuanqiao import files
-    from xuanqiao import permissions as permissions_
-    from xuanqiao import traits
-    from xuanqiao import webhooks
+    from xuanqiao._typing_facade import colors
+    from xuanqiao._typing_facade import files
+    from xuanqiao._typing_facade import permissions_
+    from xuanqiao._typing_facade import traits
+    from xuanqiao._typing_facade import webhooks
 
 
 class _IntEnum(enum.IntEnum):

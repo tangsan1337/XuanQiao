@@ -45,17 +45,17 @@ if typing.TYPE_CHECKING:
     import datetime
     import os
 
-    from xuanqiao import channels
-    from xuanqiao import guilds
-    from xuanqiao import users as users_
-    from xuanqiao.api import cache as cache_
-    from xuanqiao.api import entity_factory as entity_factory_
-    from xuanqiao.api import event_factory as event_factory_
-    from xuanqiao.api import event_manager as event_manager_
-    from xuanqiao.api import rest as rest_
-    from xuanqiao.api import shard as gateway_shard
-    from xuanqiao.api import voice as voice_
-    from xuanqiao.events import base_events
+    from xuanqiao._typing_facade import base_events
+    from xuanqiao._typing_facade import cache_
+    from xuanqiao._typing_facade import channels
+    from xuanqiao._typing_facade import entity_factory_
+    from xuanqiao._typing_facade import event_factory_
+    from xuanqiao._typing_facade import event_manager_
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import rest_
+    from xuanqiao._typing_facade import users_
+    from xuanqiao._typing_facade import voice_
 
 _LOGGER: typing.Final[logging.Logger] = logging.getLogger("xuanqiao.bot")
 

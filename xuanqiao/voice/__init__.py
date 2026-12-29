@@ -33,10 +33,10 @@ from xuanqiao.voice.rtp import RTPPacket
 from xuanqiao.voice.udp import VoiceUDP
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import channels
-    from xuanqiao import guilds
-    from xuanqiao import snowflakes
-    from xuanqiao.api import voice as voice_api
+    from xuanqiao._typing_facade import channels
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import voice_api
 
 # ``VOICE_GATEWAY_VERSION`` is re-exported from ``xuanqiao.voice.gateway`` so the
 # voice gateway version has a single source of truth.

@@ -34,7 +34,7 @@ from xuanqiao.internal import attrs_extensions
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import traits
+    from xuanqiao._typing_facade import traits
 
 
 class _AutoModIntEnum(enum.IntEnum):

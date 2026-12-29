@@ -32,10 +32,10 @@ from xuanqiao.internal import ux
 if typing.TYPE_CHECKING:
     from typing import Self
 
-    from xuanqiao import intents as intents_
-    from xuanqiao.api import event_factory as event_factory_
-    from xuanqiao.api import shard as gateway_shard
-    from xuanqiao.internal import data_binding
+    from xuanqiao._typing_facade import data_binding
+    from xuanqiao._typing_facade import event_factory_
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import intents_
 
     _ConsumerT = typing.Callable[[gateway_shard.GatewayShard, data_binding.JSONObject], None]
     _ListenerMapT = dict[type[base_events.EventT], list[event_manager_.CallbackT[base_events.EventT]]]

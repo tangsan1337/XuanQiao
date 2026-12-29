@@ -33,10 +33,10 @@ from xuanqiao.internal import routes
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import emojis as emojis_
-    from xuanqiao import guilds
-    from xuanqiao import traits
-    from xuanqiao import users
+    from xuanqiao._typing_facade import emojis_
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import traits
+    from xuanqiao._typing_facade import users
 
 
 class _PresenceIntEnum(enum.IntEnum):

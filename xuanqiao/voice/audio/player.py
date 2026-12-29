@@ -15,13 +15,13 @@ import logging
 import sys
 import typing
 
-from xuanqiao.voice import errors
+import xuanqiao.voice.errors as voice_errors
 from xuanqiao.voice.audio.opus import FRAME_DURATION
 from xuanqiao.voice.audio.opus import PCM_FRAME_SIZE
 from xuanqiao.voice.audio.opus import OpusEncoder
 
 if typing.TYPE_CHECKING:
-    from xuanqiao.voice.audio import sources
+    from xuanqiao._typing_facade import sources
 
 _LOGGER: typing.Final[logging.Logger] = logging.getLogger("xuanqiao.voice.audio.player")
 
@@ -116,7 +116,7 @@ class AudioPlayer:
         """
         if self._closed:
             msg = "cannot play audio on a closed player"
-            raise errors.VoiceStateError(msg)
+            raise voice_errors.VoiceStateError(msg)
         await self._queue.put(_Request(source, self._volume if volume is None else _clamp_volume(volume), loop))
         if self._task is None or self._task.done():
             self._task = asyncio.create_task(self._worker(), name="xuanqiao-voice-player")
@@ -196,7 +196,7 @@ class AudioPlayer:
                     await self._paused.wait()
                 if len(frame) != PCM_FRAME_SIZE:
                     msg = f"audio source yielded a {len(frame)}-byte frame, expected {PCM_FRAME_SIZE}"
-                    raise errors.AudioCodecError(msg)
+                    raise voice_errors.AudioCodecError(msg)
 
                 if not spoke:
                     await self._set_speaking(True)
@@ -205,7 +205,7 @@ class AudioPlayer:
                 pcm = _scale_pcm(frame, request.volume)
                 try:
                     opus = encoder.encode(pcm)
-                except errors.AudioCodecError:
+                except voice_errors.AudioCodecError:
                     _LOGGER.exception("failed to encode an audio frame")
                     continue
                 await self._send_opus(opus)

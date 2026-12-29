@@ -38,7 +38,7 @@ if typing.TYPE_CHECKING:
     import datetime
     from typing import Self
 
-    from xuanqiao import components as component_models
+    from xuanqiao._typing_facade import component_models
 
 
 class _EmbedTypeMeta(enum.EnumMeta):

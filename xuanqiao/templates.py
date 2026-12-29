@@ -18,12 +18,12 @@ from xuanqiao.internal import attrs_extensions
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import channels as channels_
-    from xuanqiao import colors
-    from xuanqiao import permissions as permissions_
-    from xuanqiao import snowflakes
-    from xuanqiao import traits
-    from xuanqiao import users
+    from xuanqiao._typing_facade import channels_
+    from xuanqiao._typing_facade import colors
+    from xuanqiao._typing_facade import permissions_
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import traits
+    from xuanqiao._typing_facade import users
 
 
 @attrs_extensions.with_copy

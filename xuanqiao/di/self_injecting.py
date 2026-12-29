@@ -13,7 +13,7 @@ from collections import abc as collections
 
 import typing_extensions
 
-from . import abc as di
+import xuanqiao.di.abc as di
 
 _CallbackSigT = typing.TypeVar("_CallbackSigT", bound=di.CallbackSig[typing.Any])
 _SyncCallbackT = typing.TypeVar("_SyncCallbackT", bound=collections.Callable[..., typing.Any])

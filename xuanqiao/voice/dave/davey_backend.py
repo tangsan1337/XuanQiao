@@ -9,8 +9,8 @@ __all__: tuple[str, ...] = ("DaveyBackend",)
 
 import typing
 
-from xuanqiao.voice import errors
-from xuanqiao.voice.dave import backend as backend_module
+import xuanqiao.voice.dave.backend as backend_module
+import xuanqiao.voice.errors as voice_errors
 
 if typing.TYPE_CHECKING:
     import davey
@@ -26,7 +26,7 @@ class DaveyBackend:
             import davey
         except ImportError as exc:  # pragma: no cover - depends on environment
             msg = "the davey package is not installed"
-            raise errors.DaveUnavailableError(msg) from exc
+            raise voice_errors.DaveUnavailableError(msg) from exc
 
         self._davey = davey
         self._session = davey.DaveSession(
@@ -64,7 +64,7 @@ class DaveyBackend:
             )
         except ValueError as exc:
             msg = f"DAVE reinitialisation failed: {exc}"
-            raise errors.DaveError(msg) from exc
+            raise voice_errors.DaveError(msg) from exc
 
     def set_external_sender(self, data: bytes) -> None:
         self._session.set_external_sender(data)
@@ -110,7 +110,7 @@ class DaveyBackend:
             return bytes(self._session.encrypt_opus(frame))
         except ValueError as exc:
             msg = f"DAVE encryption failed: {exc}"
-            raise errors.DaveError(msg) from exc
+            raise voice_errors.DaveError(msg) from exc
 
     def decrypt(self, user_id: int, frame: bytes) -> bytes:
         davey = self._davey
@@ -118,7 +118,7 @@ class DaveyBackend:
             return bytes(self._session.decrypt(user_id, davey.MediaType.audio, frame))
         except ValueError as exc:
             msg = f"DAVE decryption failed for user {user_id}: {exc}"
-            raise errors.DaveError(msg) from exc
+            raise voice_errors.DaveError(msg) from exc
 
     def can_passthrough(self, user_id: int) -> bool:
         return bool(self._session.can_passthrough(user_id))

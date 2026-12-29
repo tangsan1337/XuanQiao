@@ -17,8 +17,8 @@ from contextlib import suppress
 from pathlib import Path
 
 if t.TYPE_CHECKING:
-    from xuanqiao.command.abc.command import CommandBase
-    from xuanqiao.command.abc.plugin import PluginBase
+    from xuanqiao._typing_facade import CommandBase
+    from xuanqiao._typing_facade import PluginBase
 __all__ = (
     "MISSING",
     "ExtensionState",

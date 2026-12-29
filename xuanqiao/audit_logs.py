@@ -40,12 +40,12 @@ from xuanqiao.internal import collections
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import auto_mod
-    from xuanqiao import guilds
-    from xuanqiao import messages
-    from xuanqiao import traits
-    from xuanqiao import users as users_
-    from xuanqiao import webhooks as webhooks_
+    from xuanqiao._typing_facade import auto_mod
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import messages
+    from xuanqiao._typing_facade import traits
+    from xuanqiao._typing_facade import users_
+    from xuanqiao._typing_facade import webhooks_
 
     _SliceType = slice[int | None, int | None, int | None]
 else:

@@ -22,7 +22,7 @@ __all__: tuple[str, ...] = ("RTP_HEADER_SIZE", "RTPPacket", "parse_rtp")
 import dataclasses
 import struct
 
-from xuanqiao.voice import errors
+import xuanqiao.voice.errors as voice_errors
 
 #: Size of the fixed RTP header in bytes.
 RTP_HEADER_SIZE: int = 12
@@ -150,20 +150,20 @@ def parse_rtp(data: bytes) -> RTPPacket:
     """
     if len(data) < RTP_HEADER_SIZE:
         msg = f"RTP packet is too short: {len(data)} bytes"
-        raise errors.RTPError(msg)
+        raise voice_errors.RTPError(msg)
 
     first, second, sequence, timestamp, ssrc = struct.unpack_from(">BBHII", data)
     version = first >> 6
     if version != 2:
         msg = f"unsupported RTP version {version}"
-        raise errors.RTPError(msg)
+        raise voice_errors.RTPError(msg)
 
     offset = RTP_HEADER_SIZE
     csrc_count = first & 0x0F
     header_end = offset + (4 * csrc_count)
     if len(data) < header_end:
         msg = "RTP packet is truncated inside the CSRC list"
-        raise errors.RTPError(msg)
+        raise voice_errors.RTPError(msg)
 
     csrc = tuple(struct.unpack_from(">I", data, offset + (4 * index))[0] for index in range(csrc_count))
     offset = header_end
@@ -173,7 +173,7 @@ def parse_rtp(data: bytes) -> RTPPacket:
     if first & 0x10:
         if len(data) < offset + 4:
             msg = "RTP packet is truncated inside the extension preamble"
-            raise errors.RTPError(msg)
+            raise voice_errors.RTPError(msg)
         extension_profile, extension_words = struct.unpack_from(">HH", data, offset)
         offset += 4
 

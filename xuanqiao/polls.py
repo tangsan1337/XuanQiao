@@ -15,7 +15,7 @@ if typing.TYPE_CHECKING:
     import datetime
     from typing import Self
 
-    from xuanqiao import emojis
+    from xuanqiao._typing_facade import emojis
 
 
 class _PollModel:

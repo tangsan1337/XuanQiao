@@ -17,7 +17,7 @@ from xuanqiao import errors
 from xuanqiao.internal import data_binding
 
 if typing.TYPE_CHECKING:
-    from xuanqiao.impl import config
+    from xuanqiao._typing_facade import config_impl
 
 
 async def generate_error_response(  # noqa: PLR0911, PLR0912
@@ -82,7 +82,9 @@ async def generate_error_response(  # noqa: PLR0911, PLR0912
     return errors.HTTPResponseError(real_url, status, headers, raw_body)
 
 
-def create_tcp_connector(http_settings: config.HTTPSettings, *, dns_cache: bool | int = True) -> aiohttp.TCPConnector:
+def create_tcp_connector(
+    http_settings: config_impl.HTTPSettings, *, dns_cache: bool | int = True
+) -> aiohttp.TCPConnector:
     """Create an aiohttp TCP connector from HTTP settings."""
     return aiohttp.TCPConnector(
         enable_cleanup_closed=http_settings.enable_cleanup_closed,
@@ -96,7 +98,7 @@ def create_tcp_connector(http_settings: config.HTTPSettings, *, dns_cache: bool 
 
 def create_client_session(
     connector: aiohttp.BaseConnector,
-    http_settings: config.HTTPSettings,
+    http_settings: config_impl.HTTPSettings,
     *,
     connector_owner: bool,
     raise_for_status: bool,

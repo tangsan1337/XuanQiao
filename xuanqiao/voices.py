@@ -14,9 +14,9 @@ if typing.TYPE_CHECKING:
     import datetime
     from typing import Self
 
-    from xuanqiao import guilds
-    from xuanqiao import snowflakes
-    from xuanqiao import traits
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import traits
 
 
 class VoiceState:

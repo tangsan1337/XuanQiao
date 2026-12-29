@@ -47,14 +47,14 @@ from xuanqiao.internal import time
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import guilds as guild_models
-    from xuanqiao import invites as invite_models
-    from xuanqiao import messages as messages_models
-    from xuanqiao import presences as presences_models
-    from xuanqiao import stickers as sticker_models
-    from xuanqiao import traits
-    from xuanqiao import voices as voices_models
-    from xuanqiao.api import shard as gateway_shard
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import guild_models
+    from xuanqiao._typing_facade import invite_models
+    from xuanqiao._typing_facade import messages_models
+    from xuanqiao._typing_facade import presences_models
+    from xuanqiao._typing_facade import sticker_models
+    from xuanqiao._typing_facade import traits
+    from xuanqiao._typing_facade import voices_models
 
 _REQUEST_GUILD_MEMBERS_OPCODE: typing.Final[int] = 8
 _INTERACTION_EVENTS_MAP: dict[base_interactions.InteractionType, type[interaction_events.InteractionCreateEvent]] = {

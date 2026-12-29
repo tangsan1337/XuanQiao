@@ -26,8 +26,8 @@ import attrs
 from xuanqiao.events import base_events
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import snowflakes
-    from xuanqiao import traits
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import traits
 
 
 @attrs.define(kw_only=True, slots=True, weakref_slot=False)

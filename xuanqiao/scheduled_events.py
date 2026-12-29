@@ -34,10 +34,10 @@ from xuanqiao.internal import routes
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import files
-    from xuanqiao import guilds
-    from xuanqiao import traits
-    from xuanqiao import users
+    from xuanqiao._typing_facade import files
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import traits
+    from xuanqiao._typing_facade import users
 
 
 class _ScheduledIntEnum(enum.IntEnum):

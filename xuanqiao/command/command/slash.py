@@ -36,11 +36,11 @@ from xuanqiao.command.locale import CommandLocaleRequest
 if t.TYPE_CHECKING:
     from asyncio.futures import Future
 
-    from xuanqiao.command.abc.client import Client
-    from xuanqiao.command.abc.command import CommandProto
-    from xuanqiao.command.abc.concurrency_limiting import ConcurrencyLimiterProto
-    from xuanqiao.command.abc.option import CommandOptionBase
-    from xuanqiao.command.abc.plugin import PluginBase
+    from xuanqiao._typing_facade import Client
+    from xuanqiao._typing_facade import CommandOptionBase
+    from xuanqiao._typing_facade import CommandProto
+    from xuanqiao._typing_facade import ConcurrencyLimiterProto
+    from xuanqiao._typing_facade import PluginBase
 __all__ = (
     "SlashCommand",
     "SlashCommandLike",

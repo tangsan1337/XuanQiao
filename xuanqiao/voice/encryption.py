@@ -38,8 +38,8 @@ __all__: tuple[str, ...] = (
 import enum
 import typing
 
-from xuanqiao.voice import errors
-from xuanqiao.voice import rtp
+import xuanqiao.voice.errors as voice_errors
+import xuanqiao.voice.rtp as voice_rtp
 
 if typing.TYPE_CHECKING:
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -69,7 +69,7 @@ class EncryptionMode(enum.Enum):
             return cls(value)
         except ValueError:
             msg = f"unsupported or deprecated encryption mode {value!r}"
-            raise errors.EncryptionError(msg) from None
+            raise voice_errors.EncryptionError(msg) from None
 
 
 AES256_GCM_RTPSIZE = EncryptionMode.AES256_GCM_RTPSIZE
@@ -99,7 +99,7 @@ def negotiate_mode(available: typing.Iterable[str], *, preferred: EncryptionMode
     if preferred is not None:
         if preferred not in parsed:
             msg = f"requested encryption mode {preferred.value!r} is not offered by Discord"
-            raise errors.EncryptionError(msg)
+            raise voice_errors.EncryptionError(msg)
         return preferred
 
     for mode in _PREFERENCE:
@@ -107,7 +107,7 @@ def negotiate_mode(available: typing.Iterable[str], *, preferred: EncryptionMode
             return mode
 
     msg = f"none of Discord's offered encryption modes are supported: {sorted(available)!r}"
-    raise errors.EncryptionError(msg)
+    raise voice_errors.EncryptionError(msg)
 
 
 def _try_parse(value: str) -> EncryptionMode | None:
@@ -130,7 +130,7 @@ class TransportEncryption:
     def __init__(self, mode: EncryptionMode, secret_key: bytes) -> None:
         if len(secret_key) != mode.key_length:
             msg = f"{mode.value} expects a {mode.key_length}-byte key, got {len(secret_key)}"
-            raise errors.EncryptionError(msg)
+            raise voice_errors.EncryptionError(msg)
 
         self._mode = mode
         self._cipher = _create_cipher(mode, secret_key)
@@ -146,13 +146,13 @@ class TransportEncryption:
         """The next outbound nonce counter."""
         return self._counter
 
-    def encrypt(self, packet: rtp.RTPPacket) -> bytes:
+    def encrypt(self, packet: voice_rtp.RTPPacket) -> bytes:
         """Encrypt a complete RTP packet and return the datagram to send."""
         if self._counter > 0xFFFFFFFF:
             # Discord says the counter is 32-bit; wrapping is allowed by the
             # protocol, but a key must never be reused with the same nonce.
             msg = "outbound RTP nonce counter exhausted; the voice session must be re-keyed"
-            raise errors.EncryptionError(msg)
+            raise voice_errors.EncryptionError(msg)
 
         header = packet.build_header()
         body = packet.payload
@@ -162,7 +162,7 @@ class TransportEncryption:
         ciphertext = self._cipher.encrypt(nonce, body, header)
         return header + ciphertext + suffix
 
-    def decrypt(self, packet: rtp.RTPPacket) -> bytes:
+    def decrypt(self, packet: voice_rtp.RTPPacket) -> bytes:
         """Decrypt an RTP packet and return the plaintext body.
 
         The returned bytes still contain the RTP extension data (if any) before
@@ -171,7 +171,7 @@ class TransportEncryption:
         """
         if len(packet.payload) < 4:
             msg = "encrypted RTP payload is too short to contain a nonce suffix"
-            raise errors.EncryptionError(msg)
+            raise voice_errors.EncryptionError(msg)
 
         header = packet.build_header()
         suffix = packet.payload[-4:]
@@ -181,7 +181,7 @@ class TransportEncryption:
             return self._cipher.decrypt(nonce, body, header)
         except Exception as exc:
             msg = f"failed to decrypt RTP packet: {exc}"
-            raise errors.EncryptionError(msg) from exc
+            raise voice_errors.EncryptionError(msg) from exc
 
 
 class _Cipher(typing.Protocol):
@@ -201,7 +201,7 @@ class _AesGcmCipher:
                 "aead_aes256_gcm_rtpsize requires the 'cryptography' package. "
                 "Install it with `pip install cryptography`."
             )
-            raise errors.EncryptionError(msg) from exc
+            raise voice_errors.EncryptionError(msg) from exc
 
         self._cipher: AESGCM = AESGCM(key)
 
@@ -220,7 +220,7 @@ class _XChaChaCipher:
             from nacl.secret import Aead
         except ImportError as exc:  # pragma: no cover - depends on environment
             msg = "aead_xchacha20_poly1305_rtpsize requires the 'pynacl' package. Install it with `pip install pynacl`."
-            raise errors.EncryptionError(msg) from exc
+            raise voice_errors.EncryptionError(msg) from exc
 
         self._cipher: Aead = Aead(key)
 

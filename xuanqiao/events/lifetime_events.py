@@ -15,7 +15,7 @@ from xuanqiao.events import base_events
 from xuanqiao.internal import attrs_extensions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import traits
+    from xuanqiao._typing_facade import traits
 
 
 @attrs_extensions.with_copy

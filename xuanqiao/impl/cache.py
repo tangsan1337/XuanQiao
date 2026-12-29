@@ -23,14 +23,14 @@ from xuanqiao.internal import collections
 from xuanqiao.internal import typing_extensions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import guilds
-    from xuanqiao import invites
-    from xuanqiao import presences
-    from xuanqiao import stickers
-    from xuanqiao import traits
-    from xuanqiao import users
-    from xuanqiao import voices
-    from xuanqiao.impl import config as config_impl
+    from xuanqiao._typing_facade import config_impl
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import invites
+    from xuanqiao._typing_facade import presences
+    from xuanqiao._typing_facade import stickers
+    from xuanqiao._typing_facade import traits
+    from xuanqiao._typing_facade import users
+    from xuanqiao._typing_facade import voices
 
     _T = typing.TypeVar("_T")
 

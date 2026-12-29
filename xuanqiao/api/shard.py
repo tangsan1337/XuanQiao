@@ -18,13 +18,13 @@ from xuanqiao import undefined
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import capabilities as capabilities_
-    from xuanqiao import channels
-    from xuanqiao import guilds
-    from xuanqiao import intents as intents_
-    from xuanqiao import presences
-    from xuanqiao import snowflakes
-    from xuanqiao import users as users_
+    from xuanqiao._typing_facade import capabilities_
+    from xuanqiao._typing_facade import channels
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import intents_
+    from xuanqiao._typing_facade import presences
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import users_
 
 
 class _StrEnumMeta(enum.EnumMeta):

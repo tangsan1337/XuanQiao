@@ -19,10 +19,10 @@ import attrs
 from xuanqiao.interactions import base_interactions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import components as components_
-    from xuanqiao import messages
-    from xuanqiao import snowflakes
-    from xuanqiao.api import special_endpoints
+    from xuanqiao._typing_facade import components_
+    from xuanqiao._typing_facade import messages
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import special_endpoints
 
 _DEFERRED_TYPES: typing.AbstractSet[_DeferredTypesT] = frozenset(
     [base_interactions.ResponseType.DEFERRED_MESSAGE_CREATE, base_interactions.ResponseType.DEFERRED_MESSAGE_UPDATE]

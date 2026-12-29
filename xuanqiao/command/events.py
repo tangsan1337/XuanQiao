@@ -11,7 +11,7 @@ import xuanqiao
 from xuanqiao.command.internal.types import GatewayClientT
 
 if t.TYPE_CHECKING:
-    from xuanqiao.command.context import Context
+    from xuanqiao._typing_facade import Context
 __all__ = ("CommandErrorEvent", "FrameworkEvent", "StartedEvent", "StoppingEvent")
 
 

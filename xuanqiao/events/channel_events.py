@@ -46,13 +46,13 @@ from xuanqiao.internal import attrs_extensions
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import guilds
-    from xuanqiao import invites
-    from xuanqiao import messages
-    from xuanqiao import presences
-    from xuanqiao import snowflakes
-    from xuanqiao import webhooks
-    from xuanqiao.api import shard as gateway_shard
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import invites
+    from xuanqiao._typing_facade import messages
+    from xuanqiao._typing_facade import presences
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import webhooks
 
 
 @base_events.requires_intents(intents.Intents.GUILDS, intents.Intents.DM_MESSAGES)

@@ -20,8 +20,8 @@ from xuanqiao.command.internal.types import ResponseBuilderT
 if t.TYPE_CHECKING:
     import asyncio
 
-    from xuanqiao.command.abc.command import CallableCommandProto
-    from xuanqiao.command.internal.types import UserCommandCallbackT
+    from xuanqiao._typing_facade import CallableCommandProto
+    from xuanqiao._typing_facade import UserCommandCallbackT
 __all__ = ("UserCommand", "user_command")
 
 

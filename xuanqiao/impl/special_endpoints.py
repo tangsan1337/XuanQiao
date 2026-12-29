@@ -92,16 +92,16 @@ if typing.TYPE_CHECKING:
     import types
     from typing import Self
 
-    from xuanqiao import applications
-    from xuanqiao import audit_logs
-    from xuanqiao import colors
-    from xuanqiao import embeds as embeds_
-    from xuanqiao import guilds
-    from xuanqiao import permissions as permissions_
-    from xuanqiao import scheduled_events
-    from xuanqiao import users
-    from xuanqiao.api import entity_factory as entity_factory_
-    from xuanqiao.api import rest as rest_api
+    from xuanqiao._typing_facade import applications
+    from xuanqiao._typing_facade import audit_logs
+    from xuanqiao._typing_facade import colors
+    from xuanqiao._typing_facade import embeds_
+    from xuanqiao._typing_facade import entity_factory_
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import permissions_
+    from xuanqiao._typing_facade import rest_api
+    from xuanqiao._typing_facade import scheduled_event_models
+    from xuanqiao._typing_facade import users
 
     _T = typing.TypeVar("_T")
 
@@ -588,7 +588,7 @@ class MemberIterator(iterators.BufferedLazyIterator["guilds.Member"]):
         return (self._entity_factory.deserialize_member(m, guild_id=self._guild_id) for m in chunk)
 
 
-class ScheduledEventUserIterator(iterators.BufferedLazyIterator["scheduled_events.ScheduledEventUser"]):
+class ScheduledEventUserIterator(iterators.BufferedLazyIterator["scheduled_event_models.ScheduledEventUser"]):
     """Concrete async iterator over ScheduledEventUser entities."""
 
     __slots__: typing.Sequence[str] = (
@@ -605,7 +605,7 @@ class ScheduledEventUserIterator(iterators.BufferedLazyIterator["scheduled_event
         entity_factory: entity_factory_.EntityFactory,
         request_call: _RequestCallSig,
         guild: snowflakes.SnowflakeishOr[guilds.PartialGuild],
-        event: snowflakes.SnowflakeishOr[scheduled_events.ScheduledEvent],
+        event: snowflakes.SnowflakeishOr[scheduled_event_models.ScheduledEvent],
         *,
         first_id: str,
         newest_first: bool,
@@ -619,7 +619,7 @@ class ScheduledEventUserIterator(iterators.BufferedLazyIterator["scheduled_event
         self._route = routes.GET_GUILD_SCHEDULED_EVENT_USERS.compile(guild=guild, scheduled_event=event)
 
     @typing_extensions.override
-    async def _next_chunk(self) -> typing.Iterator[scheduled_events.ScheduledEventUser] | None:
+    async def _next_chunk(self) -> typing.Iterator[scheduled_event_models.ScheduledEventUser] | None:
         query = data_binding.StringMapBuilder()
         query.put("before" if self._newest_first else "after", self._first_id)
         query.put("limit", 100)

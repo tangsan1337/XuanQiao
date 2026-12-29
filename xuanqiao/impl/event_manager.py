@@ -41,15 +41,15 @@ from xuanqiao.internal import time
 from xuanqiao.internal import ux
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import guilds
-    from xuanqiao import invites
-    from xuanqiao import messages as message_models
-    from xuanqiao import voices
-    from xuanqiao.api import cache as cache_
-    from xuanqiao.api import entity_factory as entity_factory_
-    from xuanqiao.api import event_factory as event_factory_
-    from xuanqiao.api import shard as gateway_shard
-    from xuanqiao.internal import data_binding
+    from xuanqiao._typing_facade import cache_
+    from xuanqiao._typing_facade import data_binding
+    from xuanqiao._typing_facade import entity_factory_
+    from xuanqiao._typing_facade import event_factory_
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import invites
+    from xuanqiao._typing_facade import message_models
+    from xuanqiao._typing_facade import voices
 
 _LOGGER: typing.Final[logging.Logger] = logging.getLogger("xuanqiao.event_manager")
 

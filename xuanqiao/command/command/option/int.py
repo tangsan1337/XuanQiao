@@ -18,8 +18,7 @@ if t.TYPE_CHECKING:
     import typing_extensions as te
 
     import xuanqiao
-
-    from ...internal.types import AutocompleteCallbackT
+    from xuanqiao._typing_facade import AutocompleteCallbackT
 __all__ = ("IntOption", "IntParams")
 
 

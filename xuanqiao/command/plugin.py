@@ -16,7 +16,7 @@ from xuanqiao.command.internal.types import GatewayClientT
 from xuanqiao.command.internal.types import RESTClientT
 
 if t.TYPE_CHECKING:
-    from xuanqiao.command.context.base import AutodeferMode
+    from xuanqiao._typing_facade import AutodeferMode
 __all__ = ("GatewayPluginBase", "RESTPluginBase")
 P = t.ParamSpec("P")
 T = t.TypeVar("T")

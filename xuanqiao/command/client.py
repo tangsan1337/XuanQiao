@@ -22,11 +22,11 @@ from xuanqiao.command.plugin import GatewayPluginBase
 from xuanqiao.command.plugin import RESTPluginBase
 
 if t.TYPE_CHECKING:
-    from xuanqiao import di
-    from xuanqiao.command import AutodeferMode
-    from xuanqiao.command.internal.types import EventCallbackT
-    from xuanqiao.command.internal.types import EventT
-    from xuanqiao.command.internal.types import ResponseBuilderT
+    from xuanqiao._typing_facade import AutodeferMode
+    from xuanqiao._typing_facade import EventCallbackT
+    from xuanqiao._typing_facade import EventT
+    from xuanqiao._typing_facade import ResponseBuilderT
+    from xuanqiao._typing_facade import di
 __all__ = (
     "GatewayClient",
     "GatewayClientBase",

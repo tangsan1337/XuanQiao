@@ -9,9 +9,9 @@ import typing as t
 
 if t.TYPE_CHECKING:
     import xuanqiao
-    from xuanqiao.command.abc.concurrency_limiting import ConcurrencyLimiterProto
-    from xuanqiao.command.abc.limiter import LimiterProto
-    from xuanqiao.command.abc.option import ConverterOption
+    from xuanqiao._typing_facade import ConcurrencyLimiterProto
+    from xuanqiao._typing_facade import ConverterOption
+    from xuanqiao._typing_facade import LimiterProto
 
 
 class FrameworkError(Exception):

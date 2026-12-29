@@ -50,14 +50,14 @@ if typing.TYPE_CHECKING:
     import datetime
     from typing import Self
 
-    from xuanqiao import applications
-    from xuanqiao import channels as channels_
-    from xuanqiao import components as components_
-    from xuanqiao import polls as polls_
-    from xuanqiao import scheduled_events as scheduled_events_
-    from xuanqiao import traits
-    from xuanqiao import users as users_
-    from xuanqiao.interactions import base_interactions
+    from xuanqiao._typing_facade import applications
+    from xuanqiao._typing_facade import base_interactions
+    from xuanqiao._typing_facade import channels_
+    from xuanqiao._typing_facade import components_
+    from xuanqiao._typing_facade import polls_
+    from xuanqiao._typing_facade import scheduled_events_
+    from xuanqiao._typing_facade import traits
+    from xuanqiao._typing_facade import users_
 
 ChannelT = typing.TypeVar("ChannelT", bound="channels_.PermissibleGuildChannel")
 KeyT = typing.TypeVar("KeyT", bound=typing.Hashable)

@@ -25,8 +25,8 @@ from xuanqiao.internal import time
 from xuanqiao.internal import typing_extensions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import guilds
-    from xuanqiao import traits
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import traits
 
 
 @typing.final

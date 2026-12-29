@@ -34,20 +34,20 @@ if typing.TYPE_CHECKING:
     from concurrent import futures
     from typing import Self
 
-    from xuanqiao import channels
-    from xuanqiao import guilds
-    from xuanqiao import intents as intents_
-    from xuanqiao import snowflakes
-    from xuanqiao import users as users_
-    from xuanqiao.api import cache as cache_
-    from xuanqiao.api import config
-    from xuanqiao.api import entity_factory as entity_factory_
-    from xuanqiao.api import event_factory as event_factory_
-    from xuanqiao.api import event_manager as event_manager_
-    from xuanqiao.api import interaction_server as interaction_server_
-    from xuanqiao.api import rest as rest_
-    from xuanqiao.api import shard as gateway_shard
-    from xuanqiao.api import voice as voice_
+    from xuanqiao._typing_facade import cache_
+    from xuanqiao._typing_facade import channels
+    from xuanqiao._typing_facade import config
+    from xuanqiao._typing_facade import entity_factory_
+    from xuanqiao._typing_facade import event_factory_
+    from xuanqiao._typing_facade import event_manager_
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import intents_
+    from xuanqiao._typing_facade import interaction_server_
+    from xuanqiao._typing_facade import rest_
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import users_
+    from xuanqiao._typing_facade import voice_
 
 
 @typing.runtime_checkable

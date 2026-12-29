@@ -9,7 +9,7 @@ import sys
 import typing as t
 
 if t.TYPE_CHECKING:
-    from xuanqiao.command.internal.types import ClientT
+    from xuanqiao._typing_facade import ClientT
 
 
 @t.overload

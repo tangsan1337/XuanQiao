@@ -35,11 +35,11 @@ from xuanqiao.events import shard_events
 from xuanqiao.internal import attrs_extensions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import embeds as embeds_
-    from xuanqiao import guilds
-    from xuanqiao import messages
-    from xuanqiao import users
-    from xuanqiao.api import shard as shard_
+    from xuanqiao._typing_facade import embeds_
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import messages
+    from xuanqiao._typing_facade import shard_
+    from xuanqiao._typing_facade import users
 
 
 @base_events.requires_intents(intents.Intents.DM_MESSAGES, intents.Intents.GUILD_MESSAGES)

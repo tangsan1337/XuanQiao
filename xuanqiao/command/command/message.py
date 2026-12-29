@@ -21,7 +21,7 @@ from xuanqiao.command.internal.types import ResponseBuilderT
 if t.TYPE_CHECKING:
     import asyncio
 
-    from xuanqiao.command.abc import CallableCommandProto
+    from xuanqiao._typing_facade import CallableCommandProto
 __all__ = ("MessageCommand", "message_command")
 
 

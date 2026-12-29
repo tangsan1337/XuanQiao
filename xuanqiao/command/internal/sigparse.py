@@ -37,10 +37,10 @@ from xuanqiao.command.command.option import UserOption
 from xuanqiao.command.command.option import UserParams
 
 if t.TYPE_CHECKING:
-    from xuanqiao.command.abc.option import CommandOptionBase
-    from xuanqiao.command.context import Context
-    from xuanqiao.command.internal.types import ClientT
-    from xuanqiao.command.internal.types import EventT
+    from xuanqiao._typing_facade import ClientT
+    from xuanqiao._typing_facade import CommandOptionBase
+    from xuanqiao._typing_facade import Context
+    from xuanqiao._typing_facade import EventT
 __all__ = ("parse_command_signature", "parse_event_signature")
 _TypeAliasType = getattr(t, "TypeAliasType", None)
 TYPE_TO_OPTION_MAPPING: dict[type[t.Any], type[CommandOptionBase[t.Any, t.Any, t.Any]]] = {

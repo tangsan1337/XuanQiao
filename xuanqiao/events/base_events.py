@@ -28,8 +28,8 @@ from xuanqiao.internal import attrs_extensions
 if typing.TYPE_CHECKING:
     import types
 
-    from xuanqiao import intents
-    from xuanqiao import traits
+    from xuanqiao._typing_facade import intents
+    from xuanqiao._typing_facade import traits
 
 REQUIRED_INTENTS_attrs: typing.Final[str] = "___requiresintents___"
 NO_RECURSIVE_THROW_attrs: typing.Final[str] = "___norecursivethrow___"

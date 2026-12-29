@@ -34,8 +34,8 @@ from xuanqiao.command.locale import CommandLocaleRequest
 if t.TYPE_CHECKING:
     import typing_extensions as te
 
-    from xuanqiao.command.abc.plugin import PluginBase
-    from xuanqiao.command.context.base import Context
+    from xuanqiao._typing_facade import Context
+    from xuanqiao._typing_facade import PluginBase
 
 
 class CommandProto(t.Protocol):

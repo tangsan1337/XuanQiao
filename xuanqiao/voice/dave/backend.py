@@ -32,10 +32,11 @@ __all__: tuple[str, ...] = (
 
 import dataclasses
 import enum
+import importlib
 import importlib.util
 import typing
 
-from xuanqiao.voice import errors
+import xuanqiao.voice.errors as voice_errors
 
 if typing.TYPE_CHECKING:
     import os
@@ -124,6 +125,35 @@ class DaveConfig:
     protocol_version: int = DAVE_PROTOCOL_VERSION
 
 
+class _LibdaveBackendClass(typing.Protocol):
+    def is_available(self, library_path: str | os.PathLike[str] | None = None) -> bool: ...
+
+    def __call__(
+        self,
+        *,
+        protocol_version: int,
+        user_id: int,
+        channel_id: int,
+        library_path: str | os.PathLike[str] | None = None,
+    ) -> DaveBackend: ...
+
+
+class _DaveyBackendClass(typing.Protocol):
+    def __call__(
+        self, *, protocol_version: int, user_id: int, channel_id: int, key_pair: object | None = None
+    ) -> DaveBackend: ...
+
+
+def _load_libdave_backend() -> _LibdaveBackendClass:
+    module = importlib.import_module("xuanqiao.voice.dave.libdave_backend")
+    return typing.cast("_LibdaveBackendClass", module.LibdaveBackend)
+
+
+def _load_davey_backend() -> _DaveyBackendClass:
+    module = importlib.import_module("xuanqiao.voice.dave.davey_backend")
+    return typing.cast("_DaveyBackendClass", module.DaveyBackend)
+
+
 def davey_available() -> bool:
     """Whether the ``davey`` package can be imported."""
     return importlib.util.find_spec("davey") is not None
@@ -131,9 +161,9 @@ def davey_available() -> bool:
 
 def libdave_available(config: DaveConfig | None = None) -> bool:
     """Whether the official libdave shared library can be located and loaded."""
-    from xuanqiao.voice.dave import libdave_backend
+    backend_class = _load_libdave_backend()
 
-    return libdave_backend.LibdaveBackend.is_available(config.library_path if config else None)
+    return backend_class.is_available(config.library_path if config else None)
 
 
 def create_backend(config: DaveConfig, *, user_id: int, channel_id: int, key_pair: object | None = None) -> DaveBackend:
@@ -146,14 +176,14 @@ def create_backend(config: DaveConfig, *, user_id: int, channel_id: int, key_pai
     """
     if config.protocol_version < 1:
         msg = "DAVE protocol version must be at least 1"
-        raise errors.DaveError(msg)
+        raise voice_errors.DaveError(msg)
 
     if config.backend in {"auto", "libdave"}:
-        from xuanqiao.voice.dave import libdave_backend
+        libdave_class = _load_libdave_backend()
 
-        if libdave_backend.LibdaveBackend.is_available(config.library_path):
+        if libdave_class.is_available(config.library_path):
             try:
-                return libdave_backend.LibdaveBackend(
+                return libdave_class(
                     protocol_version=config.protocol_version,
                     user_id=user_id,
                     channel_id=channel_id,
@@ -162,13 +192,13 @@ def create_backend(config: DaveConfig, *, user_id: int, channel_id: int, key_pai
             except Exception as exc:
                 if config.backend == "libdave":
                     msg = f"failed to initialise the libdave backend: {exc}"
-                    raise errors.DaveError(msg) from exc
+                    raise voice_errors.DaveError(msg) from exc
                 # auto mode: fall through to davey
 
     if config.backend in {"auto", "davey"} and davey_available():
-        from xuanqiao.voice.dave import davey_backend
+        davey_class = _load_davey_backend()
 
-        return davey_backend.DaveyBackend(
+        return davey_class(
             protocol_version=config.protocol_version, user_id=user_id, channel_id=channel_id, key_pair=key_pair
         )
 
@@ -178,4 +208,4 @@ def create_backend(config: DaveConfig, *, user_id: int, channel_id: int, key_pai
         "libdave shared library and set LIBDAVE_PATH) before connecting. "
         "XuanQiao will not silently downgrade to unencrypted voice."
     )
-    raise errors.DaveUnavailableError(msg)
+    raise voice_errors.DaveUnavailableError(msg)

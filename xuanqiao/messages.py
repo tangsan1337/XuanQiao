@@ -49,16 +49,16 @@ from xuanqiao.internal import routes
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import channels as channels_
-    from xuanqiao import colors as colors_
-    from xuanqiao import colours
-    from xuanqiao import embeds as embeds_
-    from xuanqiao import emojis as emojis_
-    from xuanqiao import polls as polls_
-    from xuanqiao import stickers as stickers_
-    from xuanqiao import users as users_
-    from xuanqiao.api import special_endpoints
-    from xuanqiao.interactions import base_interactions
+    from xuanqiao._typing_facade import base_interactions
+    from xuanqiao._typing_facade import channels_
+    from xuanqiao._typing_facade import colors_
+    from xuanqiao._typing_facade import colours
+    from xuanqiao._typing_facade import embeds_
+    from xuanqiao._typing_facade import emojis_
+    from xuanqiao._typing_facade import polls_
+    from xuanqiao._typing_facade import special_endpoints
+    from xuanqiao._typing_facade import stickers_
+    from xuanqiao._typing_facade import users_
 
 _T = typing.TypeVar("_T")
 

@@ -9,22 +9,22 @@ import typing as t
 
 if t.TYPE_CHECKING:
     import xuanqiao
-    from xuanqiao import di
-    from xuanqiao.command.abc import Client
-    from xuanqiao.command.abc import Hookable
-    from xuanqiao.command.abc import HookResult
-    from xuanqiao.command.abc import OptionParams
-    from xuanqiao.command.abc.concurrency_limiting import HasConcurrencyLimiter
-    from xuanqiao.command.client import GatewayClientBase
-    from xuanqiao.command.client import RESTClientBase
-    from xuanqiao.command.command import SlashCommand
-    from xuanqiao.command.command import SlashGroup
-    from xuanqiao.command.context import AutocompleteData
-    from xuanqiao.command.context import Context
-    from xuanqiao.command.locale import CommandLocaleRequest
-    from xuanqiao.command.locale import CustomLocaleRequest
-    from xuanqiao.command.locale import LocaleResponse
-    from xuanqiao.command.locale import OptionLocaleRequest
+    from xuanqiao._typing_facade import AutocompleteData
+    from xuanqiao._typing_facade import Client
+    from xuanqiao._typing_facade import CommandLocaleRequest
+    from xuanqiao._typing_facade import Context
+    from xuanqiao._typing_facade import CustomLocaleRequest
+    from xuanqiao._typing_facade import GatewayClientBase
+    from xuanqiao._typing_facade import HasConcurrencyLimiter
+    from xuanqiao._typing_facade import Hookable
+    from xuanqiao._typing_facade import HookResult
+    from xuanqiao._typing_facade import LocaleResponse
+    from xuanqiao._typing_facade import OptionLocaleRequest
+    from xuanqiao._typing_facade import OptionParams
+    from xuanqiao._typing_facade import RESTClientBase
+    from xuanqiao._typing_facade import SlashCommand
+    from xuanqiao._typing_facade import SlashGroup
+    from xuanqiao._typing_facade import di
 AppT = t.TypeVar("AppT", bound="xuanqiao.RESTAware")
 ChoiceT = t.TypeVar("ChoiceT", bound="int | float | str")
 ClientT = t.TypeVar("ClientT", bound="Client[t.Any]")

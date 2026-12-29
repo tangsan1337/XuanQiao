@@ -40,15 +40,15 @@ from xuanqiao import webhooks
 from xuanqiao.internal import attrs_extensions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import applications
-    from xuanqiao import embeds as embeds_
-    from xuanqiao import files
-    from xuanqiao import locales
-    from xuanqiao import messages
-    from xuanqiao import monetization
-    from xuanqiao import permissions as permissions_
-    from xuanqiao import users
-    from xuanqiao.api import special_endpoints
+    from xuanqiao._typing_facade import applications
+    from xuanqiao._typing_facade import embeds_
+    from xuanqiao._typing_facade import files
+    from xuanqiao._typing_facade import locales
+    from xuanqiao._typing_facade import messages
+    from xuanqiao._typing_facade import monetization
+    from xuanqiao._typing_facade import permissions_
+    from xuanqiao._typing_facade import special_endpoints
+    from xuanqiao._typing_facade import users
 
 _CommandResponseTypesT = typing.TypeVar("_CommandResponseTypesT", bound=int)
 

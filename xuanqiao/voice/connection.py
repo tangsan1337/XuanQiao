@@ -23,25 +23,25 @@ import contextlib
 import logging
 import typing
 
+import xuanqiao.voice.audio as audio_module
+import xuanqiao.voice.dave as dave_module
+import xuanqiao.voice.encryption as encryption_module
+import xuanqiao.voice.errors as voice_errors
+import xuanqiao.voice.events as voice_events
+import xuanqiao.voice.media as media_module
 from xuanqiao import observability
 from xuanqiao import snowflakes
 from xuanqiao.api import voice as voice_api
-from xuanqiao.voice import audio
-from xuanqiao.voice import dave
-from xuanqiao.voice import encryption as encryption_module
-from xuanqiao.voice import errors
-from xuanqiao.voice import events as voice_events
-from xuanqiao.voice import media as media_module
 from xuanqiao.voice.gateway import VoiceGateway
 from xuanqiao.voice.gateway import VoiceSessionDescription
 
 if typing.TYPE_CHECKING:
     from typing import Self
 
-    from xuanqiao import channels
-    from xuanqiao import traits
-    from xuanqiao.events import voice_events as gateway_voice_events
-    from xuanqiao.voice.audio import sources
+    from xuanqiao._typing_facade import channels
+    from xuanqiao._typing_facade import gateway_voice_events
+    from xuanqiao._typing_facade import sources
+    from xuanqiao._typing_facade import traits
 
 _LOGGER: typing.Final[logging.Logger] = logging.getLogger("xuanqiao.voice.connection")
 
@@ -90,8 +90,8 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         self._on_close: typing.Callable[[VoiceConnectionImpl], typing.Awaitable[None]] | None = None
         self._gateway: VoiceGateway | None = None
         self._media: media_module.VoiceMedia | None = None
-        self._player: audio.AudioPlayer | None = None
-        self._receiver = audio.AudioReceiver()
+        self._player: audio_module.AudioPlayer | None = None
+        self._receiver = audio_module.AudioReceiver()
         self._connected = asyncio.Event()
         self._closed_future: asyncio.Future[None] | None = None
         self._closed = False
@@ -100,7 +100,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         self._reconnect_task: asyncio.Task[None] | None = None
         self._resume_allowed = True
         self._awaiting_voice_server = False
-        self._dave_config = dave.DaveConfig()
+        self._dave_config = dave_module.DaveConfig()
         self._enable_dave = True
         self._timeout = 15.0
         self._ssl: bool | None = None
@@ -143,7 +143,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         if app is not None:
             self._app = typing.cast("traits.GatewayBotAware", app)
         dave_config = kwargs.get("dave_config")
-        if isinstance(dave_config, dave.DaveConfig):
+        if isinstance(dave_config, dave_module.DaveConfig):
             self._dave_config = dave_config
         enable_dave = kwargs.get("enable_dave")
         if isinstance(enable_dave, bool):
@@ -197,7 +197,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
             self._on_audio, on_error=self._on_media_error, on_dave_recovery=self._request_dave_decrypt_recovery
         )
 
-        self._player = audio.AudioPlayer(media.send_audio, on_speaking=self._set_speaking)
+        self._player = audio_module.AudioPlayer(media.send_audio, on_speaking=self._set_speaking)
         self._resume_allowed = True
         self._awaiting_voice_server = False
         self._connected.set()
@@ -282,7 +282,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         del timeout
         if self._app is None:
             msg = "moving a voice connection requires a gateway application"
-            raise errors.VoiceStateError(msg)
+            raise voice_errors.VoiceStateError(msg)
         shard = self._app.shards[self._shard_id]
         target = snowflakes.Snowflake(channel)
         if target == self._channel_id:
@@ -311,7 +311,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
 
     async def notify(self, event: gateway_voice_events.VoiceEvent) -> None:
         """Process a voice state/server update from the main gateway."""
-        from xuanqiao.events import voice_events as events
+        import xuanqiao.events.voice_events as events
 
         if isinstance(event, events.VoiceStateUpdateEvent):
             if event.state.user_id != self._user_id:
@@ -376,7 +376,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         """Resume the existing session when the transport is still valid.
 
         Resuming keeps the SSRC, the transport key, the DAVE group and the
-        player, so a short WebSocket drop does not interrupt audio. Returns
+        player, so a short WebSocket drop does not interrupt audio_module. Returns
         ``False`` when a full identify is required instead.
         """
         gateway = self._gateway
@@ -435,7 +435,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         if self._awaiting_voice_server:
             _LOGGER.debug("ignoring voice gateway close while waiting for VOICE_SERVER_UPDATE")
             return
-        if isinstance(reason, errors.VoiceGatewayClosedError) and not reason.can_reconnect:
+        if isinstance(reason, voice_errors.VoiceGatewayClosedError) and not reason.can_reconnect:
             if reason.code in {4006, 4009}:
                 # The old session cannot be resumed, but the voice server still
                 # accepts a fresh identify with the current token.
@@ -547,7 +547,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         player = self._player
         if player is None:
             msg = "voice connection is not connected"
-            raise errors.VoiceStateError(msg)
+            raise voice_errors.VoiceStateError(msg)
         await player.play(source, volume=volume, loop=loop)
 
     async def wait_for_audio(self) -> None:
@@ -588,11 +588,11 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
     def is_paused(self) -> bool:
         return self._player is not None and self._player.is_paused
 
-    def add_audio_sink(self, sink: audio.AudioSink | audio.AudioCallbackT) -> None:
-        """Register a receiver for decoded incoming audio."""
+    def add_audio_sink(self, sink: audio_module.AudioSink | audio_module.AudioCallbackT) -> None:
+        """Register a receiver for decoded incoming audio_module."""
         self._receiver.add_sink(sink)
 
-    def remove_audio_sink(self, sink: audio.AudioSink | audio.AudioCallbackT) -> None:
+    def remove_audio_sink(self, sink: audio_module.AudioSink | audio_module.AudioCallbackT) -> None:
         """Unregister an incoming audio sink."""
         self._receiver.remove_sink(sink)
 
@@ -630,7 +630,7 @@ class VoiceConnectionImpl(voice_api.VoiceConnection):
         return media.udp.latency if media is not None and media.udp is not None else None
 
     @property
-    def dave_session(self) -> dave.DaveBackend | None:
+    def dave_session(self) -> dave_module.DaveBackend | None:
         gateway = self._gateway
         return gateway.dave if gateway is not None else None
 

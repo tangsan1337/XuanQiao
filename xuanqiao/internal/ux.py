@@ -37,7 +37,7 @@ from xuanqiao.internal import net
 if typing.TYPE_CHECKING:
     import io
 
-    from xuanqiao.impl import config
+    from xuanqiao._typing_facade import config_impl
 
     _CmpTuple = tuple[int, int, int, int | float]
 
@@ -289,7 +289,7 @@ class XuanQiaoVersion:
         return self._cmp >= other._cmp
 
 
-async def check_for_updates(http_settings: config.HTTPSettings, proxy_settings: config.ProxySettings) -> None:
+async def check_for_updates(http_settings: config_impl.HTTPSettings, proxy_settings: config_impl.ProxySettings) -> None:
     """Check PyPI for a newer release and log it when found."""
     if about.__git_sha1__.casefold() == "head":
         return

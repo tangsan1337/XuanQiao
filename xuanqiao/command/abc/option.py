@@ -21,8 +21,8 @@ from xuanqiao.command.locale import OptionLocaleRequest
 if t.TYPE_CHECKING:
     import typing_extensions as te
 
-    from xuanqiao.command.abc.client import Client
-    from xuanqiao.command.abc.command import CommandProto
+    from xuanqiao._typing_facade import Client
+    from xuanqiao._typing_facade import CommandProto
 __all__ = (
     "CommandOptionBase",
     "ConverterOption",

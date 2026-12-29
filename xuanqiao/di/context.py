@@ -11,7 +11,7 @@ import typing
 
 import typing_extensions
 
-from . import abc as di
+import xuanqiao.di.abc as di
 
 if typing.TYPE_CHECKING:
     from typing import Self

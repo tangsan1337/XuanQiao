@@ -70,10 +70,10 @@ if typing.TYPE_CHECKING:
     import concurrent.futures
     from typing import Self
 
-    from xuanqiao import channels
-    from xuanqiao import colors
-    from xuanqiao import emojis
-    from xuanqiao import snowflakes
+    from xuanqiao._typing_facade import channels
+    from xuanqiao._typing_facade import colors
+    from xuanqiao._typing_facade import emojis
+    from xuanqiao._typing_facade import snowflakes
 
     _SliceType = slice[int | None, int | None, int | None]
 else:

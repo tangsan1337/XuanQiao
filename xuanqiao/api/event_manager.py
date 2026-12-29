@@ -20,8 +20,8 @@ if typing.TYPE_CHECKING:
     import types
     from typing import Self
 
-    from xuanqiao.api import shard as gateway_shard
-    from xuanqiao.internal import data_binding
+    from xuanqiao._typing_facade import data_binding
+    from xuanqiao._typing_facade import gateway_shard
 
     PredicateT = typing.Callable[[base_events.EventT], bool]
     CallbackT = typing.Callable[[base_events.EventT], typing.Coroutine[object, object, None]]

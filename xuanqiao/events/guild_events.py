@@ -44,17 +44,17 @@ from xuanqiao.events import shard_events
 from xuanqiao.internal import attrs_extensions
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import audit_logs
-    from xuanqiao import channels as channels_
-    from xuanqiao import emojis as emojis_
-    from xuanqiao import guilds
-    from xuanqiao import presences as presences_
-    from xuanqiao import snowflakes
-    from xuanqiao import soundboard as soundboard_
-    from xuanqiao import stickers as stickers_
-    from xuanqiao import users
-    from xuanqiao import voices
-    from xuanqiao.api import shard as gateway_shard
+    from xuanqiao._typing_facade import audit_logs
+    from xuanqiao._typing_facade import channels_
+    from xuanqiao._typing_facade import emojis_
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import presences_
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import soundboard_
+    from xuanqiao._typing_facade import stickers_
+    from xuanqiao._typing_facade import users
+    from xuanqiao._typing_facade import voices
 
 
 @base_events.requires_intents(

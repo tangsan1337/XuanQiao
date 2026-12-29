@@ -12,7 +12,7 @@ from xuanqiao.command.internal.types import ClientT
 from xuanqiao.command.internal.types import ErrorHandlerCallbackT
 
 if t.TYPE_CHECKING:
-    from ..context import Context
+    from xuanqiao._typing_facade import Context
 
 
 class HasErrorHandler(abc.ABC, t.Generic[ClientT]):

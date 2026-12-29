@@ -34,16 +34,16 @@ from xuanqiao.internal import routes
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import applications
-    from xuanqiao import channels
-    from xuanqiao import colors as colors_
-    from xuanqiao import colours as colours_
-    from xuanqiao import emojis as emojis_
-    from xuanqiao import files
-    from xuanqiao import scheduled_events as scheduled_events_
-    from xuanqiao import snowflakes
-    from xuanqiao import traits
-    from xuanqiao import users
+    from xuanqiao._typing_facade import applications
+    from xuanqiao._typing_facade import channels
+    from xuanqiao._typing_facade import colors_
+    from xuanqiao._typing_facade import colours_
+    from xuanqiao._typing_facade import emojis_
+    from xuanqiao._typing_facade import files
+    from xuanqiao._typing_facade import scheduled_events_
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import traits
+    from xuanqiao._typing_facade import users
 
 
 class _InviteIntEnum(enum.IntEnum):

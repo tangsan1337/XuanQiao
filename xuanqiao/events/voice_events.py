@@ -30,11 +30,11 @@ from xuanqiao.internal import attrs_extensions
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import emojis as emojis_
-    from xuanqiao import snowflakes
-    from xuanqiao import traits
-    from xuanqiao import voices
-    from xuanqiao.api import shard as gateway_shard
+    from xuanqiao._typing_facade import emojis_
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import traits
+    from xuanqiao._typing_facade import voices
 
 
 @typing.final

@@ -23,11 +23,11 @@ from xuanqiao.internal import attrs_extensions
 if typing.TYPE_CHECKING:
     import datetime
 
-    from xuanqiao import guilds
-    from xuanqiao import snowflakes
-    from xuanqiao import users
-    from xuanqiao.api import shard as gateway_shard
-    from xuanqiao.api import special_endpoints
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import guilds
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import special_endpoints
+    from xuanqiao._typing_facade import users
 
 
 @base_events.requires_intents(intents.Intents.GUILD_MESSAGE_TYPING, intents.Intents.DM_MESSAGE_TYPING)

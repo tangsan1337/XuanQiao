@@ -26,7 +26,7 @@ from xuanqiao.command.internal.types import ResponseBuilderT
 from xuanqiao.command.locale import CustomLocaleRequest
 
 if t.TYPE_CHECKING:
-    from xuanqiao.command.abc.command import CallableCommandProto
+    from xuanqiao._typing_facade import CallableCommandProto
 __all__ = ("AutodeferMode", "Context", "InteractionResponse")
 logger = logging.getLogger(__name__)
 T = t.TypeVar("T")

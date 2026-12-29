@@ -10,36 +10,36 @@ import abc
 import typing
 
 if typing.TYPE_CHECKING:
-    from xuanqiao import channels as channel_models
-    from xuanqiao import emojis as emojis_models
-    from xuanqiao import guilds as guild_models
-    from xuanqiao import invites as invite_models
-    from xuanqiao import messages as messages_models
-    from xuanqiao import presences as presences_models
-    from xuanqiao import snowflakes
-    from xuanqiao import stickers as sticker_models
-    from xuanqiao import users as user_models
-    from xuanqiao import voices as voices_models
-    from xuanqiao.api import shard as gateway_shard
-    from xuanqiao.events import application_events
-    from xuanqiao.events import auto_mod_events
-    from xuanqiao.events import channel_events
-    from xuanqiao.events import guild_events
-    from xuanqiao.events import interaction_events
-    from xuanqiao.events import lifetime_events
-    from xuanqiao.events import member_events
-    from xuanqiao.events import message_events
-    from xuanqiao.events import monetization_events
-    from xuanqiao.events import poll_events
-    from xuanqiao.events import reaction_events
-    from xuanqiao.events import role_events
-    from xuanqiao.events import scheduled_events
-    from xuanqiao.events import shard_events
-    from xuanqiao.events import stage_events
-    from xuanqiao.events import typing_events
-    from xuanqiao.events import user_events
-    from xuanqiao.events import voice_events
-    from xuanqiao.internal import data_binding
+    from xuanqiao._typing_facade import application_events
+    from xuanqiao._typing_facade import auto_mod_events
+    from xuanqiao._typing_facade import channel_events
+    from xuanqiao._typing_facade import channel_models
+    from xuanqiao._typing_facade import data_binding
+    from xuanqiao._typing_facade import emojis_models
+    from xuanqiao._typing_facade import gateway_shard
+    from xuanqiao._typing_facade import guild_events
+    from xuanqiao._typing_facade import guild_models
+    from xuanqiao._typing_facade import interaction_events
+    from xuanqiao._typing_facade import invite_models
+    from xuanqiao._typing_facade import lifetime_events
+    from xuanqiao._typing_facade import member_events
+    from xuanqiao._typing_facade import message_events
+    from xuanqiao._typing_facade import messages_models
+    from xuanqiao._typing_facade import monetization_events
+    from xuanqiao._typing_facade import poll_events
+    from xuanqiao._typing_facade import presences_models
+    from xuanqiao._typing_facade import reaction_events
+    from xuanqiao._typing_facade import role_events
+    from xuanqiao._typing_facade import scheduled_events
+    from xuanqiao._typing_facade import shard_events
+    from xuanqiao._typing_facade import snowflakes
+    from xuanqiao._typing_facade import stage_events
+    from xuanqiao._typing_facade import sticker_models
+    from xuanqiao._typing_facade import typing_events
+    from xuanqiao._typing_facade import user_events
+    from xuanqiao._typing_facade import user_models
+    from xuanqiao._typing_facade import voice_events
+    from xuanqiao._typing_facade import voices_models
 
 
 class EventFactory(abc.ABC):

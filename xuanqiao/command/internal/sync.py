@@ -17,9 +17,9 @@ from xuanqiao.command.errors import GlobalCommandPublishFailedError
 from xuanqiao.command.errors import GuildCommandPublishFailedError
 
 if t.TYPE_CHECKING:
-    from xuanqiao.command.abc.client import Client
-    from xuanqiao.command.abc.command import CommandBase
-    from xuanqiao.command.internal.types import AppT
+    from xuanqiao._typing_facade import AppT
+    from xuanqiao._typing_facade import Client
+    from xuanqiao._typing_facade import CommandBase
 __all__ = ("_sync_commands",)
 CommandMapping: t.TypeAlias = "dict[xuanqiao.CommandType, dict[str, CommandBase[t.Any, t.Any]]]"
 logger = logging.getLogger(__name__)

@@ -15,7 +15,7 @@ from xuanqiao.command.internal.types import ClientT
 
 if t.TYPE_CHECKING:
     import xuanqiao
-    from xuanqiao.command.abc.command import CommandProto
+    from xuanqiao._typing_facade import CommandProto
 __all__ = ("AutocompleteData",)
 
 
