@@ -44,8 +44,8 @@ class _DatagramProtocol(asyncio.DatagramProtocol):
     def connection_made(self, transport: asyncio.BaseTransport) -> None:
         self._owner._attach(typing.cast("asyncio.DatagramTransport", transport))  # noqa: SLF001
 
-    def datagram_received(self, data: bytes, _addr: tuple[str, int]) -> None:
-        self._owner._on_datagram(data, _addr)  # noqa: SLF001
+    def datagram_received(self, data: bytes, addr: tuple[str, int]) -> None:
+        self._owner._on_datagram(data, addr)  # noqa: SLF001
 
     def error_received(self, exc: Exception) -> None:
         self._owner._on_error(exc)  # noqa: SLF001

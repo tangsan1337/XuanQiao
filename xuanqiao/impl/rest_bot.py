@@ -37,9 +37,6 @@ if typing.TYPE_CHECKING:
     from xuanqiao.api import rest as rest_api
     from xuanqiao.api import special_endpoints
     from xuanqiao.interactions import base_interactions
-    from xuanqiao.interactions import command_interactions
-    from xuanqiao.interactions import component_interactions
-    from xuanqiao.interactions import modal_interactions
 
     _InteractionT_co = typing.TypeVar("_InteractionT_co", bound=base_interactions.PartialInteraction, covariant=True)
     _MessageResponseBuilderT = (
@@ -391,65 +388,6 @@ class RESTBot(traits.RESTBotAware, interaction_server_.InteractionServer):
         self, interaction_type: type[_InteractionT_co], /
     ) -> interaction_server_.ListenerT[_InteractionT_co, special_endpoints.InteractionResponseBuilder] | None:
         return self._server.get_listener(interaction_type)
-
-    @typing.overload
-    def set_listener(
-        self,
-        interaction_type: type[command_interactions.CommandInteraction],
-        listener: interaction_server_.ListenerT[
-            command_interactions.CommandInteraction, _ModalOrMessageResponseBuilderT
-        ]
-        | None,
-        /,
-        *,
-        replace: bool = False,
-    ) -> None: ...
-
-    @typing.overload
-    def set_listener(
-        self,
-        interaction_type: type[component_interactions.ComponentInteraction],
-        listener: interaction_server_.ListenerT[
-            component_interactions.ComponentInteraction, _ModalOrMessageResponseBuilderT
-        ]
-        | None,
-        /,
-        *,
-        replace: bool = False,
-    ) -> None: ...
-
-    @typing.overload
-    def set_listener(
-        self,
-        interaction_type: type[command_interactions.AutocompleteInteraction],
-        listener: interaction_server_.ListenerT[
-            command_interactions.AutocompleteInteraction, special_endpoints.InteractionAutocompleteBuilder
-        ]
-        | None,
-        /,
-        *,
-        replace: bool = False,
-    ) -> None: ...
-
-    @typing.overload
-    def set_listener(
-        self,
-        interaction_type: type[modal_interactions.ModalInteraction],
-        listener: interaction_server_.ListenerT[modal_interactions.ModalInteraction, _MessageResponseBuilderT] | None,
-        /,
-        *,
-        replace: bool = False,
-    ) -> None: ...
-
-    @typing.overload
-    def set_listener(
-        self,
-        interaction_type: type[_InteractionT_co],
-        listener: interaction_server_.ListenerT[_InteractionT_co, special_endpoints.InteractionResponseBuilder] | None,
-        /,
-        *,
-        replace: bool = False,
-    ) -> None: ...
 
     @typing_extensions.override
     def set_listener(

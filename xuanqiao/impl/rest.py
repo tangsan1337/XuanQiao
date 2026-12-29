@@ -3957,8 +3957,8 @@ class RESTClientImpl(rest_api.RESTClient):
         user: snowflakes.SnowflakeishOr[users_.PartialUser],
         *,
         reason: undefined.UndefinedOr[str] = undefined.UNDEFINED,
-    ) -> typing.Coroutine[object, object, None]:
-        return self.kick_user(guild, user, reason=reason)
+    ) -> types.CoroutineType[object, object, None]:
+        return typing.cast("types.CoroutineType[object, object, None]", self.kick_user(guild, user, reason=reason))
 
     @typing_extensions.override
     async def ban_user(
@@ -3984,8 +3984,11 @@ class RESTClientImpl(rest_api.RESTClient):
         *,
         delete_message_seconds: undefined.UndefinedOr[time.Intervalish] = undefined.UNDEFINED,
         reason: undefined.UndefinedOr[str] = undefined.UNDEFINED,
-    ) -> typing.Coroutine[object, object, None]:
-        return self.ban_user(guild, user, delete_message_seconds=delete_message_seconds, reason=reason)
+    ) -> types.CoroutineType[object, object, None]:
+        return typing.cast(
+            "types.CoroutineType[object, object, None]",
+            self.ban_user(guild, user, delete_message_seconds=delete_message_seconds, reason=reason),
+        )
 
     @typing_extensions.override
     async def unban_user(
@@ -4005,8 +4008,8 @@ class RESTClientImpl(rest_api.RESTClient):
         user: snowflakes.SnowflakeishOr[users_.PartialUser],
         *,
         reason: undefined.UndefinedOr[str] = undefined.UNDEFINED,
-    ) -> typing.Coroutine[object, object, None]:
-        return self.unban_user(guild, user, reason=reason)
+    ) -> types.CoroutineType[object, object, None]:
+        return typing.cast("types.CoroutineType[object, object, None]", self.unban_user(guild, user, reason=reason))
 
     @typing_extensions.override
     async def bulk_ban_users(
@@ -5429,7 +5432,7 @@ class RESTClientImpl(rest_api.RESTClient):
     async def create_auto_mod_rule(
         self,
         guild: snowflakes.SnowflakeishOr[guilds.PartialGuild],
-        /,
+        *,
         name: str,
         event_type: auto_mod.AutoModEventType | int,
         trigger: special_endpoints.AutoModTriggerBuilder,
@@ -5460,7 +5463,7 @@ class RESTClientImpl(rest_api.RESTClient):
         self,
         guild: snowflakes.SnowflakeishOr[guilds.PartialGuild],
         rule: snowflakes.SnowflakeishOr[auto_mod.AutoModRule],
-        /,
+        *,
         name: undefined.UndefinedOr[str] = undefined.UNDEFINED,
         event_type: undefined.UndefinedOr[auto_mod.AutoModEventType | int] = undefined.UNDEFINED,
         trigger: undefined.UndefinedOr[special_endpoints.AutoModTriggerBuilder] = undefined.UNDEFINED,
@@ -5490,7 +5493,7 @@ class RESTClientImpl(rest_api.RESTClient):
         self,
         guild: snowflakes.SnowflakeishOr[guilds.PartialGuild],
         rule: snowflakes.SnowflakeishOr[auto_mod.AutoModRule],
-        /,
+        *,
         reason: undefined.UndefinedOr[str] = undefined.UNDEFINED,
     ) -> None:
         await self._request(routes.DELETE_GUILD_AUTO_MODERATION_RULE.compile(guild=guild, rule=rule), reason=reason)

@@ -121,6 +121,17 @@ class InteractionServer(abc.ABC):
         replace: bool = False,
     ) -> None: ...
 
+    @typing.overload
+    @abc.abstractmethod
+    def set_listener(
+        self,
+        interaction_type: type[_InteractionT_co],
+        listener: ListenerT[_InteractionT_co, special_endpoints.InteractionResponseBuilder] | None,
+        /,
+        *,
+        replace: bool = False,
+    ) -> None: ...
+
     @abc.abstractmethod
     def set_listener(
         self,

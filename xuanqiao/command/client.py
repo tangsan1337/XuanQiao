@@ -22,8 +22,6 @@ from xuanqiao.command.plugin import GatewayPluginBase
 from xuanqiao.command.plugin import RESTPluginBase
 
 if t.TYPE_CHECKING:
-    import typing_extensions as te
-
     from xuanqiao import di
     from xuanqiao.command import AutodeferMode
     from xuanqiao.command.internal.types import EventCallbackT
@@ -143,7 +141,7 @@ class GatewayClientBase(Client[GatewayBotT]):
         elif isinstance(event.interaction, xuanqiao.AutocompleteInteraction):
             await self.on_autocomplete_interaction(event.interaction)
 
-    async def _on_error(self, ctx: Context[te.Self], exception: Exception) -> None:
+    async def _on_error(self, ctx: Context[t.Any], exception: Exception) -> None:
         if not self.app.event_manager.get_listeners(CommandErrorEvent):
             return await super()._on_error(ctx, exception)
         self.app.event_manager.dispatch(CommandErrorEvent(self, ctx, exception), return_tasks=False)
