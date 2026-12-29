@@ -12,11 +12,34 @@ from __future__ import annotations
 
 import base64
 import os
+import typing
 
-import numpy as np  # pyright: ignore[reportMissingImports]
-from pydub import AudioSegment  # pyright: ignore[reportMissingImports]
+import numpy as np
 
 import xuanqiao
+
+if typing.TYPE_CHECKING:
+
+    class AudioSegment:
+        """Minimal typing stub for the optional pydub dependency."""
+
+        array_type: type[int] = int
+
+        @classmethod
+        def from_file(cls, audio_file_path: str) -> AudioSegment:
+            """Load an audio file from disk."""
+            ...
+
+        def get_array_of_samples(self) -> typing.Sequence[int]:
+            """Return the raw audio samples."""
+            ...
+
+        def __len__(self) -> int:
+            """Return the audio duration in milliseconds."""
+            ...
+
+else:
+    from pydub import AudioSegment
 
 bot = xuanqiao.GatewayBot(token=os.environ["BOT_TOKEN"])
 
@@ -43,7 +66,7 @@ def calculate_waveform(audio_file_path: str) -> tuple[str, float]:
     duration = len(audio) / 1000.0
 
     # Determine the number of "bins"
-    num_bins = np.clip(int(duration * 10), min(32, len(samples)), 256)
+    num_bins = min(max(int(duration * 10), min(32, len(samples))), 256)
 
     # Determine the amount of samples for each bin
     samples_per_bin = len(samples) // num_bins

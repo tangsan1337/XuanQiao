@@ -43,6 +43,7 @@ from xuanqiao.internal import ux
 if typing.TYPE_CHECKING:
     from xuanqiao import guilds
     from xuanqiao import invites
+    from xuanqiao import messages as message_models
     from xuanqiao import voices
     from xuanqiao.api import cache as cache_
     from xuanqiao.api import entity_factory as entity_factory_
@@ -600,7 +601,7 @@ class EventManagerImpl(event_manager_base.EventManagerBase):
         (message_events.GuildMessageDeleteEvent, message_events.DMMessageDeleteEvent), config.CacheComponents.MESSAGES
     )
     def on_message_delete_bulk(self, shard: gateway_shard.GatewayShard, payload: data_binding.JSONObject) -> None:
-        old_messages = {}
+        old_messages: dict[snowflakes.Snowflake, message_models.Message] = {}
         if self._cache:
             for raw_message_id in payload["ids"]:
                 message_id = snowflakes.Snowflake(raw_message_id)

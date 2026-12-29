@@ -3,6 +3,8 @@
 
 """Command line interface for `python -m xuanqiao`."""
 
+# mypy: disable-error-code="explicit-any"
+
 from __future__ import annotations
 
 import argparse
@@ -45,11 +47,11 @@ def _install_hot_reload(
     force_polling: bool,
     restart_argv: t.Sequence[str],
 ) -> None:
-    original: t.Callable[..., None] = t.cast("t.Callable[..., None]", t.cast("t.Any", Client).__init__)  # type: ignore[explicit-any]
+    original: t.Callable[..., None] = t.cast("t.Callable[..., None]", t.cast("t.Any", Client).__init__)
     enabled = False
 
     @functools.wraps(original)
-    def patched_init(self: t.Any, *args: t.Any, **kwargs: t.Any) -> None:  # type: ignore[explicit-any]  # noqa: ANN401
+    def patched_init(self: t.Any, *args: t.Any, **kwargs: t.Any) -> None:  # noqa: ANN401
         nonlocal enabled
         original(self, *args, **kwargs)
         if enabled:
@@ -67,7 +69,7 @@ def _install_hot_reload(
             force_polling=force_polling,
         )
 
-    t.cast("t.Any", Client).__init__ = patched_init  # type: ignore[explicit-any]
+    t.cast("t.Any", Client).__init__ = patched_init
 
 
 def _run_dev(args: argparse.Namespace) -> None:

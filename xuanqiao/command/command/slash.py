@@ -72,9 +72,13 @@ class SlashCommand(CallableCommandBase[ClientT, xuanqiao.api.SlashCommandBuilder
 
     description: str = "No description provided."
     "The description of this slash command."
-    description_localizations: t.Mapping[xuanqiao.Locale, str] = attr.field(factory=dict)
+    description_localizations: t.Mapping[xuanqiao.Locale, str] = attr.field(
+        factory=t.cast("t.Callable[[], dict[xuanqiao.Locale, str]]", dict)
+    )
     "The localizations for this command's description."
-    options: dict[str, CommandOptionBase[t.Any, ClientT, t.Any]] = attr.field(factory=dict)
+    options: dict[str, CommandOptionBase[t.Any, ClientT, t.Any]] = attr.field(
+        factory=t.cast("t.Callable[[], dict[str, CommandOptionBase[t.Any, ClientT, t.Any]]]", dict)
+    )
     "The options of this slash command."
 
     @property
@@ -212,11 +216,15 @@ class SlashCommand(CallableCommandBase[ClientT, xuanqiao.api.SlashCommandBuilder
 class SlashGroup(CommandBase[ClientT, xuanqiao.api.SlashCommandBuilder]):
     """A group for slash subcommands and subgroups."""
 
-    children: dict[str, SlashSubCommand[ClientT] | SlashSubGroup[ClientT]] = attr.field(factory=dict, init=False)
+    children: dict[str, SlashSubCommand[ClientT] | SlashSubGroup[ClientT]] = attr.field(
+        factory=t.cast("t.Callable[[], dict[str, SlashSubCommand[ClientT] | SlashSubGroup[ClientT]]]", dict), init=False
+    )
     "Subcommands and subgroups that belong to this group."
     description: str = "No description provided."
     "The description of this slash group."
-    description_localizations: t.Mapping[xuanqiao.Locale, str] = attr.field(factory=dict)
+    description_localizations: t.Mapping[xuanqiao.Locale, str] = attr.field(
+        factory=t.cast("t.Callable[[], dict[xuanqiao.Locale, str]]", dict)
+    )
     "The localizations for this group's description."
     _invoke_task: asyncio.Task[t.Any] | None = attr.field(init=False, default=None)
 
@@ -342,10 +350,14 @@ class SlashGroup(CommandBase[ClientT, xuanqiao.api.SlashCommandBuilder]):
             opts = t.cast("t.Sequence[xuanqiao.AutocompleteInteractionOption]", subsub.options)
             opt = next(o for o in opts if o.name in subsubcmd.options and o.is_focused)
             local_opt = subsubcmd.options[opt.name]
-        if not isinstance(local_opt, OptionWithChoices) or not local_opt.autocomplete_with:
+        if not isinstance(local_opt, OptionWithChoices):
             msg = f"Slash option got autocomplete interaction without autocomplete callback: '{local_opt.name}'."
             raise AutocompleteError(msg)
-        autocomplete_with = t.cast("t.Callable[..., t.Any]", local_opt.autocomplete_with)
+        option_with_choices = t.cast("OptionWithChoices[t.Any, ClientT, t.Any]", local_opt)
+        if not option_with_choices.autocomplete_with:
+            msg = f"Slash option got autocomplete interaction without autocomplete callback: '{local_opt.name}'."
+            raise AutocompleteError(msg)
+        autocomplete_with = t.cast("t.Callable[..., t.Any]", option_with_choices.autocomplete_with)
         choices = _choices_to_builders(
             await self.client.injector.call_with_async_di(
                 autocomplete_with,
@@ -437,7 +449,9 @@ class SlashGroup(CommandBase[ClientT, xuanqiao.api.SlashCommandBuilder]):
 class SlashSubGroup(SubCommandBase[ClientT, SlashGroup[ClientT]]):
     """A subgroup of a slash command group."""
 
-    children: dict[str, SlashSubCommand[ClientT]] = attr.field(factory=dict, init=False)
+    children: dict[str, SlashSubCommand[ClientT]] = attr.field(
+        factory=t.cast("t.Callable[[], dict[str, SlashSubCommand[ClientT]]]", dict), init=False
+    )
     "Subcommands that belong to this subgroup."
     _autodefer: AutodeferMode | xuanqiao.UndefinedType = attr.field(default=xuanqiao.UNDEFINED, alias="autodefer")
     "If True, this subcommand will automatically defer if it is taking longer than 2 seconds to respond.\n    If undefined, then it will be inherited from the parent.\n    "
@@ -566,7 +580,9 @@ class SlashSubCommand(
 
     callback: CommandCallbackT[ClientT]
     "The callback that will be invoked when this subcommand is invoked."
-    options: t.MutableMapping[str, CommandOptionBase[ClientT, t.Any, t.Any]] = attr.field(factory=dict)
+    options: t.MutableMapping[str, CommandOptionBase[ClientT, t.Any, t.Any]] = attr.field(
+        factory=t.cast("t.Callable[[], dict[str, CommandOptionBase[ClientT, t.Any, t.Any]]]", dict)
+    )
     "The options of this subcommand."
     _autodefer: AutodeferMode | xuanqiao.UndefinedType = attr.field(default=xuanqiao.UNDEFINED, alias="autodefer")
     "If True, this subcommand will automatically defer if it is taking longer than 2 seconds to respond.\n    If undefined, then it will be inherited from the parent.\n    "

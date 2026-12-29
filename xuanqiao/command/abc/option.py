@@ -203,9 +203,13 @@ class OptionBase(abc.ABC, t.Generic[T]):
     "The name of the option."
     description: str
     "The description of the option."
-    name_localizations: t.Mapping[xuanqiao.Locale, str] = attr.field(factory=dict)
+    name_localizations: t.Mapping[xuanqiao.Locale, str] = attr.field(
+        factory=t.cast("t.Callable[[], dict[xuanqiao.Locale, str]]", dict)
+    )
     "The name of the option in different locales."
-    description_localizations: t.Mapping[xuanqiao.Locale, str] = attr.field(factory=dict)
+    description_localizations: t.Mapping[xuanqiao.Locale, str] = attr.field(
+        factory=t.cast("t.Callable[[], dict[xuanqiao.Locale, str]]", dict)
+    )
     "The description of the option in different locales."
 
     @property

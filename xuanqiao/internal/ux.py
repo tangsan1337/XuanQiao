@@ -320,15 +320,20 @@ async def check_for_updates(http_settings: config.HTTPSettings, proxy_settings: 
         is_dev = current.prerelease is not None
         newest: XuanQiaoVersion | None = None
 
-        releases = payload.get("releases")
+        releases = typing.cast("dict[str, object]", payload).get("releases")
         if not isinstance(releases, dict):
             msg = "Missing release listing in PyPI response"
             raise TypeError(msg)  # noqa: TRY301
 
-        for release_string, artifacts in releases.items():
+        release_map = typing.cast("dict[object, object]", releases)
+        for release_string, artifacts in release_map.items():
             if not isinstance(release_string, str) or not isinstance(artifacts, list):
                 continue
-            if all(isinstance(artifact, dict) and artifact.get("yanked") for artifact in artifacts):
+            artifact_list = typing.cast("list[object]", artifacts)
+            if all(
+                isinstance(artifact, dict) and bool(typing.cast("dict[str, object]", artifact).get("yanked"))
+                for artifact in artifact_list
+            ):
                 continue
 
             candidate = XuanQiaoVersion(release_string)

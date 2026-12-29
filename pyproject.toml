@@ -146,14 +146,9 @@ exclude_lines = [
 include = ["xuanqiao", "examples"]
 venvPath = "."
 venv = ".venv"
-exclude = [
-    "**/__init__.py",
-    "xuanqiao/internal/enums.py",
-    "xuanqiao/internal/fast_protocol.py",
-]
 pythonVersion = "3.11"
 typeCheckingMode = "strict"
-reportUnnecessaryTypeIgnoreComment = "warning"
+reportUnnecessaryTypeIgnoreComment = "error"
 reportPrivateUsage = "none"                  # Command needs cross-class access to its own internals
 reportUninitializedInstanceVariable = "error"
 reportMissingTypeStubs = "none"
@@ -161,13 +156,6 @@ reportImportCycles = "none"
 reportIncompatibleMethodOverride = "none"
 reportOverlappingOverload = "none"
 reportIncompatibleVariableOverride = "none"
-
-reportUnknownMemberType = "warning"
-reportUntypedFunctionDecorator = "warning"
-reportOptionalMemberAccess = "warning"
-reportUnknownVariableType = "warning"
-reportUnknownArgumentType = "warning"
-reportUnknownParameterType = "warning"
 
 [tool.mypy]
 python_version = "3.11"

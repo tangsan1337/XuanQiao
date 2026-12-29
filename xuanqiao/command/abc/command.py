@@ -255,9 +255,13 @@ class CommandBase(
     "The default permissions for this command.\n    Keep in mind that guild administrators can change this, it should only be used to provide safe defaults."
     _is_nsfw: bool | xuanqiao.UndefinedType = attr.field(default=xuanqiao.UNDEFINED, alias="is_nsfw")
     "Whether this command is NSFW. If true, the command will only be available in NSFW channels."
-    name_localizations: t.Mapping[xuanqiao.Locale, str] = attr.field(factory=dict)
+    name_localizations: t.Mapping[xuanqiao.Locale, str] = attr.field(
+        factory=t.cast("t.Callable[[], dict[xuanqiao.Locale, str]]", dict)
+    )
     "The localizations for this command's name."
-    _instances: dict[xuanqiao.Snowflake | None, xuanqiao.PartialCommand] = attr.field(factory=dict)
+    _instances: dict[xuanqiao.Snowflake | None, xuanqiao.PartialCommand] = attr.field(
+        factory=t.cast("t.Callable[[], dict[xuanqiao.Snowflake | None, xuanqiao.PartialCommand]]", dict)
+    )
     "A mapping of guild IDs to command instances. None corresponds to the global instance, if any."
     _client: ClientT | None = attr.field(init=False, default=None)
     "The client that is handling this command."
@@ -267,9 +271,11 @@ class CommandBase(
     "The error handler for this command."
     _concurrency_limiter: ConcurrencyLimiterProto[ClientT] | None = attr.field(init=False, default=None)
     "The concurrency limiter for this command."
-    _hooks: list[HookT[ClientT]] = attr.field(init=False, factory=list)
+    _hooks: list[HookT[ClientT]] = attr.field(init=False, factory=t.cast("t.Callable[[], list[HookT[ClientT]]]", list))
     "The pre-execution hooks for this command."
-    _post_hooks: list[PostHookT[ClientT]] = attr.field(init=False, factory=list)
+    _post_hooks: list[PostHookT[ClientT]] = attr.field(
+        init=False, factory=t.cast("t.Callable[[], list[PostHookT[ClientT]]]", list)
+    )
     "The post-execution hooks for this command."
 
     @property
@@ -634,7 +640,7 @@ class CallableCommandBase(CommandBase[ClientT, BuilderT], CallableCommandProto[C
             The context to reset the limiters for.
         """
         limiters: t.Generator[LimiterProto[ClientT], None, None] = (
-            lim for lim in self._resolve_hooks() if isinstance(lim, LimiterProto)
+            t.cast("LimiterProto[ClientT]", lim) for lim in self._resolve_hooks() if isinstance(lim, LimiterProto)
         )
         for limiter in limiters:
             limiter.reset(context)
@@ -669,8 +675,10 @@ class SubCommandBase(
 
     _error_handler: ErrorHandlerCallbackT[ClientT] | None = attr.field(default=None, init=False)
     _concurrency_limiter: ConcurrencyLimiterProto[ClientT] | None = attr.field(default=None, init=False)
-    _hooks: list[HookT[ClientT]] = attr.field(factory=list, init=False)
-    _post_hooks: list[PostHookT[ClientT]] = attr.field(factory=list, init=False)
+    _hooks: list[HookT[ClientT]] = attr.field(factory=t.cast("t.Callable[[], list[HookT[ClientT]]]", list), init=False)
+    _post_hooks: list[PostHookT[ClientT]] = attr.field(
+        factory=t.cast("t.Callable[[], list[PostHookT[ClientT]]]", list), init=False
+    )
     _parent: ParentT | None = attr.field(default=None, init=False, alias="parent")
     "The parent of this subcommand or subgroup."
 
@@ -730,7 +738,7 @@ class SubCommandBase(
             The context to reset the limiters for.
         """
         limiters: t.Generator[LimiterProto[ClientT], None, None] = (
-            lim for lim in self._resolve_hooks() if isinstance(lim, LimiterProto)
+            t.cast("LimiterProto[ClientT]", lim) for lim in self._resolve_hooks() if isinstance(lim, LimiterProto)
         )
         for limiter in limiters:
             limiter.reset(context)

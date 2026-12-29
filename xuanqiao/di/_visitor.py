@@ -18,6 +18,10 @@ if typing.TYPE_CHECKING:
 _UnionTypes = frozenset((typing.Union, types.UnionType))
 
 
+def _is_injected_descriptor(value: object) -> typing.TypeGuard[_types.InjectedDescriptor[typing.Any]]:
+    return isinstance(value, _types.InjectedDescriptor)
+
+
 class Node(abc.ABC):
     """Represents a node which may hold parameter injection information."""
 
@@ -149,14 +153,14 @@ class ParameterVisitor:
         args = typing.get_args(value)
         if _types.InjectedTypes.TYPE in args:
             return self._annotation_to_type(args[0], default=default)
-        arg: _types.InjectedDescriptor[typing.Any] | typing.Any
-        for arg in args:
-            if not isinstance(arg, _types.InjectedDescriptor):
+        raw_arg: object
+        for raw_arg in args:
+            if not _is_injected_descriptor(raw_arg):
                 continue
-            if arg.callback:
-                return (_types.InjectedTypes.CALLBACK, _types.InjectedCallback(arg.callback))
-            if arg.type:
-                return self._parse_type(arg.type, default=default)
+            if raw_arg.callback:
+                return (_types.InjectedTypes.CALLBACK, _types.InjectedCallback(raw_arg.callback))
+            if raw_arg.type:
+                return self._parse_type(raw_arg.type, default=default)
             return self._annotation_to_type(args[0], default=default)
         return None
 
@@ -175,9 +179,10 @@ class ParameterVisitor:
         return results
 
     def visit_default(self, value: Default, /) -> _types.InjectedTuple | None:
-        if value.is_empty or not isinstance(value.default, _types.InjectedDescriptor):
+        raw_default: object = value.default
+        if value.is_empty or not _is_injected_descriptor(raw_default):
             return None
-        descriptor: _types.InjectedDescriptor[typing.Any] = value.default
+        descriptor = raw_default
         if descriptor.callback is not None:
             return (_types.InjectedTypes.CALLBACK, _types.InjectedCallback(descriptor.callback))
         if descriptor.type is not None:

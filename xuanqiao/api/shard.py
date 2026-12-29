@@ -3,6 +3,8 @@
 
 """Gateway shard protocol and payload format enums."""
 
+# mypy: disable-error-code="override"
+
 from __future__ import annotations
 
 __all__: typing.Sequence[str] = ("ChannelInfoField", "GatewayCompression", "GatewayDataFormat", "GatewayShard")
@@ -28,7 +30,7 @@ if typing.TYPE_CHECKING:
 class _StrEnumMeta(enum.EnumMeta):
     """Pass unknown string values through unchanged."""
 
-    def __call__(cls, value: object = None, *args: object, **kwargs: object) -> _StrEnum:  # type: ignore[override]
+    def __call__(cls, value: object = None, *args: object, **kwargs: object) -> _StrEnum:
         try:
             result = super().__call__(value, *args, **kwargs)  # type: ignore[call-overload]
         except ValueError:

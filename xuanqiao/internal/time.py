@@ -24,6 +24,12 @@ import time as time_
 import typing
 import uuid as uuid_
 
+if typing.TYPE_CHECKING:
+
+    class _Ciso8601Module(typing.Protocol):
+        def parse_rfc3339(self, value: str) -> datetime.datetime: ...
+
+
 Intervalish = int | float | datetime.timedelta
 """A duration in seconds or as a timedelta."""
 
@@ -42,7 +48,7 @@ fast_iso8601_datetime_string_to_datetime: typing.Callable[[str], datetime.dateti
 try:
     import ciso8601  # type: ignore[import-not-found]
 
-    fast_iso8601_datetime_string_to_datetime = ciso8601.parse_rfc3339
+    fast_iso8601_datetime_string_to_datetime = typing.cast("_Ciso8601Module", ciso8601).parse_rfc3339
 except ModuleNotFoundError:
     fast_iso8601_datetime_string_to_datetime = None
 

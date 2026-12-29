@@ -14,6 +14,8 @@ References
 - https://discord.com/developers/docs/topics/opcodes-and-status-codes#voice
 """
 
+# mypy: disable-error-code="explicit-any"
+
 from __future__ import annotations
 
 __all__: tuple[str, ...] = ("VOICE_GATEWAY_VERSION", "VoiceGateway", "VoiceReady", "VoiceSessionDescription")
@@ -96,7 +98,7 @@ class VoiceSessionDescription:
     dave_protocol_version: int
 
 
-AsyncCallback = typing.Callable[..., typing.Awaitable[None] | None]  # type: ignore[explicit-any]
+AsyncCallback = typing.Callable[..., typing.Awaitable[None] | None]
 
 
 class VoiceGateway:

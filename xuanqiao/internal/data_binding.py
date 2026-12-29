@@ -3,6 +3,8 @@
 
 """HTTP payload, form, query and JSON builder utilities."""
 
+# mypy: disable-error-code="explicit-any"
+
 from __future__ import annotations
 
 __all__: typing.Sequence[str] = (
@@ -38,11 +40,18 @@ if typing.TYPE_CHECKING:
     T = typing.TypeVar("T")
     _T = typing.TypeVar("_T")
 
+    class _OrjsonModule(typing.Protocol):
+        OPT_NON_STR_KEYS: int
+
+        def dumps(self, obj: JSONArray | JSONObject, *, option: int = ...) -> bytes: ...
+        def loads(self, data: str | bytes, /) -> object: ...
+
+
 Headers = typing.Mapping[str, str]
 Query = dict[str, str] | multidict.MultiDict[str]
 
-JSONObject = typing.Mapping[str, typing.Any]  # type: ignore[explicit-any]
-JSONArray = typing.Sequence[typing.Any]  # type: ignore[explicit-any]
+JSONObject = typing.Mapping[str, typing.Any]
+JSONArray = typing.Sequence[typing.Any]
 JSONish = str | int | float | bool | None | JSONArray | JSONObject
 
 Stringish = str | int | bool | datetime.datetime | undefined.UndefinedType | None | snowflakes.Unique
@@ -59,12 +68,14 @@ _UTF_8: typing.Final[str] = "utf-8"
 try:
     import orjson  # pyright: ignore[reportMissingImports]
 
+    _orjson = typing.cast("_OrjsonModule", orjson)
+
     def default_json_dumps(obj: JSONArray | JSONObject) -> bytes:
         """Serialize a JSON value using orjson."""
-        return typing.cast("bytes", orjson.dumps(obj, option=orjson.OPT_NON_STR_KEYS))
+        return _orjson.dumps(obj, option=_orjson.OPT_NON_STR_KEYS)
 
     def _orjson_loads(data: str | bytes) -> JSONArray | JSONObject:
-        return typing.cast("JSONArray | JSONObject", orjson.loads(data))
+        return typing.cast("JSONArray | JSONObject", _orjson.loads(data))
 
     default_json_loads = _orjson_loads
 except ModuleNotFoundError:
@@ -144,9 +155,7 @@ class StringMapBuilder(multidict.MultiDict[str]):  # pyright: ignore[reportUnini
         self, key: str, value: undefined.UndefinedOr[T], /, *, conversion: typing.Callable[[T], Stringish]
     ) -> None: ...
 
-    def put(  # type: ignore[explicit-any]
-        self, key: str, value: object, /, *, conversion: typing.Callable[..., Stringish] | None = None
-    ) -> None:
+    def put(self, key: str, value: object, /, *, conversion: typing.Callable[..., Stringish] | None = None) -> None:
         """Add a key/value pair, skipping :data:`UNDEFINED` values."""
         if isinstance(value, undefined.UndefinedType):
             return
@@ -221,9 +230,7 @@ class JSONObjectBuilder(dict[str, JSONish]):  # pyright: ignore[reportUninitiali
         self, key: str, value: T | undefined.UndefinedType | None, /, *, conversion: typing.Callable[[T], JSONish]
     ) -> None: ...
 
-    def put(  # type: ignore[explicit-any]
-        self, key: str, value: object, /, *, conversion: typing.Callable[..., JSONish] | None = None
-    ) -> None:
+    def put(self, key: str, value: object, /, *, conversion: typing.Callable[..., JSONish] | None = None) -> None:
         """Store a JSON-compatible value unless it is undefined."""
         if isinstance(value, undefined.UndefinedType):
             return

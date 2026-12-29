@@ -3,6 +3,8 @@
 
 """Discord locales accepted in API payloads."""
 
+# mypy: disable-error-code="override"
+
 from __future__ import annotations
 
 __all__: typing.Sequence[str] = ("Locale",)
@@ -14,7 +16,7 @@ import typing
 class _LocaleMeta(enum.EnumMeta):
     """Allow unknown locale strings to pass through unchanged."""
 
-    def __call__(cls, value: object = None, *args: object, **kwargs: object) -> Locale:  # type: ignore[override]
+    def __call__(cls, value: object = None, *args: object, **kwargs: object) -> Locale:
         try:
             result = super().__call__(value, *args, **kwargs)  # type: ignore[call-overload]
         except ValueError:

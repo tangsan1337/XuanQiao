@@ -3,6 +3,8 @@
 
 """Message, attachment, reaction and search models."""
 
+# mypy: disable-error-code="override"
+
 from __future__ import annotations
 
 __all__: typing.Sequence[str] = (
@@ -88,9 +90,7 @@ class _IntEnum(enum.IntEnum):
 class _StrEnumMeta(enum.EnumMeta):
     """Pass unknown string values through unchanged."""
 
-    def __call__(  # type: ignore[override]
-        cls, value: object = None, *args: object, **kwargs: object
-    ) -> _StrEnum:
+    def __call__(cls, value: object = None, *args: object, **kwargs: object) -> _StrEnum:
         try:
             result = super().__call__(value, *args, **kwargs)  # type: ignore[call-overload]
         except ValueError:

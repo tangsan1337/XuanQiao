@@ -32,7 +32,7 @@ class _Bucket(t.Generic[KeyT]):
     "The limiter this bucket belongs to."
     _remaining: int = attr.field(alias="remaining")
     "The amount of requests remaining until the bucket is exhausted."
-    _queue: deque[asyncio.Event] = attr.field(factory=deque, init=False)
+    _queue: deque[asyncio.Event] = attr.field(factory=t.cast("t.Callable[[], deque[asyncio.Event]]", deque), init=False)
     "A list of events to set as the iter task proceeds."
     _task: asyncio.Task[None] | None = attr.field(default=None, init=False)
     "The task that is currently iterating over the queue."
@@ -176,7 +176,9 @@ class RateLimiter(t.Generic[KeyT]):
         """
         event = asyncio.Event()
         key = self.get_key(item)
-        bucket = self._buckets.setdefault(key, _Bucket.for_limiter(key, self))
+        bucket = self._buckets.setdefault(
+            key, _Bucket(key=key, limiter=self, reset_at=time.monotonic() + self.period, remaining=self.limit)
+        )
         if bucket.is_exhausted and (not wait):
             raise RateLimiterExhaustedError(
                 self,

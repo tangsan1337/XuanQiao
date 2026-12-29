@@ -72,6 +72,10 @@ def _deserialize_minutes_timedelta(minutes: float) -> datetime.timedelta:
     return datetime.timedelta(minutes=minutes)
 
 
+def _as_oauth2_scope(value: object) -> application_models.OAuth2Scope:
+    return typing.cast("application_models.OAuth2Scope", value)
+
+
 _interaction_option_type_mapping: dict[int, typing.Callable[[object], object]] = {
     commands.OptionType.USER: _with_int_cast(snowflakes.Snowflake),
     commands.OptionType.CHANNEL: _with_int_cast(snowflakes.Snowflake),
@@ -717,7 +721,7 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
     def deserialize_application(self, payload: data_binding.JSONObject) -> application_models.Application:
         team: application_models.Team | None = None
         if (team_payload := payload.get("team")) is not None:
-            members = {}
+            members: dict[snowflakes.Snowflake, application_models.TeamMember] = {}
             for member_payload in team_payload["members"]:
                 team_member = application_models.TeamMember(
                     membership_state=application_models.TeamMembershipState(member_payload["membership_state"]),
@@ -750,9 +754,7 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
             if (oauth2_install_params_payload := integration_payload.get("oauth2_install_params")) is not None:
                 oauth2_install_parameters = application_models.OAuth2InstallParameters(
                     scopes=[
-                        typing.cast(  # type: ignore[redundant-cast]
-                            "application_models.OAuth2Scope", application_models.OAuth2Scope(scope)
-                        )
+                        _as_oauth2_scope(application_models.OAuth2Scope(scope))
                         for scope in oauth2_install_params_payload["scopes"]
                     ],
                     permissions=permission_models.Permissions(int(oauth2_install_params_payload["permissions"])),
@@ -802,7 +804,8 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
                 payload.get("event_webhooks_status", application_models.ApplicationEventWebhookStatus.DISABLED)
             ),
             event_webhooks_types=[
-                application_models.ApplicationEventWebhookType(t) for t in payload.get("event_webhooks_types") or []
+                application_models.ApplicationEventWebhookType(t)
+                for t in typing.cast("typing.Sequence[str]", payload.get("event_webhooks_types") or [])
             ],
         )
 
@@ -1205,7 +1208,7 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
     def deserialize_audit_log(
         self, payload: data_binding.JSONObject, *, guild_id: snowflakes.Snowflake
     ) -> audit_log_models.AuditLog:
-        entries = {}
+        entries: dict[snowflakes.Snowflake, audit_log_models.AuditLogEntry] = {}
         for entry_payload in payload["audit_log_entries"]:
             try:
                 entry = self.deserialize_audit_log_entry(entry_payload, guild_id=guild_id)
@@ -2552,7 +2555,10 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
             int(payload["approximate_member_count"]) if "approximate_member_count" in payload else None
         )
         raw_scheduled_event = payload.get("guild_scheduled_event")
-        roles = [self._deserialize_invite_role(role_payload) for role_payload in payload.get("roles") or []]
+        roles = [
+            self._deserialize_invite_role(role_payload)
+            for role_payload in typing.cast("typing.Sequence[data_binding.JSONObject]", payload.get("roles") or [])
+        ]
         if raw_role_ids := payload.get("role_ids"):
             role_ids = [snowflakes.Snowflake(role_id) for role_id in raw_role_ids]
         else:
@@ -4484,7 +4490,7 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
                 is_mentionable=role_payload["mentionable"],
             )
             roles[role.id] = role
-        channels = {}
+        channels: dict[snowflakes.Snowflake, channel_models.GuildChannel] = {}
         for channel_payload in source_guild_payload["channels"]:
             channel = self.deserialize_channel(channel_payload, guild_id=guild_id)
             assert isinstance(channel, channel_models.GuildChannel)

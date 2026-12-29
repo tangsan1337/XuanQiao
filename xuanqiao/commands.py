@@ -92,7 +92,10 @@ class CommandChoice:
 
     name: str = attrs.field(repr=True)
     name_localizations: typing.Mapping[locales.Locale | str, str] = attrs.field(
-        eq=False, factory=dict, hash=False, repr=False
+        eq=False,
+        factory=typing.cast("typing.Callable[[], dict[locales.Locale | str, str]]", dict),
+        hash=False,
+        repr=False,
     )
     value: str | int | float = attrs.field(repr=True)
 
@@ -113,10 +116,16 @@ class CommandOption:
     min_value: int | float | None = attrs.field(default=None, repr=False)
     max_value: int | float | None = attrs.field(default=None, repr=False)
     name_localizations: typing.Mapping[locales.Locale | str, str] = attrs.field(
-        eq=False, factory=dict, hash=False, repr=False
+        eq=False,
+        factory=typing.cast("typing.Callable[[], dict[locales.Locale | str, str]]", dict),
+        hash=False,
+        repr=False,
     )
     description_localizations: typing.Mapping[locales.Locale | str, str] = attrs.field(
-        eq=False, factory=dict, hash=False, repr=False
+        eq=False,
+        factory=typing.cast("typing.Callable[[], dict[locales.Locale | str, str]]", dict),
+        hash=False,
+        repr=False,
     )
     min_length: int | None = attrs.field(default=None, repr=False)
     max_length: int | None = attrs.field(default=None, repr=False)

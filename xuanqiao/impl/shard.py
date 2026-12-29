@@ -51,6 +51,9 @@ if typing.TYPE_CHECKING:
     class _ZstdDecompressor(typing.Protocol):
         def decompress(self, data: bytes, max_length: int = ...) -> bytes: ...
 
+    class _ZstdModule(typing.Protocol):
+        def ZstdDecompressor(self) -> _ZstdDecompressor: ...  # noqa: N802
+
     class _WebSocketMessage(typing.Protocol):
         @property
         def type(self) -> aiohttp.WSMsgType: ...
@@ -316,14 +319,15 @@ class _GatewayZstdStreamTransport(_GatewayTransport):
         )
         self._inflator: _ZstdDecompressor
         if sys.version_info >= (3, 14):
-            from compression import zstd  # noqa: PLC0415
+            from compression import zstd as _zstd  # noqa: PLC0415
         else:
             try:
-                from backports import zstd  # noqa: PLC0415  # pyright: ignore[reportMissingImports]
+                from backports import zstd as _zstd  # noqa: PLC0415  # pyright: ignore[reportMissingImports, reportUnknownVariableType]
             except (ModuleNotFoundError, ImportError) as exc:
                 msg = "You must install the optional `xuanqiao[zstd]` dependencies to use the zstd stream compression."
                 raise RuntimeError(msg) from exc
-        self._inflator = zstd.ZstdDecompressor()
+        zstd_module = typing.cast("_ZstdModule", _zstd)
+        self._inflator = zstd_module.ZstdDecompressor()
 
     @typing_extensions.override
     async def _receive_and_check(self) -> bytes:

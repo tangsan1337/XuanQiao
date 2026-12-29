@@ -197,7 +197,8 @@ class _EnumMeta(type):
     def __repr__(cls) -> str:
         return f"<enum {cls.__name__}>"
 
-    __str__ = __repr__
+    def __str__(cls) -> str:
+        return f"<enum {cls.__name__}>"
 
 
 class Enum(metaclass=_EnumMeta):
@@ -278,8 +279,8 @@ class Enum(metaclass=_EnumMeta):
     __members__: typing.ClassVar[typing.Mapping[str, Enum]]
     __objtype__: typing.ClassVar[type[object]]
     __enumtype__: typing.ClassVar[type[Enum]]
-    _name_: str
-    _value_: object
+    _name_: str  # pyright: ignore[reportUninitializedInstanceVariable]
+    _value_: object  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def name(self) -> str:
@@ -417,7 +418,7 @@ class _FlagMeta(type):
             if not typed_value & typed_value - 1:
                 powers_of_2_map[typed_value] = member
                 powers_of_2_mask |= typed_value
-        all_bits = functools.reduce(operator.or_, value_to_member.keys())
+        all_bits = functools.reduce(lambda left, right: left | right, value_to_member.keys())
         all_bits_member = typing.cast("typing.Callable[[type[Flag], int], Flag]", cls.__new__)(cls, all_bits)
         all_bits_member._name_ = None
         all_bits_member._value_ = all_bits
@@ -428,7 +429,8 @@ class _FlagMeta(type):
     def __repr__(cls) -> str:
         return f"<enum {cls.__name__}>"
 
-    __str__ = __repr__
+    def __str__(cls) -> str:
+        return f"<enum {cls.__name__}>"
 
 
 def _make_flag(cls: type[_FlagT], value: int) -> _FlagT:
@@ -589,8 +591,8 @@ class Flag(metaclass=_FlagMeta):
     __everything__: typing.ClassVar[Flag]
     __objtype__: typing.ClassVar[type[int]]
     __enumtype__: typing.ClassVar[type[Flag]]
-    _name_: str | None
-    _value_: int
+    _name_: str | None  # pyright: ignore[reportUninitializedInstanceVariable]
+    _value_: int  # pyright: ignore[reportUninitializedInstanceVariable]
 
     @property
     def name(self) -> str:

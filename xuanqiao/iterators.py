@@ -25,6 +25,10 @@ AnotherValueT = typing.TypeVar("AnotherValueT")
 """Value yielded after a mapping or flattening operation."""
 
 
+def _is_predicate_tuple(value: object) -> typing.TypeGuard[tuple[str, object]]:
+    return isinstance(value, tuple)
+
+
 class All(typing.Generic[ValueT]):
     """Combine predicates into one callable that requires every one to pass."""
 
@@ -222,13 +226,13 @@ class LazyIterator(abc.ABC, typing.Generic[ValueT]):
         conditions: list[typing.Callable[[ValueT], bool]] = []
 
         for predicate in predicates:
-            if isinstance(predicate, tuple):
+            if _is_predicate_tuple(predicate):
                 name, value = predicate
                 conditions.append(AttrComparator[ValueT](name, value))
             elif isinstance(predicate, str):
                 conditions.append(AttrComparator[ValueT](predicate, True, bool))
             else:
-                conditions.append(predicate)
+                conditions.append(typing.cast("typing.Callable[[ValueT], bool]", predicate))
 
         for name, value in attrs.items():
             conditions.append(AttrComparator[ValueT](name, value))

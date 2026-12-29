@@ -204,7 +204,10 @@ class ChannelRepositioner(special_endpoints.ChannelRepositioner):
     _guild: snowflakes.SnowflakeishOr[guilds.PartialGuild] = attrs.field(repr=True, alias="guild")
     _request_call: _RequestCallSig = attrs.field(alias="request_call", metadata={attrs_extensions.SKIP_DEEP_COPY: True})
     _positions: list[special_endpoints.RepositionedChannel] = attrs.field(
-        repr=True, alias="positions", factory=list, init=False
+        repr=True,
+        alias="positions",
+        factory=typing.cast("typing.Callable[[], list[special_endpoints.RepositionedChannel]]", list),
+        init=False,
     )
     _reason: undefined.UndefinedOr[str] = attrs.field(alias="reason", repr=True, default=undefined.UNDEFINED)
 
@@ -255,7 +258,7 @@ class ChannelRepositioner(special_endpoints.ChannelRepositioner):
     @typing_extensions.override
     def __await__(self) -> typing.Generator[object, None, None]:
         route = routes.PATCH_GUILD_CHANNELS.compile(guild=self._guild)
-        body = []
+        body: list[data_binding.JSONObject] = []
         for channel in self._positions:
             channel_payload = data_binding.JSONObjectBuilder()
             channel_payload.put_snowflake("id", channel.channel)
@@ -884,7 +887,10 @@ class GuildOnboardingPromptBuilder(special_endpoints.GuildOnboardingPromptBuilde
     _single_select: bool = attrs.field(alias="single_select")
     _required: bool = attrs.field(alias="required")
     _in_onboarding: bool = attrs.field(alias="in_onboarding")
-    _options: list[special_endpoints.GuildOnboardingPromptOptionBuilder] = attrs.field(alias="options", factory=list)
+    _options: list[special_endpoints.GuildOnboardingPromptOptionBuilder] = attrs.field(
+        alias="options",
+        factory=typing.cast("typing.Callable[[], list[special_endpoints.GuildOnboardingPromptOptionBuilder]]", list),
+    )
     _id: undefined.UndefinedOr[snowflakes.SnowflakeishOr[guilds.GuildOnboardingPrompt]] = attrs.field(
         alias="id", default=undefined.UNDEFINED, init=False
     )
@@ -1240,7 +1246,7 @@ class InteractionMessageBuilder(special_endpoints.InteractionMessageBuilder):
     def _build_components(
         self,
     ) -> tuple[typing.Sequence[data_binding.JSONObject], typing.Sequence[files.Resource[files.AsyncReader]]]:
-        components = []
+        components: list[data_binding.JSONObject] = []
         attachments: list[files.Resource[files.AsyncReader]] = []
         if self._components:
             for component in self._components:
@@ -1259,9 +1265,9 @@ class InteractionMessageBuilder(special_endpoints.InteractionMessageBuilder):
     ) -> tuple[data_binding.JSONObject, typing.Sequence[files.Resource[files.AsyncReader]]]:
         data = data_binding.JSONObjectBuilder()
         data.put("content", self.content)
-        final_attachments = []
+        final_attachments: list[files.Resource[files.AsyncReader]] = []
         if self._attachments:
-            attachments_payload = []
+            attachments_payload: list[data_binding.JSONObject] = []
             for f in self._attachments:
                 if isinstance(f, messages.Attachment):
                     attachments_payload.append({"id": f.id, "filename": f.filename})
@@ -1304,7 +1310,9 @@ class InteractionModalBuilder(special_endpoints.InteractionModalBuilder):
 
     _title: str = attrs.field(alias="title")
     _custom_id: str = attrs.field(alias="custom_id")
-    _components: list[special_endpoints.ComponentBuilder] = attrs.field(alias="components", factory=list)
+    _components: list[special_endpoints.ComponentBuilder] = attrs.field(
+        alias="components", factory=typing.cast("typing.Callable[[], list[special_endpoints.ComponentBuilder]]", list)
+    )
 
     @property
     @typing_extensions.override
@@ -1373,7 +1381,9 @@ class CommandBuilder(special_endpoints.CommandBuilder, abc.ABC):
     )
     _is_nsfw: undefined.UndefinedOr[bool] = attrs.field(alias="is_nsfw", default=undefined.UNDEFINED, kw_only=True)
     _name_localizations: typing.Mapping[locales.Locale | str, str] = attrs.field(
-        alias="name_localizations", factory=dict, kw_only=True
+        alias="name_localizations",
+        factory=typing.cast("typing.Callable[[], dict[locales.Locale | str, str]]", dict),
+        kw_only=True,
     )
     _integration_types: undefined.UndefinedOr[typing.Sequence[applications.ApplicationIntegrationType]] = attrs.field(
         alias="integration_types", default=undefined.UNDEFINED, kw_only=True
@@ -1479,9 +1489,13 @@ class SlashCommandBuilder(CommandBuilder, special_endpoints.SlashCommandBuilder)
     """Concrete builder for SlashCommand payloads."""
 
     _description: str = attrs.field(alias="description")
-    _options: list[commands.CommandOption] = attrs.field(alias="options", factory=list, kw_only=True)
+    _options: list[commands.CommandOption] = attrs.field(
+        alias="options", factory=typing.cast("typing.Callable[[], list[commands.CommandOption]]", list), kw_only=True
+    )
     _description_localizations: typing.Mapping[locales.Locale | str, str] = attrs.field(
-        alias="description_localizations", factory=dict, kw_only=True
+        alias="description_localizations",
+        factory=typing.cast("typing.Callable[[], dict[locales.Locale | str, str]]", dict),
+        kw_only=True,
     )
 
     @property
@@ -1897,7 +1911,10 @@ class OverflowMenuGroupBuilder(special_endpoints.OverflowMenuGroupBuilder):
     """Concrete builder for OverflowMenuGroup payloads."""
 
     _label: undefined.UndefinedOr[str] = attrs.field(alias="label", default=undefined.UNDEFINED)
-    _components: list[special_endpoints.MenuActionItemBuilder] = attrs.field(alias="components", factory=list)
+    _components: list[special_endpoints.MenuActionItemBuilder] = attrs.field(
+        alias="components",
+        factory=typing.cast("typing.Callable[[], list[special_endpoints.MenuActionItemBuilder]]", list),
+    )
 
     @property
     @typing_extensions.override
@@ -1975,7 +1992,10 @@ class OverflowMenuComponentBuilder(special_endpoints.OverflowMenuComponentBuilde
     """Concrete builder for OverflowMenuComponent payloads."""
 
     _id: undefined.UndefinedOr[int] = attrs.field(alias="id", default=undefined.UNDEFINED)
-    _groups: list[special_endpoints.OverflowMenuGroupBuilder] = attrs.field(alias="groups", factory=list)
+    _groups: list[special_endpoints.OverflowMenuGroupBuilder] = attrs.field(
+        alias="groups",
+        factory=typing.cast("typing.Callable[[], list[special_endpoints.OverflowMenuGroupBuilder]]", list),
+    )
 
     @property
     @typing_extensions.override
@@ -2111,7 +2131,9 @@ class SelectMenuBuilder(special_endpoints.SelectMenuBuilder):
     _is_disabled: bool = attrs.field(alias="is_disabled", default=False)
     _required: undefined.UndefinedOr[bool] = attrs.field(alias="required", default=undefined.UNDEFINED, kw_only=True)
     _default_values: list[component_models.SelectDefaultValue] = attrs.field(
-        alias="default_values", factory=list, kw_only=True
+        alias="default_values",
+        factory=typing.cast("typing.Callable[[], list[component_models.SelectDefaultValue]]", list),
+        kw_only=True,
     )
 
     @property
@@ -2323,7 +2345,9 @@ class TextSelectMenuBuilder(SelectMenuBuilder, special_endpoints.TextSelectMenuB
 class ChannelSelectMenuBuilder(SelectMenuBuilder, special_endpoints.ChannelSelectMenuBuilder):
     """Concrete builder for ChannelSelectMenu payloads."""
 
-    _channel_types: typing.Sequence[channels.ChannelType] = attrs.field(alias="channel_types", factory=list)
+    _channel_types: typing.Sequence[channels.ChannelType] = attrs.field(
+        alias="channel_types", factory=typing.cast("typing.Callable[[], list[channels.ChannelType]]", list)
+    )
     _type: typing.Literal[component_models.ComponentType.CHANNEL_SELECT_MENU] = attrs.field(
         default=component_models.ComponentType.CHANNEL_SELECT_MENU, init=False
     )
@@ -2474,7 +2498,8 @@ class MessageActionRowBuilder(special_endpoints.MessageActionRowBuilder):
 
     _id: undefined.UndefinedOr[int] = attrs.field(alias="id", default=undefined.UNDEFINED)
     _components: list[special_endpoints.MessageActionRowBuilderComponentsT] = attrs.field(
-        alias="components", factory=list
+        alias="components",
+        factory=typing.cast("typing.Callable[[], list[special_endpoints.MessageActionRowBuilderComponentsT]]", list),
     )
     _stored_type: int | None = attrs.field(default=None, init=False)
 
@@ -2637,7 +2662,8 @@ class ModalActionRowBuilder(special_endpoints.ModalActionRowBuilder):
 
     _id: undefined.UndefinedOr[int] = attrs.field(alias="id", default=undefined.UNDEFINED)
     _components: list[special_endpoints.ModalActionRowBuilderComponentsT] = attrs.field(
-        alias="components", factory=list
+        alias="components",
+        factory=typing.cast("typing.Callable[[], list[special_endpoints.ModalActionRowBuilderComponentsT]]", list),
     )
     _stored_type: int | None = attrs.field(init=False, default=None)
 
@@ -2719,7 +2745,10 @@ class SectionComponentBuilder(special_endpoints.SectionComponentBuilder):
     """Concrete builder for SectionComponent payloads."""
 
     _id: undefined.UndefinedOr[int] = attrs.field(alias="id", default=undefined.UNDEFINED)
-    _components: list[special_endpoints.SectionBuilderComponentsT] = attrs.field(alias="components", factory=list)
+    _components: list[special_endpoints.SectionBuilderComponentsT] = attrs.field(
+        alias="components",
+        factory=typing.cast("typing.Callable[[], list[special_endpoints.SectionBuilderComponentsT]]", list),
+    )
     _accessory: special_endpoints.SectionBuilderAccessoriesT = attrs.field(alias="accessory")
 
     @property
@@ -2867,7 +2896,9 @@ class MediaGalleryComponentBuilder(special_endpoints.MediaGalleryComponentBuilde
     """Concrete builder for MediaGalleryComponent payloads."""
 
     _id: undefined.UndefinedOr[int] = attrs.field(alias="id", default=undefined.UNDEFINED)
-    _items: list[special_endpoints.MediaGalleryItemBuilder] = attrs.field(alias="items", factory=list)
+    _items: list[special_endpoints.MediaGalleryItemBuilder] = attrs.field(
+        alias="items", factory=typing.cast("typing.Callable[[], list[special_endpoints.MediaGalleryItemBuilder]]", list)
+    )
 
     @property
     @typing_extensions.override
@@ -3034,7 +3065,10 @@ class ContainerComponentBuilder(special_endpoints.ContainerComponentBuilder):
     _id: undefined.UndefinedOr[int] = attrs.field(alias="id", default=undefined.UNDEFINED)
     _accent_color: undefined.UndefinedOr[colors.Color] = attrs.field(alias="accent_color", default=undefined.UNDEFINED)
     _spoiler: bool = attrs.field(alias="spoiler", default=False)
-    _components: list[special_endpoints.ContainerBuilderComponentsT] = attrs.field(alias="components", factory=list)
+    _components: list[special_endpoints.ContainerBuilderComponentsT] = attrs.field(
+        alias="components",
+        factory=typing.cast("typing.Callable[[], list[special_endpoints.ContainerBuilderComponentsT]]", list),
+    )
 
     @property
     @typing_extensions.override
@@ -3349,7 +3383,10 @@ class RadioGroupComponentBuilder(special_endpoints.RadioGroupComponentBuilder):
 
     _id: undefined.UndefinedOr[int] = attrs.field(alias="id", default=undefined.UNDEFINED)
     _custom_id: str = attrs.field(alias="custom_id")
-    _options: list[special_endpoints.RadioGroupOptionBuilder] = attrs.field(alias="options", factory=list)
+    _options: list[special_endpoints.RadioGroupOptionBuilder] = attrs.field(
+        alias="options",
+        factory=typing.cast("typing.Callable[[], list[special_endpoints.RadioGroupOptionBuilder]]", list),
+    )
     _required: bool = attrs.field(alias="required", default=True)
 
     @property
@@ -3423,7 +3460,10 @@ class CheckboxGroupComponentBuilder(special_endpoints.CheckboxGroupComponentBuil
 
     _id: undefined.UndefinedOr[int] = attrs.field(alias="id", default=undefined.UNDEFINED)
     _custom_id: str = attrs.field(alias="custom_id")
-    _options: list[special_endpoints.CheckboxGroupOptionBuilder] = attrs.field(alias="options", factory=list)
+    _options: list[special_endpoints.CheckboxGroupOptionBuilder] = attrs.field(
+        alias="options",
+        factory=typing.cast("typing.Callable[[], list[special_endpoints.CheckboxGroupOptionBuilder]]", list),
+    )
     _min_values: int = attrs.field(alias="min_values", default=1)
     _max_values: undefined.UndefinedOr[int] = attrs.field(alias="max_values", default=undefined.UNDEFINED)
     _required: bool = attrs.field(alias="required", default=True)
@@ -3571,7 +3611,8 @@ class CollapsibleItemBuilder(special_endpoints.CollapsibleItemBuilder):
     _description: undefined.UndefinedOr[str] = attrs.field(alias="description", default=undefined.UNDEFINED)
     _expanded: bool = attrs.field(alias="expanded", default=False)
     _components: list[special_endpoints.CollapsibleItemBuilderComponentsT] = attrs.field(
-        alias="components", factory=list
+        alias="components",
+        factory=typing.cast("typing.Callable[[], list[special_endpoints.CollapsibleItemBuilderComponentsT]]", list),
     )
 
     @property
@@ -3673,7 +3714,9 @@ class CollapsibleComponentBuilder(special_endpoints.CollapsibleComponentBuilder)
     """Concrete builder for CollapsibleComponent payloads."""
 
     _id: undefined.UndefinedOr[int] = attrs.field(alias="id", default=undefined.UNDEFINED)
-    _items: list[special_endpoints.CollapsibleItemBuilder] = attrs.field(alias="items", factory=list)
+    _items: list[special_endpoints.CollapsibleItemBuilder] = attrs.field(
+        alias="items", factory=typing.cast("typing.Callable[[], list[special_endpoints.CollapsibleItemBuilder]]", list)
+    )
 
     @property
     @typing_extensions.override
@@ -3790,7 +3833,9 @@ class PollBuilder(special_endpoints.PollBuilder):
     """Concrete builder for Poll payloads."""
 
     _question_text: str = attrs.field(alias="question_text")
-    _answers: list[special_endpoints.PollAnswerBuilder] = attrs.field(alias="answers", factory=list)
+    _answers: list[special_endpoints.PollAnswerBuilder] = attrs.field(
+        alias="answers", factory=typing.cast("typing.Callable[[], list[special_endpoints.PollAnswerBuilder]]", list)
+    )
     _duration: undefined.UndefinedOr[int] = attrs.field(alias="duration", default=undefined.UNDEFINED)
     _allow_multiselect: bool = attrs.field(alias="allow_multiselect")
     _layout_type: undefined.UndefinedOr[polls.PollLayoutType] = attrs.field(
@@ -3955,9 +4000,15 @@ class AutoModBlockMemberInteractionActionBuilder(special_endpoints.AutoModBlockM
 class AutoModKeywordTriggerBuilder(special_endpoints.AutoModKeywordTriggerBuilder):
     """Concrete builder for AutoModKeywordTrigger payloads."""
 
-    _keyword_filter: list[str] = attrs.field(alias="keyword_filter", factory=list)
-    _regex_patterns: list[str] = attrs.field(alias="regex_patterns", factory=list)
-    _allow_list: list[str] = attrs.field(alias="allow_list", factory=list)
+    _keyword_filter: list[str] = attrs.field(
+        alias="keyword_filter", factory=typing.cast("typing.Callable[[], list[str]]", list)
+    )
+    _regex_patterns: list[str] = attrs.field(
+        alias="regex_patterns", factory=typing.cast("typing.Callable[[], list[str]]", list)
+    )
+    _allow_list: list[str] = attrs.field(
+        alias="allow_list", factory=typing.cast("typing.Callable[[], list[str]]", list)
+    )
 
     @property
     @typing_extensions.override
@@ -4006,8 +4057,12 @@ class AutoModSpamTriggerBuilder(special_endpoints.AutoModSpamTriggerBuilder):
 class AutoModKeywordPresetTriggerBuilder(special_endpoints.AutoModKeywordPresetTriggerBuilder):
     """Concrete builder for AutoModKeywordPresetTrigger payloads."""
 
-    _presets: list[auto_mod.AutoModKeywordPresetType] = attrs.field(alias="presets", factory=list)
-    _allow_list: list[str] = attrs.field(alias="allow_list", factory=list)
+    _presets: list[auto_mod.AutoModKeywordPresetType] = attrs.field(
+        alias="presets", factory=typing.cast("typing.Callable[[], list[auto_mod.AutoModKeywordPresetType]]", list)
+    )
+    _allow_list: list[str] = attrs.field(
+        alias="allow_list", factory=typing.cast("typing.Callable[[], list[str]]", list)
+    )
 
     @property
     @typing_extensions.override
@@ -4063,9 +4118,15 @@ class AutoModMentionSpamTriggerBuilder(special_endpoints.AutoModMentionSpamTrigg
 class AutoModMemberProfileTriggerBuilder(special_endpoints.AutoModMemberProfileTriggerBuilder):
     """Concrete builder for AutoModMemberProfileTrigger payloads."""
 
-    _keyword_filter: list[str] = attrs.field(alias="keyword_filter", factory=list)
-    _regex_patterns: list[str] = attrs.field(alias="regex_patterns", factory=list)
-    _allow_list: list[str] = attrs.field(alias="allow_list", factory=list)
+    _keyword_filter: list[str] = attrs.field(
+        alias="keyword_filter", factory=typing.cast("typing.Callable[[], list[str]]", list)
+    )
+    _regex_patterns: list[str] = attrs.field(
+        alias="regex_patterns", factory=typing.cast("typing.Callable[[], list[str]]", list)
+    )
+    _allow_list: list[str] = attrs.field(
+        alias="allow_list", factory=typing.cast("typing.Callable[[], list[str]]", list)
+    )
 
     @property
     @typing_extensions.override

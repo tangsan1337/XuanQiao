@@ -77,7 +77,7 @@ def get_required_intents_for(event_type: type[Event]) -> typing.Collection[inten
     """Return intent combinations accepted for an event type."""
     result = getattr(event_type, REQUIRED_INTENTS_attrs, ())
     assert isinstance(result, typing.Collection)
-    return result
+    return typing.cast("typing.Collection[intents.Intents]", result)
 
 
 def requires_intents(first: intents.Intents, *rest: intents.Intents) -> typing.Callable[[_T], _T]:

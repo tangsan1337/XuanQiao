@@ -7,8 +7,8 @@ from __future__ import annotations
 
 from xuanqiao.events.application_events import *
 from xuanqiao.events.auto_mod_events import *
-from xuanqiao.events.base_events import Event
-from xuanqiao.events.base_events import ExceptionEvent
+from xuanqiao.events.base_events import Event  # pyright: ignore[reportUnusedImport]
+from xuanqiao.events.base_events import ExceptionEvent  # pyright: ignore[reportUnusedImport]
 from xuanqiao.events.channel_events import *
 from xuanqiao.events.guild_events import *
 from xuanqiao.events.interaction_events import *

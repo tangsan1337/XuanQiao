@@ -1401,7 +1401,7 @@ class RESTClientImpl(rest_api.RESTClient):
             body.put("enforce_nonce", True)
         form_builder: data_binding.URLEncodedFormBuilder | None = None
         if resources or final_attachments:
-            attachments_payload = []
+            attachments_payload: list[data_binding.JSONObject] = []
             attachment_id = 0
             final_attachments.extend(list(dict.fromkeys(self._filter_web_resources(resources))))
             for f in final_attachments:
@@ -2432,12 +2432,8 @@ class RESTClientImpl(rest_api.RESTClient):
         route = routes.GET_USER_APPLICATION_IDENTITIES.compile(application=application, user=user)
         response = await self._request(route)
         assert isinstance(response, dict)
-        identities = response["identities"]
-        assert isinstance(identities, list)
-        return [
-            self._entity_factory.deserialize_application_identity(typing.cast("data_binding.JSONObject", payload))
-            for payload in identities
-        ]
+        identities = typing.cast("typing.Sequence[data_binding.JSONObject]", response["identities"])
+        return [self._entity_factory.deserialize_application_identity(payload) for payload in identities]
 
     @typing_extensions.override
     async def fetch_application_identities_by_external_id(
@@ -2457,12 +2453,8 @@ class RESTClientImpl(rest_api.RESTClient):
         query.put("provider_id", provider_id)
         response = await self._request(route, query=query)
         assert isinstance(response, dict)
-        identities = response["identities"]
-        assert isinstance(identities, list)
-        return [
-            self._entity_factory.deserialize_application_identity(typing.cast("data_binding.JSONObject", payload))
-            for payload in identities
-        ]
+        identities = typing.cast("typing.Sequence[data_binding.JSONObject]", response["identities"])
+        return [self._entity_factory.deserialize_application_identity(payload) for payload in identities]
 
     @typing_extensions.override
     async def delete_user_application_identity(
@@ -2915,12 +2907,8 @@ class RESTClientImpl(rest_api.RESTClient):
         route = routes.GET_GUILD_SOUNDBOARD_SOUNDS.compile(guild=guild)
         response = await self._request(route)
         assert isinstance(response, dict)
-        items = response["items"]
-        assert isinstance(items, list)
-        return [
-            self._entity_factory.deserialize_soundboard_sound(typing.cast("data_binding.JSONObject", payload))
-            for payload in items
-        ]
+        items = typing.cast("typing.Sequence[data_binding.JSONObject]", response["items"])
+        return [self._entity_factory.deserialize_soundboard_sound(payload) for payload in items]
 
     @typing_extensions.override
     async def fetch_guild_soundboard_sound(

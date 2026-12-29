@@ -259,7 +259,7 @@ def _all_slots(cls: type[object]) -> tuple[str, ...]:
         if isinstance(raw, str):
             candidates: tuple[object, ...] = (raw,)
         elif isinstance(raw, tuple):
-            candidates = raw
+            candidates = typing.cast("tuple[object, ...]", raw)
         else:
             continue
 
@@ -302,7 +302,6 @@ class _UnhashableValueObject(_ValueObject):
     """Component model that intentionally cannot be hashed."""
 
     __slots__: typing.Sequence[str] = ()
-    __hash__ = None  # type: ignore[assignment]
 
 
 def _repr_fields(obj: object, fields: tuple[str, ...]) -> str:
@@ -382,7 +381,7 @@ class ButtonComponent(PartialComponent):
             return False
         return (self.type, self.id, self.custom_id) == (other.type, other.id, other.custom_id)
 
-    def __hash__(self) -> int:  # type: ignore[override]
+    def __hash__(self) -> int:
         return hash((self.type, self.id, self.custom_id))
 
     def __repr__(self) -> str:
@@ -467,7 +466,7 @@ class SelectMenuComponent(PartialComponent):
             other.values,
         )
 
-    def __hash__(self) -> int:  # type: ignore[override]
+    def __hash__(self) -> int:
         return hash((self.type, self.id, self.custom_id))
 
     def __repr__(self) -> str:
@@ -714,7 +713,6 @@ class MediaResource(_ValueObject, files.Resource[files.AsyncReader]):
         "resource",
         "width",
     )
-    __hash__ = None  # type: ignore[assignment]
 
     def __init__(
         self,

@@ -3,6 +3,8 @@
 
 """Embed models and builders for Discord messages."""
 
+# mypy: disable-error-code="override"
+
 from __future__ import annotations
 
 __all__: typing.Sequence[str] = (
@@ -42,7 +44,7 @@ if typing.TYPE_CHECKING:
 class _EmbedTypeMeta(enum.EnumMeta):
     """Pass unknown embed type strings through unchanged, like the legacy enum."""
 
-    def __call__(cls, value: object = None, *args: object, **kwargs: object) -> EmbedType:  # type: ignore[override]
+    def __call__(cls, value: object = None, *args: object, **kwargs: object) -> EmbedType:
         try:
             result = super().__call__(value, *args, **kwargs)  # type: ignore[call-overload]
         except ValueError:
@@ -140,7 +142,7 @@ def _all_slots(cls: type[object]) -> tuple[str, ...]:
         if isinstance(raw, str):
             candidates: tuple[object, ...] = (raw,)
         elif isinstance(raw, tuple):
-            candidates = raw
+            candidates = typing.cast("tuple[object, ...]", raw)
         else:
             continue
 
@@ -201,14 +203,12 @@ class _UnhashableEmbedModel(_EmbedModel):
     """Value object that intentionally cannot be hashed."""
 
     __slots__: typing.Sequence[str] = ()
-    __hash__ = None  # type: ignore[assignment]
 
 
 class EmbedResource(_EmbedModel, files.Resource[files.AsyncReader]):
     """Base resource wrapper used by embed media fields."""
 
     __slots__: typing.Sequence[str] = ("resource",)
-    __hash__ = None  # type: ignore[assignment]
 
     def __init__(self, *, resource: files.Resource[files.AsyncReader]) -> None:
         self.resource = resource

@@ -3,6 +3,8 @@
 
 """Command framework module: abc.client."""
 
+# mypy: disable-error-code="type-abstract"
+
 from __future__ import annotations
 
 import abc
@@ -184,8 +186,8 @@ class Client(t.Generic[AppT], abc.ABC):
         self._command_locale_provider: CommandLocaleRequestT | None = None
         self._option_locale_provider: OptionLocaleRequestT | None = None
         self._custom_locale_provider: CustomLocaleRequestT | None = None
-        self._injector.set_type_dependency(Client[t.Any], self)  # type: ignore[type-abstract]
-        self._injector.set_type_dependency(Client, self)  # type: ignore[type-abstract]
+        self._injector.set_type_dependency(Client[t.Any], self)
+        self._injector.set_type_dependency(Client, self)
         self._injector.set_type_dependency(type(self), self)
 
     @property

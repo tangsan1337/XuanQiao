@@ -3,6 +3,8 @@
 
 """Application-level voice component managing active connections."""
 
+# mypy: disable-error-code="type-abstract"
+
 from __future__ import annotations
 
 __all__: typing.Sequence[str] = ("VoiceComponentImpl",)
@@ -90,10 +92,7 @@ class VoiceComponentImpl(voice.VoiceComponent):
         self._check_if_alive()
         self._is_closing = True
         if self._voice_listener:
-            self._app.event_manager.unsubscribe(
-                voice_events.VoiceEvent,  # type: ignore[type-abstract]
-                self._on_voice_event,
-            )
+            self._app.event_manager.unsubscribe(voice_events.VoiceEvent, self._on_voice_event)
         if self._connections:
             _LOGGER.info("shutting down %s active voice connection(s)", len(self._connections))
             await self._disconnect_all()
@@ -193,10 +192,7 @@ class VoiceComponentImpl(voice.VoiceComponent):
                 pass
             raise
         if not self._voice_listener:
-            self._app.event_manager.subscribe(
-                voice_events.VoiceEvent,  # type: ignore[type-abstract]
-                self._on_voice_event,
-            )
+            self._app.event_manager.subscribe(voice_events.VoiceEvent, self._on_voice_event)
             self._voice_listener = True
         self._connections[guild_id] = voice_connection
         return voice_connection
@@ -245,10 +241,7 @@ class VoiceComponentImpl(voice.VoiceComponent):
         try:
             del self._connections[connection.guild_id]
             if not self._connections:
-                self._app.event_manager.unsubscribe(
-                    voice_events.VoiceEvent,  # type: ignore[type-abstract]
-                    self._on_voice_event,
-                )
+                self._app.event_manager.unsubscribe(voice_events.VoiceEvent, self._on_voice_event)
                 self._voice_listener = False
             await self._app.shards[connection.shard_id].update_voice_state(guild=connection.guild_id, channel=None)
             _LOGGER.debug(

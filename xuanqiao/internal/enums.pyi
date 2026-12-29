@@ -1,6 +1,8 @@
 # Copyright (c) 2026-present, TangSan
 # SPDX-License-Identifier: MIT
 
+# mypy: disable-error-code="misc"
+
 # Enums use a lot of internal voodoo that will not type check nicely, so we
 # skip that module with MyPy and just accept that "here be dragons".
 #
@@ -22,7 +24,7 @@ from xuanqiao.internal import typing_extensions as __typing_backport
 Enum = __enum.Enum
 
 # MyPy started complaining of Flags with no additional flags, so just ignore it here
-class Flag(__enum.IntFlag):  # type: ignore[misc]
+class Flag(__enum.IntFlag):
     def all(self, *flags: __Self) -> bool: ...
     def any(self, *flags: __Self) -> bool: ...
     def difference(self, other: int | __Self) -> __Self: ...

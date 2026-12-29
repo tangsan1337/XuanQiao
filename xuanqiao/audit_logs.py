@@ -3,6 +3,8 @@
 
 """Guild audit log, change and entry-info models."""
 
+# mypy: disable-error-code="override"
+
 from __future__ import annotations
 
 __all__: typing.Sequence[str] = (
@@ -53,7 +55,7 @@ else:
 class _AuditLogChangeKeyMeta(enum.EnumMeta):
     """Pass through unknown change keys as raw strings."""
 
-    def __call__(cls, value: object = None, *args: object, **kwargs: object) -> AuditLogChangeKey:  # type: ignore[override]
+    def __call__(cls, value: object = None, *args: object, **kwargs: object) -> AuditLogChangeKey:
         try:
             result = super().__call__(value, *args, **kwargs)  # type: ignore[call-overload]
         except ValueError:

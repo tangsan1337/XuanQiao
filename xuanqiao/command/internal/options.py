@@ -73,6 +73,10 @@ def resolve_snowflake_value(
     return out
 
 
+def _is_converter_option(option: object) -> t.TypeGuard[ConverterOption[t.Any, t.Any, t.Any, t.Any]]:
+    return isinstance(option, ConverterOption)
+
+
 def resolve_options(
     local_options: t.MutableMapping[str, CommandOptionBase[ClientT, t.Any, t.Any]],
     incoming_options: t.Sequence[xuanqiao.CommandInteractionOption],
@@ -106,6 +110,6 @@ def resolve_options(
             raise ValueError(msg)
         else:
             option_kwargs[opt.arg_name] = inter_opt.value
-        if isinstance(opt, ConverterOption):
+        if _is_converter_option(opt):
             option_kwargs[opt.arg_name] = opt._convert_value(option_kwargs[opt.arg_name])
     return option_kwargs

@@ -81,24 +81,35 @@ class ProxySettings(config.ProxySettings):
         return {**self.headers, _PROXY_AUTHENTICATION_HEADER: self.auth}
 
 
+def _validate_timeout_value(name: str, value: object) -> None:
+    if value is not None and (not isinstance(value, (float, int)) or value <= 0):
+        msg = f"HTTPTimeoutSettings.{name} must be None, or a POSITIVE float/int"
+        raise ValueError(msg)
+
+
+def _validate_timeout(_: object, attribute: attrs.Attribute[float | None], value: object) -> None:
+    _validate_timeout_value(attribute.name, value)
+
+
+def _validate_default_timeout(_: object, attribute: attrs.Attribute[float], value: object) -> None:
+    _validate_timeout_value(attribute.name, value)
+
+
+def _validate_max_redirects(_: object, __: attrs.Attribute[int], value: object) -> None:
+    if value is not None and (not isinstance(value, int) or value <= 0):
+        msg = "http_settings.max_redirects must be None or a POSITIVE integer"
+        raise ValueError(msg)
+
+
 @attrs_extensions.with_copy
 @attrs.define(kw_only=True, weakref_slot=False)
 class HTTPTimeoutSettings:
     """Timeout values in seconds for aiohttp requests."""
 
-    acquire_and_connect: float | None = attrs.field(default=None)
-    request_socket_connect: float | None = attrs.field(default=None)
-    request_socket_read: float | None = attrs.field(default=None)
-    total: float | None = attrs.field(default=30.0)
-
-    @acquire_and_connect.validator  # pyright: ignore[reportAttributeAccessIssue]
-    @request_socket_connect.validator  # pyright: ignore[reportAttributeAccessIssue]
-    @request_socket_read.validator  # pyright: ignore[reportAttributeAccessIssue]
-    @total.validator  # pyright: ignore[reportAttributeAccessIssue]
-    def _validate_timeout(self, attribute: attrs.Attribute[float | None], value: object) -> None:
-        if value is not None and (not isinstance(value, (float, int)) or value <= 0):
-            msg = f"HTTPTimeoutSettings.{attribute.name} must be None, or a POSITIVE float/int"
-            raise ValueError(msg)
+    acquire_and_connect: float | None = attrs.field(default=None, validator=_validate_timeout)
+    request_socket_connect: float | None = attrs.field(default=None, validator=_validate_timeout)
+    request_socket_read: float | None = attrs.field(default=None, validator=_validate_timeout)
+    total: float | None = attrs.field(default=30.0, validator=_validate_default_timeout)
 
 
 @attrs_extensions.with_copy
@@ -108,14 +119,8 @@ class HTTPSettings(config.HTTPSettings):
 
     enable_cleanup_closed: bool = attrs.field(default=False, validator=attrs.validators.instance_of(bool))
     force_close_transports: bool = attrs.field(default=False, validator=attrs.validators.instance_of(bool))
-    max_redirects: int | None = attrs.field(default=10)
+    max_redirects: int | None = attrs.field(default=10, validator=_validate_max_redirects)
     connection_limit: int = attrs.field(default=16)
-
-    @max_redirects.validator  # pyright: ignore[reportAttributeAccessIssue]
-    def _validate_max_redirects(self, _: attrs.Attribute[int | None], value: object) -> None:
-        if value is not None and (not isinstance(value, int) or value <= 0):
-            msg = "http_settings.max_redirects must be None or a POSITIVE integer"
-            raise ValueError(msg)
 
     ssl: ssl_.SSLContext = attrs.field(
         factory=lambda: _ssl_factory(True),
