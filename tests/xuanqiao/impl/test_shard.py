@@ -154,6 +154,14 @@ class TestGatewayTransport:
         transport_impl._loads.assert_called_once_with(transport_impl._receive_and_check.return_value)
 
     @pytest.mark.asyncio
+    async def test_receive_json_when_payload_is_not_object(self, transport_impl):
+        transport_impl._receive_and_check = mock.AsyncMock(return_value=b"[]")
+        transport_impl._loads = mock.Mock(return_value=[])
+        transport_impl._logger = mock.Mock(enabled_for=mock.Mock(return_value=False))
+        with pytest.raises(errors.GatewayTransportError, match="Expected a JSON object gateway payload"):
+            await transport_impl.receive_json()
+
+    @pytest.mark.asyncio
     @pytest.mark.parametrize("trace", [True, False])
     async def test_send_json(self, transport_impl, trace):
         transport_impl._ws.send_bytes = mock.AsyncMock()

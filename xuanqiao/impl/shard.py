@@ -123,6 +123,14 @@ def _log_filterer(token: bytes) -> typing.Callable[[bytes], bytes]:
     return filterer
 
 
+def _require_ws_bytes(message: _WebSocketMessage) -> bytes:
+    data = message.data
+    if not isinstance(data, bytes):
+        msg = f"Unexpected WebSocket payload type {type(data).__name__}"
+        raise errors.GatewayTransportError(msg)
+    return data
+
+
 class _GatewayTransport(abc.ABC):
     __slots__ = ("_dumps", "_exit_stack", "_loads", "_log_filterer", "_logger", "_sent_close", "_ws")
 
@@ -164,7 +172,9 @@ class _GatewayTransport(abc.ABC):
             filtered = self._log_filterer(payload)
             self._logger.log(ux.TRACE, "received payload with size %s\n    %s", len(payload), filtered)
         value = self._loads(payload)
-        assert isinstance(value, dict)
+        if not isinstance(value, dict):
+            msg = f"Expected a JSON object gateway payload, got {type(value).__name__}"
+            raise errors.GatewayTransportError(msg)
         return value
 
     async def send_json(self, data: data_binding.JSONObject) -> None:
@@ -286,15 +296,14 @@ class _GatewayZlibStreamTransport(_GatewayTransport):
     async def _receive_and_check(self) -> bytes:
         message = await self._ws.receive()
         if message.type == aiohttp.WSMsgType.BINARY:
-            assert isinstance(message.data, bytes)
-            if message.data.endswith(_ZLIB_SYNC_FLUSH):
-                return self._inflator.decompress(message.data)
-            buff = bytearray(message.data)
+            data = _require_ws_bytes(message)
+            if data.endswith(_ZLIB_SYNC_FLUSH):
+                return self._inflator.decompress(data)
+            buff = bytearray(data)
             while not buff.endswith(_ZLIB_SYNC_FLUSH):
                 message = await self._ws.receive()
                 if message.type == aiohttp.WSMsgType.BINARY:
-                    assert isinstance(message.data, bytes)
-                    buff.extend(message.data)
+                    buff.extend(_require_ws_bytes(message))
                     continue
                 return self._handle_other_message(message)
             return self._inflator.decompress(buff)
@@ -333,8 +342,7 @@ class _GatewayZstdStreamTransport(_GatewayTransport):
     async def _receive_and_check(self) -> bytes:
         message = await self._ws.receive()
         if message.type == aiohttp.WSMsgType.BINARY:
-            assert isinstance(message.data, bytes)
-            return self._inflator.decompress(message.data)
+            return self._inflator.decompress(_require_ws_bytes(message))
         return self._handle_other_message(message)
 
 
@@ -345,11 +353,9 @@ class _GatewayZlibMessageTransport(_GatewayTransport):
     async def _receive_and_check(self) -> bytes:
         message = await self._ws.receive()
         if message.type == aiohttp.WSMsgType.BINARY:
-            assert isinstance(message.data, bytes)
-            return zlib.decompress(message.data)
+            return zlib.decompress(_require_ws_bytes(message))
         if message.type == aiohttp.WSMsgType.TEXT:
-            assert isinstance(message.data, bytes)
-            return message.data
+            return _require_ws_bytes(message)
         return self._handle_other_message(message)
 
 
@@ -360,8 +366,7 @@ class _GatewayBasicTransport(_GatewayTransport):
     async def _receive_and_check(self) -> bytes:
         message = await self._ws.receive()
         if message.type == aiohttp.WSMsgType.TEXT:
-            assert isinstance(message.data, bytes)
-            return message.data
+            return _require_ws_bytes(message)
         return self._handle_other_message(message)
 
 

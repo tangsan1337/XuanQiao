@@ -166,6 +166,20 @@ Discord's official libdave build:
 export LIBDAVE_PATH=/path/to/libdave.so   # or libdave.dll / libdave.dylib
 ```
 
+## Performance and optimization
+
+Run production bots with CPython optimization level 1:
+
+```bash
+python -O bot.py
+```
+
+XuanQiao validates external payloads explicitly, so validation keeps working under `-O`.
+If you cannot enable it, silence the startup warning with
+`suppress_optimization_warning=True` on `GatewayBot` or `RESTBot`. See
+[Performance and optimization](docs/development/performance.md) for details and the
+`speedups` extra.
+
 ## Commands (Command)
 
 ```python

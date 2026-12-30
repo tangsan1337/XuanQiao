@@ -309,7 +309,7 @@ class InteractionServer(interaction_server.InteractionServer):
         await self._close_event.wait()
 
     @typing_extensions.override
-    async def on_interaction(  # noqa: PLR0911
+    async def on_interaction(  # noqa: PLR0911, PLR0912
         self, body: bytes, signature: bytes, timestamp: bytes
     ) -> interaction_server.Response:
         public_key = self._public_key or await self._fetch_public_key()
@@ -320,7 +320,13 @@ class InteractionServer(interaction_server.InteractionServer):
             return _Response(_BAD_REQUEST_STATUS, b"Invalid request signature")
         try:
             payload = self._loads(body)
-            assert isinstance(payload, dict)
+        except (ValueError, TypeError):
+            _LOGGER.exception("Received a request with an invalid JSON body")
+            return _Response(_BAD_REQUEST_STATUS, b"Invalid JSON body")
+        if not isinstance(payload, dict):
+            _LOGGER.error("Received a request with a non-object JSON body")
+            return _Response(_BAD_REQUEST_STATUS, b"Invalid JSON body")
+        try:
             interaction_type = int(payload["type"])
         except (ValueError, TypeError):
             _LOGGER.exception("Received a request with an invalid JSON body")

@@ -17,6 +17,7 @@ from xuanqiao import auto_mod as auto_mod_models
 from xuanqiao import channels as channel_models
 from xuanqiao import colors
 from xuanqiao import emojis as emojis_models
+from xuanqiao import errors
 from xuanqiao import snowflakes
 from xuanqiao import undefined
 from xuanqiao import users as user_models
@@ -87,9 +88,9 @@ class EventFactoryImpl(event_factory.EventFactory):
         self, shard: gateway_shard.GatewayShard, payload: data_binding.JSONObject
     ) -> channel_events.GuildChannelCreateEvent:
         channel = self._app.entity_factory.deserialize_channel(payload)
-        assert isinstance(channel, channel_models.PermissibleGuildChannel), (
-            "CHANNEL_CREATE events for threads and DMS are undocumented behaviour"
-        )
+        if not isinstance(channel, channel_models.PermissibleGuildChannel):
+            msg = "CHANNEL_CREATE events for threads and DMS are undocumented behaviour"
+            raise errors.UnrecognisedEntityError(msg)
         return channel_events.GuildChannelCreateEvent(shard=shard, channel=channel)
 
     @typing_extensions.override
@@ -101,9 +102,9 @@ class EventFactoryImpl(event_factory.EventFactory):
         old_channel: channel_models.PermissibleGuildChannel | None = None,
     ) -> channel_events.GuildChannelUpdateEvent:
         channel = self._app.entity_factory.deserialize_channel(payload)
-        assert isinstance(channel, channel_models.PermissibleGuildChannel), (
-            "CHANNEL_UPDATE events for threads and DMS are undocumented behaviour"
-        )
+        if not isinstance(channel, channel_models.PermissibleGuildChannel):
+            msg = "CHANNEL_UPDATE events for threads and DMS are undocumented behaviour"
+            raise errors.UnrecognisedEntityError(msg)
         return channel_events.GuildChannelUpdateEvent(shard=shard, channel=channel, old_channel=old_channel)
 
     @typing_extensions.override
@@ -111,9 +112,9 @@ class EventFactoryImpl(event_factory.EventFactory):
         self, shard: gateway_shard.GatewayShard, payload: data_binding.JSONObject
     ) -> channel_events.GuildChannelDeleteEvent:
         channel = self._app.entity_factory.deserialize_channel(payload)
-        assert isinstance(channel, channel_models.PermissibleGuildChannel), (
-            "CHANNEL_DELETE events for threads and DMS are undocumented behaviour"
-        )
+        if not isinstance(channel, channel_models.PermissibleGuildChannel):
+            msg = "CHANNEL_DELETE events for threads and DMS are undocumented behaviour"
+            raise errors.UnrecognisedEntityError(msg)
         return channel_events.GuildChannelDeleteEvent(shard=shard, channel=channel)
 
     @typing_extensions.override

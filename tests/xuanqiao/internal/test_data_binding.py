@@ -8,6 +8,7 @@ import attrs
 import mock
 import multidict
 import pytest
+from xuanqiao import errors
 from xuanqiao import snowflakes
 from xuanqiao import undefined
 from xuanqiao.internal import data_binding
@@ -16,6 +17,44 @@ from xuanqiao.internal import data_binding
 @attrs.define()
 class MyUnique(snowflakes.Unique):
     id: snowflakes.Snowflake = attrs.field(converter=snowflakes.Snowflake)
+
+
+class TestExpectHelpers:
+    def test_expect_json_object(self):
+        value = {"a": 1}
+        assert data_binding.expect_json_object(value) is value
+
+    @pytest.mark.parametrize("value", [[], None, "text", 1, b"bytes"])
+    def test_expect_json_object_rejects_non_objects(self, value):
+        with pytest.raises(errors.HTTPError, match="Expected a JSON object response"):
+            data_binding.expect_json_object(value)
+
+    def test_expect_json_array(self):
+        value = [1, 2]
+        assert data_binding.expect_json_array(value) is value
+
+    @pytest.mark.parametrize("value", [{}, None, "text", 1, b"bytes"])
+    def test_expect_json_array_rejects_non_arrays(self, value):
+        with pytest.raises(errors.HTTPError, match="Expected a JSON array response"):
+            data_binding.expect_json_array(value)
+
+    def test_expect_bytes(self):
+        value = b"data"
+        assert data_binding.expect_bytes(value) is value
+
+    @pytest.mark.parametrize("value", [{}, [], None, "text", 1])
+    def test_expect_bytes_rejects_non_bytes(self, value):
+        with pytest.raises(errors.HTTPError, match="Expected a bytes response"):
+            data_binding.expect_bytes(value)
+
+    def test_expect_str(self):
+        value = "text"
+        assert data_binding.expect_str(value) is value
+
+    @pytest.mark.parametrize("value", [{}, [], None, 1, b"bytes"])
+    def test_expect_str_rejects_non_strings(self, value):
+        with pytest.raises(errors.HTTPError, match="Expected a string response field"):
+            data_binding.expect_str(value)
 
 
 class TestURLEncodedFormBuilder:

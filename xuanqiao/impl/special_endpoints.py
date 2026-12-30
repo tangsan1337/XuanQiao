@@ -353,7 +353,7 @@ class MessageIterator(iterators.BufferedLazyIterator["messages.Message"]):
         query.put(self._direction, self._first_id)
         query.put("limit", 100)
         chunk = await self._request_call(compiled_route=self._route, query=query)
-        assert isinstance(chunk, list)
+        chunk = data_binding.expect_json_array(chunk)
         if not chunk:
             return None
         if self._direction == "after":
@@ -389,7 +389,7 @@ class PinnedMessageIterator(iterators.BufferedLazyIterator["messages.PinnedMessa
         query.put("before", self._first_id)
         query.put("limit", 50)
         response = await self._request_call(compiled_route=self._route, query=query)
-        assert isinstance(response, dict)
+        response = data_binding.expect_json_object(response)
         chunk = response["items"]
         if not chunk:
             self._has_more = False
@@ -424,7 +424,7 @@ class ThreadMembersIterator(iterators.BufferedLazyIterator["channels.ThreadMembe
         query.put("limit", 100)
         query.put("with_member", True)
         response = await self._request_call(compiled_route=self._route, query=query)
-        assert isinstance(response, list)
+        response = data_binding.expect_json_array(response)
         if not response:
             return None
         self._last_id = response[-1]["id"]
@@ -459,7 +459,7 @@ class ReactorIterator(iterators.BufferedLazyIterator["users.User"]):
         query.put("limit", 100)
         query.put("type", self._reaction_type, conversion=int)
         chunk = await self._request_call(compiled_route=self._route, query=query)
-        assert isinstance(chunk, list)
+        chunk = data_binding.expect_json_array(chunk)
         if not chunk:
             return None
         self._first_id = chunk[-1]["id"]
@@ -502,7 +502,7 @@ class OwnGuildIterator(iterators.BufferedLazyIterator["applications.OwnGuild"]):
         query.put("before" if self._newest_first else "after", self._first_id)
         query.put("shard", self._shard)
         chunk = await self._request_call(compiled_route=self._route, query=query)
-        assert isinstance(chunk, list)
+        chunk = data_binding.expect_json_array(chunk)
         if not chunk:
             return None
         if self._newest_first:
@@ -546,7 +546,7 @@ class GuildBanIterator(iterators.BufferedLazyIterator["guilds.GuildBan"]):
         query.put("before" if self._newest_first else "after", self._first_id)
         query.put("limit", 1000)
         chunk = await self._request_call(compiled_route=self._route, query=query)
-        assert isinstance(chunk, list)
+        chunk = data_binding.expect_json_array(chunk)
         if not chunk:
             return None
         if self._newest_first:
@@ -581,7 +581,7 @@ class MemberIterator(iterators.BufferedLazyIterator["guilds.Member"]):
         query.put("after", self._first_id)
         query.put("limit", 1000)
         chunk = await self._request_call(compiled_route=self._route, query=query)
-        assert isinstance(chunk, list)
+        chunk = data_binding.expect_json_array(chunk)
         if not chunk:
             return None
         self._first_id = chunk[-1]["user"]["id"]
@@ -625,7 +625,7 @@ class ScheduledEventUserIterator(iterators.BufferedLazyIterator["scheduled_event
         query.put("limit", 100)
         query.put("with_member", True)
         chunk = await self._request_call(compiled_route=self._route, query=query)
-        assert isinstance(chunk, list)
+        chunk = data_binding.expect_json_array(chunk)
         if not chunk:
             return None
         if self._newest_first:
@@ -681,7 +681,7 @@ class AuditLogIterator(iterators.LazyIterator["audit_logs.AuditLog"]):
         query.put("action_type", self._action_type, conversion=int)
         query.put(self._direction, self._first_id)
         response = await self._request_call(compiled_route=self._route, query=query)
-        assert isinstance(response, dict)
+        response = data_binding.expect_json_object(response)
         audit_log_entries = response["audit_log_entries"]
         if not audit_log_entries:
             raise StopAsyncIteration
@@ -731,7 +731,7 @@ class GuildThreadIterator(iterators.BufferedLazyIterator[_GuildThreadChannelT]):
         query.put("limit", 100)
         query.put("before", self._next_before)
         response = await self._request_call(compiled_route=self._route, query=query)
-        assert isinstance(response, dict)
+        response = data_binding.expect_json_object(response)
         if not (threads := response["threads"]):
             self._has_more = False
             return None
@@ -1538,7 +1538,9 @@ class SlashCommandBuilder(CommandBuilder, special_endpoints.SlashCommandBuilder)
     @typing_extensions.override
     def build(self, entity_factory: entity_factory_.EntityFactory, /) -> data_binding.JSONObject:
         data = super().build(entity_factory)
-        assert isinstance(data, data_binding.JSONObjectBuilder)
+        if not isinstance(data, data_binding.JSONObjectBuilder):
+            msg = f"Expected a JSONObjectBuilder from SlashCommandBuilder.build, got {type(data).__name__}"
+            raise TypeError(msg)
         data.put("description", self._description)
         data.put_array("options", self._options, conversion=entity_factory.serialize_command_option)
         data.put("description_localizations", self._description_localizations)

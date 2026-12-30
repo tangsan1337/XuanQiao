@@ -155,6 +155,18 @@ libopus 是 PCM 播放与接收所需的原生依赖。请通过操作系统安�
 export LIBDAVE_PATH=/path/to/libdave.so   # 或 libdave.dll / libdave.dylib
 ```
 
+## 性能与优化
+
+在生产环境中使用 CPython 优化级别 1 运行机器人：
+
+```bash
+python -O bot.py
+```
+
+XuanQiao 会显式验证外部载荷，因此验证在 `-O` 下仍然有效。如果无法启用，请在
+`GatewayBot` 或 `RESTBot` 上设置 `suppress_optimization_warning=True` 来关闭启动警告。
+详情和 `speedups` extra 参见[性能与优化](docs/development/performance.md)。
+
 ## 命令（Command）
 
 ```python

@@ -110,6 +110,22 @@ async def test_generate_error_when_error_without_json(status_, expected_error):
 
 
 @pytest.mark.asyncio
+async def test_generate_bad_request_error_with_invalid_payload_field_types():
+    class StubResponse:
+        real_url = "https://some.url"
+        status = http.HTTPStatus.BAD_REQUEST
+        headers = {}
+
+        async def read(self):
+            return '{"message": null, "code": "invalid"}'
+
+    with mock.patch.object(errors, "BadRequestError", errors=None) as error:
+        returned = await net.generate_error_response(StubResponse())
+    error.assert_called_once_with("https://some.url", {}, '{"message": null, "code": "invalid"}', "", 0, errors=None)
+    assert returned is error()
+
+
+@pytest.mark.asyncio
 async def test_generate_bad_request_error_without_json_response():
 
     class StubResponse:

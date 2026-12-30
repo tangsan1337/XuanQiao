@@ -19,6 +19,10 @@ __all__: typing.Sequence[str] = (
     "URLEncodedFormBuilder",
     "default_json_dumps",
     "default_json_loads",
+    "expect_bytes",
+    "expect_json_array",
+    "expect_json_object",
+    "expect_str",
 )
 
 import datetime
@@ -92,6 +96,38 @@ except ModuleNotFoundError:
         return typing.cast("JSONArray | JSONObject", json.loads(data))
 
     default_json_loads = _json_loads
+
+
+def expect_json_object(value: object) -> dict[str, typing.Any]:
+    """Validate that a decoded REST response is a JSON object."""
+    if not isinstance(value, dict):
+        msg = f"Expected a JSON object response, got {type(value).__name__}"
+        raise errors.HTTPError(msg)
+    return typing.cast("dict[str, typing.Any]", value)
+
+
+def expect_json_array(value: object) -> list[typing.Any]:
+    """Validate that a decoded REST response is a JSON array."""
+    if not isinstance(value, list):
+        msg = f"Expected a JSON array response, got {type(value).__name__}"
+        raise errors.HTTPError(msg)
+    return typing.cast("list[typing.Any]", typing.cast("object", value))
+
+
+def expect_bytes(value: object) -> bytes:
+    """Validate that a raw REST response is bytes."""
+    if not isinstance(value, bytes):
+        msg = f"Expected a bytes response, got {type(value).__name__}"
+        raise errors.HTTPError(msg)
+    return value
+
+
+def expect_str(value: object) -> str:
+    """Validate that a decoded REST response field is a string."""
+    if not isinstance(value, str):
+        msg = f"Expected a string response field, got {type(value).__name__}"
+        raise errors.HTTPError(msg)
+    return value
 
 
 @typing.final

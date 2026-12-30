@@ -735,7 +735,7 @@ class TestInteractionServer:
         assert result.payload == b"Invalid request signature"
         assert result.status_code == 400
 
-    @pytest.mark.parametrize("body", [b"not a json", b"\x80abc"])
+    @pytest.mark.parametrize("body", [b"not a json", b"\x80abc", b"[1, 2, 3]"])
     @pytest.mark.asyncio
     async def test_on_interaction_when_bad_body(
         self, mock_interaction_server: interaction_server_impl.InteractionServer, body: bytes

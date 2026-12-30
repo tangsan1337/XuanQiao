@@ -3866,6 +3866,16 @@ class TestRESTClientImplAsync:
         assert await rest_client.fetch_gateway_url() == "wss://some.url"
         rest_client._request.assert_awaited_once_with(expected_route, auth=None)
 
+    async def test_fetch_gateway_url_when_response_is_not_object(self, rest_client):
+        rest_client._request = mock.AsyncMock(return_value=[])
+        with pytest.raises(errors.HTTPError, match="Expected a JSON object response"):
+            await rest_client.fetch_gateway_url()
+
+    async def test_fetch_invite_target_users_when_response_is_not_bytes(self, rest_client):
+        rest_client._request = mock.AsyncMock(return_value={"not": "bytes"})
+        with pytest.raises(errors.HTTPError, match="Expected a bytes response"):
+            await rest_client.fetch_invite_target_users("abc")
+
     async def test_fetch_gateway_bot(self, rest_client):
         bot = StubModel(123)
         expected_route = routes.GET_GATEWAY_BOT.compile()

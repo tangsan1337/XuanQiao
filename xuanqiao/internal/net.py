@@ -28,8 +28,8 @@ async def generate_error_response(  # noqa: PLR0911, PLR0912
     raw_body = await response.read()
     headers = response.headers
 
-    message: str | None = None
-    code: int | None = None
+    message = ""
+    code = 0
     raw_errors: data_binding.JSONObject | None = None
     parsed_json = False
 
@@ -40,8 +40,12 @@ async def generate_error_response(  # noqa: PLR0911, PLR0912
     else:
         if isinstance(parsed, collections.abc.Mapping):
             mapping = parsed
-            message = typing.cast("str", mapping.get("message", ""))
-            code = typing.cast("int", mapping.get("code", 0))
+            raw_message = mapping.get("message", "")
+            if isinstance(raw_message, str):
+                message = raw_message
+            raw_code = mapping.get("code", 0)
+            if isinstance(raw_code, int) and not isinstance(raw_code, bool):
+                code = raw_code
             errors_value = mapping.get("errors")
             if isinstance(errors_value, collections.abc.Mapping):
                 raw_errors = typing.cast("data_binding.JSONObject", errors_value)
@@ -49,15 +53,11 @@ async def generate_error_response(  # noqa: PLR0911, PLR0912
 
     if response.status == http.HTTPStatus.BAD_REQUEST:
         if parsed_json:
-            assert message is not None
-            assert code is not None
             return errors.BadRequestError(real_url, headers, raw_body, message, code, errors=raw_errors)
         return errors.BadRequestError(real_url, headers, raw_body, errors=None)
 
     if response.status in {http.HTTPStatus.UNAUTHORIZED, http.HTTPStatus.FORBIDDEN, http.HTTPStatus.NOT_FOUND}:
         if parsed_json:
-            assert message is not None
-            assert code is not None
             if response.status == http.HTTPStatus.UNAUTHORIZED:
                 return errors.UnauthorizedError(real_url, headers, raw_body, message, code)
             if response.status == http.HTTPStatus.FORBIDDEN:

@@ -98,6 +98,7 @@ plugins:
                 - Диагностика: voice/troubleshooting.md
             - Разработка:
                 - Установка: development/setup.md
+                - Производительность: development/performance.md
                 - Тестирование: development/testing.md
                 - Горячая перезагрузка: development/hot-reload.md
                 - CLI: development/cli.md
@@ -133,6 +134,7 @@ plugins:
                 - 故障排查: voice/troubleshooting.md
             - 开发:
                 - 环境配置: development/setup.md
+                - 性能: development/performance.md
                 - 测试: development/testing.md
                 - 热重载: development/hot-reload.md
                 - CLI: development/cli.md
@@ -166,6 +168,7 @@ nav:
       - Troubleshooting: voice/troubleshooting.md
   - Development:
       - Setup: development/setup.md
+      - Performance: development/performance.md
       - Testing: development/testing.md
       - Hot reload: development/hot-reload.md
       - CLI: development/cli.md

@@ -297,7 +297,9 @@ class _GatewayGuildDefinition(entity_factory.GatewayGuildDefinition):
                     channel = self._entity_factory.deserialize_channel(channel_payload, guild_id=self.id)
                 except errors.UnrecognisedEntityError:
                     continue
-                assert isinstance(channel, channel_models.PermissibleGuildChannel)
+                if not isinstance(channel, channel_models.PermissibleGuildChannel):
+                    msg = f"Expected a permissible guild channel, got {type(channel).__name__}"
+                    raise errors.UnrecognisedEntityError(msg)
                 self._channels[channel.id] = channel
         return self._channels
 
@@ -1660,7 +1662,9 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
         actual_member = member if not isinstance(member, undefined.UndefinedType) else None
         if member_payload := payload.get("member"):
             actual_member = self.deserialize_thread_member(member_payload, thread_id=channel_fields.id, user_id=user_id)
-        assert channel_fields.parent_id is not None
+        if channel_fields.parent_id is None:
+            msg = "Guild news thread payload is missing parent_id"
+            raise errors.UnrecognisedEntityError(msg)
         return channel_models.GuildNewsThread(
             app=self._app,
             id=channel_fields.id,
@@ -1703,7 +1707,9 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
         actual_member = member if not isinstance(member, undefined.UndefinedType) else None
         if member_payload := payload.get("member"):
             actual_member = self.deserialize_thread_member(member_payload, thread_id=channel_fields.id, user_id=user_id)
-        assert channel_fields.parent_id is not None
+        if channel_fields.parent_id is None:
+            msg = "Guild public thread payload is missing parent_id"
+            raise errors.UnrecognisedEntityError(msg)
         return channel_models.GuildPublicThread(
             app=self._app,
             id=channel_fields.id,
@@ -1743,7 +1749,9 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
         actual_member = member if not isinstance(member, undefined.UndefinedType) else None
         if member_payload := payload.get("member"):
             actual_member = self.deserialize_thread_member(member_payload, thread_id=channel_fields.id, user_id=user_id)
-        assert channel_fields.parent_id is not None
+        if channel_fields.parent_id is None:
+            msg = "Guild private thread payload is missing parent_id"
+            raise errors.UnrecognisedEntityError(msg)
         return channel_models.GuildPrivateThread(
             app=self._app,
             id=channel_fields.id,
@@ -2959,7 +2967,7 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
             thread_metadata=thread_metadata,
         )
 
-    def _deserialize_resolved_option_data(
+    def _deserialize_resolved_option_data(  # noqa: PLR0912
         self, payload: data_binding.JSONObject, *, guild_id: snowflakes.Snowflake | None = None
     ) -> base_interactions.ResolvedOptionData:
         channels: dict[snowflakes.Snowflake, base_interactions.InteractionChannel] = {}
@@ -2974,13 +2982,17 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
         members: dict[snowflakes.Snowflake, base_interactions.InteractionMember] = {}
         if raw_members := payload.get("members"):
             for raw_user_id, member_payload in raw_members.items():
-                assert guild_id is not None
+                if guild_id is None:
+                    msg = "Resolved interaction payload with members is missing guild_id"
+                    raise errors.UnrecognisedEntityError(msg)
                 user_id = snowflakes.Snowflake(raw_user_id)
                 members[user_id] = self._deserialize_interaction_member(
                     member_payload, user=users[user_id], guild_id=guild_id
                 )
         if raw_roles := payload.get("roles"):
-            assert guild_id is not None
+            if guild_id is None:
+                msg = "Resolved interaction payload with roles is missing guild_id"
+                raise errors.UnrecognisedEntityError(msg)
             roles_iter = (self.deserialize_role(role, guild_id=guild_id) for role in raw_roles.values())
             roles = {r.id: r for r in roles_iter}
         else:
@@ -3008,7 +3020,9 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
         options = [self._deserialize_interaction_command_option(option) for option in data_payload.get("options", ())]
         member: base_interactions.InteractionMember | None
         if member_payload := payload.get("member"):
-            assert guild_id is not None
+            if guild_id is None:
+                msg = "Command interaction payload with member is missing guild_id"
+                raise errors.UnrecognisedEntityError(msg)
             member = self._deserialize_interaction_member(member_payload, guild_id=guild_id)
             user = member.user
         else:
@@ -3065,7 +3079,9 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
         options = [self._deserialize_autocomplete_interaction_option(option) for option in data_payload["options"]]
         member: base_interactions.InteractionMember | None
         if member_payload := payload.get("member"):
-            assert guild_id is not None
+            if guild_id is None:
+                msg = "Autocomplete interaction payload with member is missing guild_id"
+                raise errors.UnrecognisedEntityError(msg)
             member = self._deserialize_interaction_member(member_payload, guild_id=guild_id)
             user = member.user
         else:
@@ -3110,7 +3126,9 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
             guild_id = snowflakes.Snowflake(raw_guild_id)
         member: base_interactions.InteractionMember | None
         if member_payload := payload.get("member"):
-            assert guild_id is not None
+            if guild_id is None:
+                msg = "Modal interaction payload with member is missing guild_id"
+                raise errors.UnrecognisedEntityError(msg)
             member = self._deserialize_interaction_member(member_payload, guild_id=guild_id)
             user = member.user
         else:
@@ -3236,7 +3254,9 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
             guild_id = snowflakes.Snowflake(raw_guild_id)
         member: base_interactions.InteractionMember | None
         if member_payload := payload.get("member"):
-            assert guild_id is not None
+            if guild_id is None:
+                msg = "Component interaction payload with member is missing guild_id"
+                raise errors.UnrecognisedEntityError(msg)
             member = self._deserialize_interaction_member(member_payload, guild_id=guild_id)
             user = member.user
         else:
@@ -3963,9 +3983,9 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
         if "guild_id" in payload:
             guild_id = snowflakes.Snowflake(payload["guild_id"])
             if member_pl := payload.get("member"):
-                assert not isinstance(author, undefined.UndefinedType), (
-                    "received message with a member object without a user object"
-                )
+                if isinstance(author, undefined.UndefinedType):
+                    msg = "Received message with a member object without a user object"
+                    raise errors.UnrecognisedEntityError(msg)
                 member = self.deserialize_member(member_pl, user=author, guild_id=guild_id)
             elif not isinstance(author, undefined.UndefinedType):
                 member = undefined.UNDEFINED
@@ -4501,7 +4521,9 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
         channels: dict[snowflakes.Snowflake, channel_models.GuildChannel] = {}
         for channel_payload in source_guild_payload["channels"]:
             channel = self.deserialize_channel(channel_payload, guild_id=guild_id)
-            assert isinstance(channel, channel_models.GuildChannel)
+            if not isinstance(channel, channel_models.GuildChannel):
+                msg = f"Expected a guild channel in template payload, got {type(channel).__name__}"
+                raise errors.UnrecognisedEntityError(msg)
             channels[channel.id] = channel
         afk_channel_id = source_guild_payload["afk_channel_id"]
         system_channel_id = source_guild_payload["system_channel_id"]
@@ -4881,7 +4903,9 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
     def _deserialize_auto_mod_keyword_trigger(
         self, payload: data_binding.JSONObject | None, /
     ) -> auto_mod_models.KeywordTrigger:
-        assert payload is not None
+        if payload is None:
+            msg = "Keyword auto-moderation trigger payload is missing trigger_metadata"
+            raise errors.UnrecognisedEntityError(msg)
         return auto_mod_models.KeywordTrigger(
             type=auto_mod_models.AutoModTriggerType.KEYWORD,
             keyword_filter=payload["keyword_filter"],
@@ -4895,7 +4919,9 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
     def _deserialize_auto_mod_keyword_preset_trigger(
         self, payload: data_binding.JSONObject | None, /
     ) -> auto_mod_models.KeywordPresetTrigger:
-        assert payload is not None
+        if payload is None:
+            msg = "Keyword-preset auto-moderation trigger payload is missing trigger_metadata"
+            raise errors.UnrecognisedEntityError(msg)
         return auto_mod_models.KeywordPresetTrigger(
             type=auto_mod_models.AutoModTriggerType.KEYWORD_PRESET,
             allow_list=payload["allow_list"],
@@ -4905,7 +4931,9 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
     def _deserialize_auto_mod_mention_spam_trigger(
         self, payload: data_binding.JSONObject | None, /
     ) -> auto_mod_models.MentionSpamTrigger:
-        assert payload is not None
+        if payload is None:
+            msg = "Mention-spam auto-moderation trigger payload is missing trigger_metadata"
+            raise errors.UnrecognisedEntityError(msg)
         return auto_mod_models.MentionSpamTrigger(
             type=auto_mod_models.AutoModTriggerType.MENTION_SPAM,
             mention_total_limit=payload["mention_total_limit"],
@@ -4915,7 +4943,9 @@ class EntityFactoryImpl(entity_factory.EntityFactory):
     def _deserialize_auto_mod_member_profile_trigger(
         self, payload: data_binding.JSONObject | None, /
     ) -> auto_mod_models.MemberProfileTrigger:
-        assert payload is not None
+        if payload is None:
+            msg = "Member-profile auto-moderation trigger payload is missing trigger_metadata"
+            raise errors.UnrecognisedEntityError(msg)
         return auto_mod_models.MemberProfileTrigger(
             type=auto_mod_models.AutoModTriggerType.MEMBER_PROFILE,
             keyword_filter=payload["keyword_filter"],

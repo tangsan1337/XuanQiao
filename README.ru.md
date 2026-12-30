@@ -170,6 +170,20 @@ libopus — нативная зависимость для воспроизве�
 export LIBDAVE_PATH=/path/to/libdave.so   # или libdave.dll / libdave.dylib
 ```
 
+## Производительность и оптимизация
+
+Запускайте продакшен-ботов с уровнем оптимизации CPython 1:
+
+```bash
+python -O bot.py
+```
+
+XuanQiao проверяет внешние нагрузки явно, поэтому проверки продолжают работать при `-O`.
+Если включить его нельзя, отключите стартовое предупреждение параметром
+`suppress_optimization_warning=True` у `GatewayBot` или `RESTBot`. Подробности и extra
+`speedups` см. в разделе
+[Производительность и оптимизация](docs/development/performance.md).
+
 ## Команды (Command)
 
 ```python

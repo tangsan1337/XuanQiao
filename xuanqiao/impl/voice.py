@@ -156,7 +156,9 @@ class VoiceComponentImpl(voice.VoiceComponent):
         except TimeoutError as exc:
             msg = f"Could not connect to voice channel {channel} in guild {guild}."
             raise errors.VoiceError(msg) from exc
-        assert server_event.endpoint is not None
+        if server_event.endpoint is None:
+            msg = f"Voice server update for guild {guild_id} did not include an endpoint"
+            raise errors.VoiceError(msg)
         _LOGGER.debug(
             "joined voice channel %s in guild %s via shard %s using endpoint %s. "
             "Session will be %s. Delegating to voice websocket",

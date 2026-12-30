@@ -2598,6 +2598,13 @@ class TestEntityFactoryImpl:
         thread = entity_factory_impl.deserialize_guild_news_thread(guild_news_thread_payload)
         assert thread.last_message_id is None
 
+    def test_deserialize_guild_news_thread_when_missing_parent_id(
+        self, entity_factory_impl: entity_factory.EntityFactoryImpl, guild_news_thread_payload: dict[str, typing.Any]
+    ):
+        guild_news_thread_payload["parent_id"] = None
+        with pytest.raises(errors.UnrecognisedEntityError, match="missing parent_id"):
+            entity_factory_impl.deserialize_guild_news_thread(guild_news_thread_payload)
+
     def test_deserialize_guild_news_thread_when_unset_fields(
         self, entity_factory_impl: entity_factory.EntityFactoryImpl, guild_news_thread_payload: dict[str, typing.Any]
     ):
