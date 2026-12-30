@@ -9,6 +9,7 @@ import typing as t
 
 import pytest
 
+import xuanqiao.command.utils.loops as loops_module
 from xuanqiao.command.utils import IntervalLoop
 from xuanqiao.command.utils import interval_loop
 
@@ -31,8 +32,44 @@ def test_interval_loop_decorator_and_set_interval() -> None:
     assert isinstance(job, IntervalLoop)
     assert job._get_next_run() == 1
     assert job._run_on_start is False
+    assert job._max_consecutive_failures is None
     job.set_interval(seconds=2)
     assert job._get_next_run() == 2
+
+
+@pytest.mark.parametrize("value", [0, -1])
+def test_invalid_max_consecutive_failures(value: int) -> None:
+    async def callback() -> None:
+        return None
+
+    with pytest.raises(ValueError, match="max_consecutive_failures must be None or at least 1"):
+        IntervalLoop(callback, seconds=1, max_consecutive_failures=value)
+
+
+@pytest.mark.asyncio
+async def test_default_retries_forever_after_many_failures(caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.ERROR, logger="xuanqiao.command.utils.loops")
+    calls = 0
+
+    async def callback() -> None:
+        nonlocal calls
+        calls += 1
+        msg = "temporary DNS failure"
+        raise RuntimeError(msg)
+
+    loop = IntervalLoop(callback, seconds=0.01)
+    loop.start()
+    try:
+        await _wait_for(lambda: calls >= 6)
+        assert loop._task is not None
+        assert not loop._task.done()
+        assert loop._failed == 0
+        assert "Loop encountered exception" in caplog.text
+        assert "Loop failed repeatedly" not in caplog.text
+        assert len([record for record in caplog.records if record.exc_info is not None]) >= 5
+    finally:
+        loop.cancel()
+        await asyncio.sleep(0)
 
 
 @pytest.mark.asyncio
@@ -47,7 +84,7 @@ async def test_consecutive_failures_reset_after_success(caplog: pytest.LogCaptur
             msg = "transient DNS failure"
             raise RuntimeError(msg)
 
-    loop = IntervalLoop(callback, seconds=0.01)
+    loop = IntervalLoop(callback, seconds=0.01, max_consecutive_failures=3)
     loop.start()
     try:
         await _wait_for(lambda: calls >= 9)
@@ -60,7 +97,8 @@ async def test_consecutive_failures_reset_after_success(caplog: pytest.LogCaptur
 
 
 @pytest.mark.asyncio
-async def test_stops_after_max_consecutive_failures(caplog: pytest.LogCaptureFixture) -> None:
+@pytest.mark.parametrize("run_on_start", [True, False])
+async def test_stops_after_max_consecutive_failures(caplog: pytest.LogCaptureFixture, run_on_start: bool) -> None:
     caplog.set_level(logging.ERROR, logger="xuanqiao.command.utils.loops")
     calls = 0
 
@@ -70,21 +108,49 @@ async def test_stops_after_max_consecutive_failures(caplog: pytest.LogCaptureFix
         msg = "DNS lookup failed"
         raise ConnectionError(msg)
 
-    loop = IntervalLoop(callback, seconds=0.01)
+    loop = IntervalLoop(callback, seconds=0.01, run_on_start=run_on_start, max_consecutive_failures=3)
     loop.start()
     task = loop._task
     assert task is not None
-    with pytest.raises(RuntimeError, match="Loop failed repeatedly"):
-        await asyncio.wait_for(task, timeout=2)
+    await asyncio.wait_for(task, timeout=2)
     await asyncio.sleep(0)
 
     assert calls == 3
     assert loop._failed == 3
+    assert task.done()
+    assert not task.cancelled()
     matching = [record for record in caplog.records if "Loop failed repeatedly" in record.getMessage()]
     assert len(matching) == 1
     assert matching[0].exc_info is not None
-    assert matching[0].exc_info[0] is RuntimeError
+    assert matching[0].exc_info[0] is ConnectionError
     assert "DNS lookup failed" in caplog.text
+
+
+@pytest.mark.asyncio
+async def test_logging_error_does_not_stop_loop(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = 0
+
+    async def callback() -> None:
+        nonlocal calls
+        calls += 1
+        msg = "callback failure"
+        raise RuntimeError(msg)
+
+    def broken_exception(*args: object, **kwargs: object) -> None:
+        msg = "logging failed"
+        raise RuntimeError(msg)
+
+    monkeypatch.setattr(loops_module.logger, "exception", broken_exception)
+    loop = IntervalLoop(callback, seconds=0.01)
+    loop.start()
+    try:
+        await _wait_for(lambda: calls >= 5)
+        assert loop._task is not None
+        assert not loop._task.done()
+        assert loop._failed == 0
+    finally:
+        loop.cancel()
+        await asyncio.sleep(0)
 
 
 @pytest.mark.asyncio

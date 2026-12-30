@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import abc
 import asyncio
+import contextlib
 import datetime
 import inspect
 import logging
@@ -14,7 +15,7 @@ import typing as t
 
 __all__ = ("CronLoop", "IntervalLoop", "cron_loop", "interval_loop")
 P = t.ParamSpec("P")
-DEFAULT_MAX_CONSECUTIVE_FAILURES: t.Final[int] = 3
+DEFAULT_MAX_CONSECUTIVE_FAILURES: t.Final[int | None] = None
 logger = logging.getLogger(__name__)
 
 
@@ -39,16 +40,16 @@ class _LoopBase(abc.ABC, t.Generic[P]):
         callback: t.Callable[P, t.Awaitable[None]],
         *,
         run_on_start: bool = True,
-        max_consecutive_failures: int = DEFAULT_MAX_CONSECUTIVE_FAILURES,
+        max_consecutive_failures: int | None = DEFAULT_MAX_CONSECUTIVE_FAILURES,
     ) -> None:
         self._coro = callback
         self._task: asyncio.Task[None] | None = None
         self._failed: int = 0
-        self._max_consecutive_failures: int = max_consecutive_failures
+        self._max_consecutive_failures: int | None = max_consecutive_failures
         self._run_on_start: bool = run_on_start
         self._stop_next: bool = False
-        if max_consecutive_failures < 1:
-            msg = "max_consecutive_failures must be at least 1."
+        if max_consecutive_failures is not None and max_consecutive_failures < 1:
+            msg = "max_consecutive_failures must be None or at least 1."
             raise ValueError(msg)
         if not inspect.iscoroutinefunction(self._coro):
             msg = "Expected a coroutine function."
@@ -69,31 +70,40 @@ class _LoopBase(abc.ABC, t.Generic[P]):
             The number of seconds to wait before running the coroutine again.
         """
 
-    async def _call_callback(self, *args: P.args, **kwargs: P.kwargs) -> None:
-        """Call the callback and handle exceptions."""
+    async def _call_callback(self, *args: P.args, **kwargs: P.kwargs) -> bool:
+        """Call the callback, logging exceptions instead of propagating them.
+
+        Returns whether the loop should continue running.
+        """
         try:
             await self._coro(*args, **kwargs)
         except asyncio.CancelledError:
             raise
         except Exception as e:
-            self._failed += 1
-            if self._failed >= self._max_consecutive_failures:
-                msg = f"Loop failed repeatedly, stopping it. Exception: {e}"
-                raise RuntimeError(msg) from e
-            log_msg = f"Loop encountered exception: {e}"
-            logger.exception(log_msg)
+            stop = False
+            if self._max_consecutive_failures is not None:
+                self._failed += 1
+                stop = self._failed >= self._max_consecutive_failures
+            log_msg = (
+                f"Loop failed repeatedly, stopping it. Exception: {e}" if stop else f"Loop encountered exception: {e}"
+            )
+            with contextlib.suppress(Exception):
+                logger.exception(log_msg)
+            return not stop
         else:
             self._failed = 0
+            return True
 
     async def _loopy_loop(self, *args: P.args, **kwargs: P.kwargs) -> None:
         """Main loop logic."""
-        if self._run_on_start:
-            await self._call_callback(*args, **kwargs)
+        if self._run_on_start and not await self._call_callback(*args, **kwargs):
+            return
         while not self._stop_next:
             await asyncio.sleep(self._get_next_run())
             if self._stop_next:
                 break
-            await self._call_callback(*args, **kwargs)
+            if not await self._call_callback(*args, **kwargs):
+                break
 
     def _create_task(self, *args: P.args, **kwargs: P.kwargs) -> asyncio.Task[None]:
         """Create the task for the loop."""
@@ -109,7 +119,8 @@ class _LoopBase(abc.ABC, t.Generic[P]):
             task.result()
         except Exception as e:
             log_msg = f"Loop encountered exception: {e}"
-            logger.exception(log_msg)
+            with contextlib.suppress(Exception):
+                logger.exception(log_msg)
 
     def start(self, *args: P.args, **kwargs: P.kwargs) -> None:
         """Start the loop at the specified interval.
@@ -165,13 +176,14 @@ class IntervalLoop(_LoopBase[P]):
     run_on_start : bool, optional
         Whether to run the callback immediately after starting the loop.
         If set to false, the loop will wait for the specified interval before first running the callback.
-    max_consecutive_failures : int, optional
+    max_consecutive_failures : int | None, optional
         The number of consecutive callback failures before the loop is stopped.
+        If `None` (the default), callback failures are retried indefinitely.
 
     Raises
     ------
     ValueError
-        If no interval is specified or `max_consecutive_failures` is less than 1.
+        If no interval is specified or `max_consecutive_failures` is not `None` and less than 1.
     TypeError
         If the passed function is not a coroutine function.
 
@@ -197,7 +209,7 @@ class IntervalLoop(_LoopBase[P]):
         hours: float | None = None,
         days: float | None = None,
         run_on_start: bool = True,
-        max_consecutive_failures: int = DEFAULT_MAX_CONSECUTIVE_FAILURES,
+        max_consecutive_failures: int | None = DEFAULT_MAX_CONSECUTIVE_FAILURES,
     ) -> None:
         super().__init__(callback, run_on_start=run_on_start, max_consecutive_failures=max_consecutive_failures)
         if not seconds and (not minutes) and (not hours) and (not days):
@@ -274,8 +286,9 @@ class CronLoop(_LoopBase[P]):
         The cron format to use. See https://en.wikipedia.org/wiki/Cron for more information.
     timezone : datetime.timezone
         The timezone to use for the cron loop. Defaults to UTC.
-    max_consecutive_failures : int, optional
+    max_consecutive_failures : int | None, optional
         The number of consecutive callback failures before the loop is stopped.
+        If `None` (the default), callback failures are retried indefinitely.
 
     Raises
     ------
@@ -285,6 +298,8 @@ class CronLoop(_LoopBase[P]):
         If the cron format is invalid.
     TypeError
         If the passed function is not a coroutine function.
+    ValueError
+        If `max_consecutive_failures` is not `None` and less than 1.
 
     Example
     --------
@@ -305,7 +320,7 @@ class CronLoop(_LoopBase[P]):
         cron_format: str,
         *,
         timezone: datetime.timezone = datetime.UTC,
-        max_consecutive_failures: int = DEFAULT_MAX_CONSECUTIVE_FAILURES,
+        max_consecutive_failures: int | None = DEFAULT_MAX_CONSECUTIVE_FAILURES,
     ) -> None:
         super().__init__(callback, run_on_start=False, max_consecutive_failures=max_consecutive_failures)
         self._tz = timezone
@@ -329,7 +344,7 @@ def interval_loop(
     hours: float | None = None,
     days: float | None = None,
     run_on_start: bool = True,
-    max_consecutive_failures: int = DEFAULT_MAX_CONSECUTIVE_FAILURES,
+    max_consecutive_failures: int | None = DEFAULT_MAX_CONSECUTIVE_FAILURES,
 ) -> t.Callable[[t.Callable[P, t.Awaitable[None]]], IntervalLoop[P]]:
     """A decorator to create an [`IntervalLoop`][xuanqiao.command.utils.loops.IntervalLoop] out of a coroutine function.
 
@@ -346,8 +361,9 @@ def interval_loop(
     run_on_start : bool, optional
         Whether to run the callback immediately after starting the loop.
         If set to false, the loop will wait for the specified interval before first running the callback.
-    max_consecutive_failures : int, optional
+    max_consecutive_failures : int | None, optional
         The number of consecutive callback failures before the loop is stopped.
+        If `None` (the default), callback failures are retried indefinitely.
 
     Returns
     -------
@@ -357,7 +373,7 @@ def interval_loop(
     Raises
     ------
     ValueError
-        If no interval is specified.
+        If no interval is specified or `max_consecutive_failures` is not `None` and less than 1.
     TypeError
         If the decorated function is not a coroutine function.
 
@@ -397,7 +413,7 @@ def cron_loop(
     cron_format: str,
     timezone: datetime.timezone = datetime.UTC,
     *,
-    max_consecutive_failures: int = DEFAULT_MAX_CONSECUTIVE_FAILURES,
+    max_consecutive_failures: int | None = DEFAULT_MAX_CONSECUTIVE_FAILURES,
 ) -> t.Callable[[t.Callable[P, t.Awaitable[None]]], CronLoop[P]]:
     """Decorator to create a [`CronLoop`][xuanqiao.command.utils.loops.CronLoop] out of a coroutine function.
 
@@ -414,8 +430,9 @@ def cron_loop(
         The cron format to use. See https://en.wikipedia.org/wiki/Cron for more information.
     timezone : datetime.timezone
         The timezone to use for the cron loop. Defaults to UTC.
-    max_consecutive_failures : int, optional
+    max_consecutive_failures : int | None, optional
         The number of consecutive callback failures before the loop is stopped.
+        If `None` (the default), callback failures are retried indefinitely.
 
     Returns
     -------
@@ -430,6 +447,8 @@ def cron_loop(
         If the cron format is invalid.
     TypeError
         If the decorated function is not a coroutine function.
+    ValueError
+        If `max_consecutive_failures` is not `None` and less than 1.
 
     Example
     --------
