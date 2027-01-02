@@ -40,10 +40,10 @@ async def first_completed(*aws: typing.Awaitable[object]) -> None:
         for future in futures:
             if not future.done() and not future.cancelled():
                 future.cancel()
-                try:
-                    await future
-                except asyncio.CancelledError:
-                    pass
+        # Retrieve results (and exceptions) from every future. Otherwise, an exception in a
+        # task that completed at the same time as the first one is reported later as
+        # "Task exception was never retrieved".
+        await asyncio.gather(*futures, return_exceptions=True)
 
 
 async def all_of(*aws: typing.Awaitable[T_co]) -> typing.Sequence[T_co]:

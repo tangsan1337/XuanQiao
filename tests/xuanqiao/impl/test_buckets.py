@@ -188,6 +188,17 @@ class TestRESTBucketManager:
         gc_task.assert_awaited_once()
 
     @pytest.mark.asyncio
+    async def test_close_is_idempotent(self, bucket_manager):
+        bucket_manager._gc_task = asyncio.create_task(asyncio.sleep(10))
+        await bucket_manager.close()
+        assert bucket_manager._gc_task is None
+        assert not bucket_manager.is_alive
+
+        await bucket_manager.close()
+        assert bucket_manager._gc_task is None
+        assert not bucket_manager.is_alive
+
+    @pytest.mark.asyncio
     async def test_start(self, bucket_manager):
         bucket_manager._gc_task = None
         bucket_manager.start()

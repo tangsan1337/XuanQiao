@@ -302,6 +302,16 @@ class TestRESTApp:
         assert rest_provider.rest is mock_client.return_value
         assert rest_provider.executor is rest_app._executor
 
+    @pytest.mark.asyncio
+    async def test_close_clears_session(self, rest_app):
+        session = mock.Mock(close=mock.AsyncMock())
+        rest_app._client_session = session
+        rest_app._bucket_manager = mock.Mock(close=mock.AsyncMock())
+        await rest_app.close()
+        assert rest_app._client_session is None
+        session.close.assert_awaited_once_with()
+        rest_app._bucket_manager.close.assert_awaited_once_with()
+
     def test_acquire_defaults_to_bearer_for_a_string_token(self, rest_app):
         rest_app._client_session = object()
         rest_app._bucket_manager = object()

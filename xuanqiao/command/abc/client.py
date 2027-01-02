@@ -388,8 +388,11 @@ class Client(t.Generic[AppT], abc.ABC):
             except Exception as e:
                 logger.error(f"Error in shutdown hook '{hook.__name__}': {e}")
                 traceback.print_exc()
-        for task in self._tasks:
+        tasks = tuple(self._tasks)
+        for task in tasks:
             task.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
 
     async def on_error(self, ctx: Context[te.Self], exception: Exception) -> None:
         if self._error_handler is not None:

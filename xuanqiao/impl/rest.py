@@ -283,8 +283,12 @@ class RESTApp(traits.ExecutorAware):
         if self._client_session is None:
             msg = "Rest app is not running"
             raise errors.ComponentStateConflictError(msg)
-        await self._client_session.close()
-        await self._bucket_manager.close()
+        client_session = self._client_session
+        self._client_session = None
+        try:
+            await client_session.close()
+        finally:
+            await self._bucket_manager.close()
 
     @typing.overload
     def acquire(self, token: rest_api.TokenStrategy | None = None) -> RESTClientImpl: ...

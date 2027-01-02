@@ -16,6 +16,7 @@ import attr
 
 import xuanqiao
 from xuanqiao import di
+from xuanqiao import errors
 from xuanqiao.command.abc.option import OptionType
 from xuanqiao.command.errors import NoResponseIssuedError
 from xuanqiao.command.errors import ResponseAlreadyIssuedError
@@ -448,33 +449,52 @@ class Context(t.Generic[ClientT]):
 
     async def _autodefer(self, autodefer_mode: AutodeferMode) -> None:
         """Automatically defer the interaction after 2 seconds. This should be started as a task."""
-        await asyncio.sleep(2)
-        async with self._response_lock:
-            if self._issued_response:
-                return
-            logger.debug(f"Autodeferring an interaction for command '{self.command.name}'.")
-            flags = xuanqiao.MessageFlag.EPHEMERAL if autodefer_mode is AutodeferMode.EPHEMERAL else xuanqiao.UNDEFINED
-            if not self.client.is_rest:
-                await self._interaction.create_initial_response(
-                    xuanqiao.ResponseType.DEFERRED_MESSAGE_CREATE, flags=flags
+        try:
+            await asyncio.sleep(2)
+            async with self._response_lock:
+                if self._issued_response:
+                    return
+                logger.debug(f"Autodeferring an interaction for command '{self.command.name}'.")
+                flags = (
+                    xuanqiao.MessageFlag.EPHEMERAL if autodefer_mode is AutodeferMode.EPHEMERAL else xuanqiao.UNDEFINED
                 )
+                if not self.client.is_rest:
+                    await self._interaction.create_initial_response(
+                        xuanqiao.ResponseType.DEFERRED_MESSAGE_CREATE, flags=flags
+                    )
+                else:
+                    self.resp_builder.set_result(
+                        xuanqiao.impl.InteractionDeferredBuilder(
+                            xuanqiao.ResponseType.DEFERRED_MESSAGE_CREATE, flags=flags
+                        )
+                    )
+                self._issued_response = True
+                await self.create_response()
+        except errors.NotFoundError as exc:
+            if exc.code == 10062:
+                logger.debug("Interaction expired before autodefer for command %r: %s", self.command.name, exc)
             else:
-                self.resp_builder.set_result(
-                    xuanqiao.impl.InteractionDeferredBuilder(xuanqiao.ResponseType.DEFERRED_MESSAGE_CREATE, flags=flags)
-                )
-            self._issued_response = True
-            await self.create_response()
+                logger.warning("Failed to autodefer command %r", self.command.name, exc_info=exc)
+        except errors.HTTPError as exc:
+            logger.warning("Failed to autodefer command %r", self.command.name, exc_info=exc)
+        except Exception:
+            logger.exception("Unexpected error while autodeferring command %r", self.command.name)
+        finally:
+            if self._autodefer_task is asyncio.current_task():
+                self._autodefer_task = None
 
     async def create_response(self, message: xuanqiao.Message | None = None) -> InteractionResponse:
         """Create a new response and add it to the list of tracked responses.
 
-        If an autodefer task is running, it will be cancelled, unless cancel_autodefer is False.
+        If an autodefer task is running, it will be cancelled.
         """
-        if self._autodefer_task is not None:
-            self._autodefer_task.cancel()
-            with suppress(asyncio.CancelledError):
-                await self._autodefer_task
+        autodefer_task = self._autodefer_task
+        if autodefer_task is not None:
             self._autodefer_task = None
+            if autodefer_task is not asyncio.current_task():
+                autodefer_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await autodefer_task
         response = InteractionResponse(self, message)
         self._responses.append(response)
         logger.debug(f"Created a new response for command '{self.command.name}'. Initial: {not bool(message)}")

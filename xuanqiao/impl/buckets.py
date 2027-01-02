@@ -273,21 +273,24 @@ class RESTBucketManager:
         self._gc_task = asyncio.create_task(self._gc(poll_period, expire_after))
 
     async def close(self) -> None:
-        """Stop the manager and release all active buckets."""
-        if not self._gc_task:
-            msg = "Cannot interact with an inactive bucket manager"
-            raise errors.ComponentStateConflictError(msg)
+        """Stop the manager and release all active buckets.
+
+        This method is idempotent and may be called more than once during shutdown.
+        """
+        gc_task = self._gc_task
+        if gc_task is None:
+            return
+        self._gc_task = None
         for bucket in self._real_hashes_to_buckets.values():
             bucket.close()
         self._global_ratelimit.close()
         self._real_hashes_to_buckets.clear()
         self._route_hash_to_bucket_hash.clear()
-        self._gc_task.cancel()
+        gc_task.cancel()
         try:
-            await self._gc_task
+            await gc_task
         except asyncio.CancelledError:
             pass
-        self._gc_task = None
 
     async def _gc(self, poll_period: float, expire_after: float) -> None:
         _LOGGER.log(ux.TRACE, "rate limit garbage collector started")

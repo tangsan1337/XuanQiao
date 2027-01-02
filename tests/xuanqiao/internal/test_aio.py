@@ -147,6 +147,36 @@ class TestFirstCompleted:
         assert f2.done()
         assert f3.cancelled()
 
+    @xuanqiao_test_helpers.timeout()
+    async def test_retrieves_exceptions_from_other_completed_tasks(self):
+        import gc
+
+        event_loop = asyncio.get_running_loop()
+        handled = []
+        previous_handler = event_loop.get_exception_handler()
+        event_loop.set_exception_handler(lambda _loop, context: handled.append(context))
+
+        async def fail(error: Exception) -> None:
+            raise error
+
+        try:
+            first = asyncio.create_task(fail(FileExistsError("first")))
+            second = asyncio.create_task(fail(ValueError("second")))
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            assert first.done() and second.done()
+
+            with pytest.raises((FileExistsError, ValueError)):
+                await aio.first_completed(first, second)
+
+            del first, second
+            gc.collect()
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            assert not handled
+        finally:
+            event_loop.set_exception_handler(previous_handler)
+
 
 @pytest.mark.asyncio
 class TestAllOf:

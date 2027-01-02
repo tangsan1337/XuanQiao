@@ -817,37 +817,45 @@ class GatewayShardImpl(shard.GatewayShard):
             self._heartbeat(heartbeat_interval), name=f"heartbeat (shard {self._shard_id})"
         )
         poll_events_task = asyncio.create_task(self._poll_events(), name=f"poll events (shard {self._shard_id})")
-        self._total_rate_limit.close()
-        self._non_priority_rate_limit.close()
-        if self._seq is None:
-            self._logger.info("identifying with new session")
-            await self._send_json(
-                {
-                    _OP: _IDENTIFY,
-                    _D: {
-                        "token": self._token,
-                        "compress": self._compression == shard.GatewayCompression.PAYLOAD_ZLIB_STREAM,
-                        "large_threshold": self._large_threshold,
-                        "properties": {
-                            "os": f"{platform.system()} {platform.architecture()[0]}",
-                            "browser": f"xuanqiao ({about.__version__}, aiohttp {aiohttp.__version__})",
-                            "device": f"xuanqiao {about.__version__}",
-                        },
-                        "shard": [self._shard_id, self._shard_count],
-                        "intents": self._intents,
-                        "capabilities": self._capabilities,
-                        "presence": self._serialize_and_store_presence_payload(),
-                    },
-                }
-            )
-        else:
-            self._logger.info("resuming session %s", self._session_id)
-            await self._send_json(
-                {_OP: _RESUME, _D: {"token": self._token, "seq": self._seq, "session_id": self._session_id}}
-            )
         lifetime_tasks = (heartbeat_task, poll_events_task)
-        await aio.first_completed(self._handshake_event.wait(), *(asyncio.shield(task) for task in lifetime_tasks))
-        return lifetime_tasks
+        try:
+            self._total_rate_limit.close()
+            self._non_priority_rate_limit.close()
+            if self._seq is None:
+                self._logger.info("identifying with new session")
+                await self._send_json(
+                    {
+                        _OP: _IDENTIFY,
+                        _D: {
+                            "token": self._token,
+                            "compress": self._compression == shard.GatewayCompression.PAYLOAD_ZLIB_STREAM,
+                            "large_threshold": self._large_threshold,
+                            "properties": {
+                                "os": f"{platform.system()} {platform.architecture()[0]}",
+                                "browser": f"xuanqiao ({about.__version__}, aiohttp {aiohttp.__version__})",
+                                "device": f"xuanqiao {about.__version__}",
+                            },
+                            "shard": [self._shard_id, self._shard_count],
+                            "intents": self._intents,
+                            "capabilities": self._capabilities,
+                            "presence": self._serialize_and_store_presence_payload(),
+                        },
+                    }
+                )
+            else:
+                self._logger.info("resuming session %s", self._session_id)
+                await self._send_json(
+                    {_OP: _RESUME, _D: {"token": self._token, "seq": self._seq, "session_id": self._session_id}}
+                )
+            await aio.first_completed(self._handshake_event.wait(), *(asyncio.shield(task) for task in lifetime_tasks))
+        except BaseException:
+            for task in lifetime_tasks:
+                if not task.done():
+                    task.cancel()
+            await asyncio.gather(*lifetime_tasks, return_exceptions=True)
+            raise
+        else:
+            return lifetime_tasks
 
     async def _keep_alive(self) -> None:  # noqa: PLR0912, PLR0915
         assert self._handshake_event is not None
@@ -900,13 +908,11 @@ class GatewayShardImpl(shard.GatewayShard):
                 self._logger.exception("encountered some unhandled error")
                 raise
             finally:
-                for task in lifetime_tasks:
-                    if not task.done() and not task.cancelled():
-                        task.cancel()
-                        try:
-                            await task
-                        except asyncio.CancelledError:
-                            pass
+                if lifetime_tasks:
+                    for task in lifetime_tasks:
+                        if not task.done() and not task.cancelled():
+                            task.cancel()
+                    await asyncio.gather(*lifetime_tasks, return_exceptions=True)
                 if self._ws:
                     ws = self._ws
                     self._ws = None
