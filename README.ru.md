@@ -2,7 +2,7 @@
 
 # XuanQiao (玄桥)
 
-[![PyPI](https://img.shields.io/pypi/v/xuanqiao.svg?cacheSeconds=3600&v=3)](https://pypi.org/project/xuanqiao/)
+[![PyPI](https://img.shields.io/pypi/v/xuanqiao.svg?cacheSeconds=3600&v=4)](https://pypi.org/project/xuanqiao/)
 [![Python](https://img.shields.io/pypi/pyversions/xuanqiao.svg?cacheSeconds=3600&v=2)](https://pypi.org/project/xuanqiao/)
 [![Docs](https://img.shields.io/badge/docs-tangsan1337.github.io%2FXuanQiao-blue.svg)](https://tangsan1337.github.io/XuanQiao/)
 [![CI](https://github.com/tangsan1337/XuanQiao/actions/workflows/ci.yml/badge.svg)](https://github.com/tangsan1337/XuanQiao/actions/workflows/ci.yml)
